@@ -4,8 +4,7 @@ A Flutter app that turns a student's course material into a personal knowledge u
 **a course is a star, a concept is a planet, a typed relation between concepts is gravity.**
 Neglected concepts get a "due" halo, and a 2-minute active-recall session brings them back into orbit.
 
-Mobile development course project, Sup'COM. Team: Ayoub Boudhrioua, Mohamed Amine El Ghezal,
-Abdelaziz Addali, Rana Touati.
+Mobile development course project, Sup'COM. 
 
 > **Status (30 Nov 2026): snippet phase done.** Five working snippets prove the core pieces
 > (design kit, clay planets, mini sky, review scheduler, concept list), covered by about 90 tests.
@@ -200,18 +199,9 @@ notifications, widgets, export, Sky Mode, Arabic OCR, iOS builds.
 
 Find them all with: `git grep -n "TODO"`.
 
-### Proposed owners (swap if you prefer)
 
-| Person | MVP feature |
-| --- | --- |
-| Ayoub | Navigation shell, database + repositories, Ciel, integration, APK |
-| Mohamed Amine El Ghezal | Bibliothèque, fiche concept, capture (OCR) |
-| Abdelaziz Addali | Révision session, Aujourd'hui dashboard |
-| Rana Touati | Onboarding, Réglages, shared UI kit, accessibility and design QA |
 
----
-
-## 7. How we work together
+## 6. How we work together
 
 **Every feature, every time:**
 
