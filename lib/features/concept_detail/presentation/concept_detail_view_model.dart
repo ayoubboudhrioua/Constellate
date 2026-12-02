@@ -15,7 +15,7 @@ import '../../capture/domain/source_repository.dart';
 import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../../review/domain/concept_review_info.dart';
-import '../../review/domain/review_log.dart';
+import '../../review/domain/review_event.dart';
 import '../../review/domain/review_repository.dart';
 import '../domain/relation_repository.dart';
 

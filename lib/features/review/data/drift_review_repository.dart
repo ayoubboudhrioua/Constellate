@@ -10,7 +10,7 @@ import '../../../core/domain/grade.dart';
 import '../domain/concept_review_info.dart';
 import '../domain/leitner_scheduler.dart';
 import '../domain/priority.dart';
-import '../domain/review_log.dart';
+import '../domain/review_event.dart';
 import '../domain/review_repository.dart';
 import '../domain/schedule_state.dart';
 

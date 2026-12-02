@@ -22,7 +22,7 @@ import '../../../core/ui/planet/clay_planet.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/status_message.dart';
 import '../../library/presentation/concept_form_sheet.dart';
-import '../../review/domain/review_log.dart';
+import '../../review/domain/review_event.dart';
 import '../domain/relation_repository.dart';
 import 'concept_detail_view_model.dart';
 import 'relation_picker.dart';

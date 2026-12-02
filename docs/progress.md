@@ -344,3 +344,15 @@ Tests: 193 green.
 **Owner:** Rana Touati. **Read closely:** `_deleteAll` in `settings_screen.dart` (database, photos, then the
 onboarding flag, and how the router reacts) and `deleteAll` in `drift_data_control_repository.dart` (why
 children are deleted first).
+
+## Phase D — quality (plan)
+
+- [ ] `integration_test`: the whole loop (create a course → add a concept → its planet in the Sky → review →
+      Today) on a real device build (Windows desktop and/or the Android emulator), in-memory database
+- [ ] Accessibility tests with Flutter's guidelines on every main screen: Android tap targets (48 dp),
+      labelled tap targets, text contrast
+- [ ] Performance: the Sky with 40 concepts (widget test already draws 40); frame timings while panning in the
+      integration test; profile-mode check on the phone (manual checklist)
+- [ ] Cleanup: no `print`, no dead code (e.g. the snippet's in-memory `ReviewLog` is now unused), analyzer clean
+- [ ] Clean `flutter build apk --debug` with every plugin
+- [ ] **STOP**: manual test checklist for a real phone (whole loop in airplane mode, camera flow)
