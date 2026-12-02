@@ -158,8 +158,9 @@ class _CourseChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = vm.selectedCourse;
+    // 64 = 48 dp chip tap target + 2 × 8 padding (accessibility).
     return SizedBox(
-      height: 56,
+      height: 64,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Spacing.screen, vertical: Spacing.sm),

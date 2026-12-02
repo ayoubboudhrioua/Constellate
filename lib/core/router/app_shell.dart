@@ -142,7 +142,7 @@ class _TabButton extends StatelessWidget {
               softWrap: false,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: color,
-                    fontSize: 9,
+                    fontSize: 10, // the longest label, BIBLIOTHÈQUE, still fits a phone
                   ),
             ),
           ],

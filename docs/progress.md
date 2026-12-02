@@ -103,6 +103,13 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     the student chooses where it goes; nothing is sent automatically. Settings are not exported.
 38. **« Supprimer toutes mes données »** deletes every row (children first), the kept photos, and sets the
     onboarding back to "not done", so the app looks like a fresh install. Settings rows stay (reduce motion).
+39. **Text contrast is tested from the tokens**, not with Flutter's pixel-sampling `textContrastGuideline`:
+    on the blueprint paper the sampler takes the grid line (1.21:1 against the paper) for the text colour and
+    reports 1.4:1 for text that is really 14:1. `test/core/theme/contrast_test.dart` checks every text /
+    background pair the screens use against WCAG AA (lowest: 5.36:1, dark text on terracotta).
+40. **Integration test target**: the Android emulator (the project has no Windows desktop target, and Android
+    is the product). The test uses an in-memory database and turns « Réduire les animations » on so
+    `pumpAndSettle` can finish.
 
 ## Phase A — app skeleton (plan)
 
@@ -344,3 +351,34 @@ Tests: 193 green.
 **Owner:** Rana Touati. **Read closely:** `_deleteAll` in `settings_screen.dart` (database, photos, then the
 onboarding flag, and how the router reacts) and `deleteAll` in `drift_data_control_repository.dart` (why
 children are deleted first).
+
+## Phase D — quality (plan)
+
+- [x] `integration_test`: the whole loop (create a course → add a concept → its planet in the Sky → review →
+      Today) on a real device build (Windows desktop and/or the Android emulator), in-memory database
+- [x] Accessibility tests with Flutter's guidelines on every main screen: Android tap targets (48 dp),
+      labelled tap targets, text contrast
+- [x] Performance: the Sky with 40 concepts (widget test already draws 40); frame timings while panning in the
+      integration test; profile-mode check on the phone (manual checklist)
+- [x] Cleanup: no `print`, no dead code (e.g. the snippet's in-memory `ReviewLog` is now unused), analyzer clean
+- [x] Clean `flutter build apk --debug` with every plugin
+- [ ] **STOP**: manual test checklist for a real phone (whole loop in airplane mode, camera flow) —
+      `docs/manual-test-checklist.md`, waiting for Ayoub's results
+
+### Phase D — results so far (2 Dec 2026)
+
+- `flutter test`: 214 tests green; `flutter analyze`: no issues.
+- `flutter test integration_test -d emulator-5554` (Android emulator, API 37): **2 / 2 green** — the full loop
+  (onboarding → course → concept via « + » → planet in the Sky → review → Today, DB checked at the end) and the
+  40-concept sky (pan, pinch zoom, all 40 planets present).
+- Frame timings of that run: median 32.7 ms, p90 52.5 ms. This is a **debug** build on an **x86 emulator**
+  with software rendering, so it says nothing about the phone; the real check is step E2 of the manual
+  checklist in profile mode. Each planet is its own `RepaintBoundary`, so panning recomposites cached layers.
+- Accessibility: tap targets and labels pass Flutter's guidelines on all 11 screen states; contrast passes
+  WCAG AA for every token pair. Fixed: Sky chips 40 → 48 dp, nav labels 9 → 10 px, sky tap detector hidden
+  from TalkBack.
+- Clean debug APK with every native plugin (Drift/SQLite, ML Kit, image_picker, share_plus, path_provider).
+
+**Owner:** Rana Touati (accessibility, design QA) and Ayoub (integration). **Read closely:**
+`test/accessibility_test.dart` (what the guidelines check, and why contrast is tested from the tokens) and
+`integration_test/full_loop_test.dart`.

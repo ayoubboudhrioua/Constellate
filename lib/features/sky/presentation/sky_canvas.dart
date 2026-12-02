@@ -194,6 +194,8 @@ class _SkyCanvasState extends State<SkyCanvas> with SingleTickerProviderStateMix
           boundaryMargin: const EdgeInsets.all(160),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // Screen readers use each planet's own tap action, not "tap the sky".
+            excludeFromSemantics: true,
             onTapUp: (details) => _onSkyTap(details, geometry),
             child: SizedBox.fromSize(
               size: geometry.canvasSize,

@@ -1,7 +1,6 @@
 import 'package:constellate/core/domain/grade.dart';
 import 'package:constellate/features/review/domain/leitner_scheduler.dart';
 import 'package:constellate/features/review/domain/priority.dart';
-import 'package:constellate/features/review/domain/review_log.dart';
 import 'package:constellate/features/review/domain/review_reason.dart';
 import 'package:constellate/features/review/domain/schedule_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,29 +175,6 @@ void main() {
         recentGrades: List.filled(5, Grade.again),
       );
       expect(reason.toLowerCase(), isNot(contains('oublié')));
-    });
-  });
-
-  group('review log', () {
-    test('records events in order, append-only', () {
-      var nextId = 0;
-      final log = ReviewLog(newId: () => 'event-${nextId++}');
-      log.record(reviewItemId: 'a', grade: Grade.good, reviewedAt: now);
-      log.record(reviewItemId: 'b', grade: Grade.again, reviewedAt: now);
-      log.record(reviewItemId: 'a', grade: Grade.hard, reviewedAt: now);
-
-      expect(log.events.map((e) => e.id), ['event-0', 'event-1', 'event-2']);
-      expect(log.recentGrades('a'), [Grade.good, Grade.hard]);
-      expect(() => log.events.removeLast(), throwsUnsupportedError);
-      expect(() => log.events.clear(), throwsUnsupportedError);
-    });
-
-    test('recentGrades keeps only the last 5, oldest first', () {
-      final log = ReviewLog();
-      for (final grade in [Grade.again, ...List.filled(4, Grade.good), Grade.easy]) {
-        log.record(reviewItemId: 'a', grade: grade, reviewedAt: now);
-      }
-      expect(log.recentGrades('a'), [...List.filled(4, Grade.good), Grade.easy]);
     });
   });
 }

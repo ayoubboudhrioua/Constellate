@@ -1,6 +1,6 @@
 import '../../../core/domain/grade.dart';
 import 'concept_review_info.dart';
-import 'review_log.dart';
+import 'review_event.dart';
 import 'schedule_state.dart';
 
 /// Review cards, the append-only review history and the Leitner schedule
