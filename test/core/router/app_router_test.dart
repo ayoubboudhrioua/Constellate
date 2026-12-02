@@ -11,10 +11,13 @@ final Finder bottomBar = find.bySemanticsLabel('Capturer un concept');
 
 void main() {
   testWidgets('first launch shows the onboarding, finishing it opens Today', (tester) async {
-    await pumpApp(tester, onboarded: false);
+    // Reduced motion: the onboarding planet orbits forever otherwise.
+    await pumpApp(tester, onboarded: false, reduceMotion: true);
     expect(find.byType(OnboardingScreen), findsOneWidget);
 
-    await tester.tap(find.text('Commencer'));
+    await tester.tap(find.text('Suivant'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explorer un cours démo'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OnboardingScreen), findsNothing);
@@ -22,7 +25,7 @@ void main() {
   });
 
   testWidgets('the bottom bar switches between the 4 tabs', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, reduceMotion: true);
 
     for (final (tab, title) in [
       ('CIEL', 'Ciel'),
@@ -56,7 +59,7 @@ void main() {
   });
 
   testWidgets('a deep link is redirected to the onboarding until it is done', (tester) async {
-    await pumpApp(tester, onboarded: false, location: Routes.concept('abc'));
+    await pumpApp(tester, onboarded: false, reduceMotion: true, location: Routes.concept('abc'));
     expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 }

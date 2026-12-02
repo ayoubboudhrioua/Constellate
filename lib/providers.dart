@@ -13,6 +13,8 @@ import 'features/library/domain/concept_repository.dart';
 import 'features/library/domain/course_repository.dart';
 import 'features/review/data/drift_review_repository.dart';
 import 'features/review/domain/review_repository.dart';
+import 'features/settings/data/drift_data_control_repository.dart';
+import 'features/settings/domain/data_control_repository.dart';
 
 /// Every app-wide object, built from one database. Screens get them with
 /// `context.read<ConceptRepository>()` and only ever see the interfaces.
@@ -26,4 +28,5 @@ List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now
       Provider<RelationRepository>.value(value: DriftRelationRepository(db, now: now)),
       Provider<SourceRepository>.value(value: DriftSourceRepository(db, now: now)),
       Provider<ReviewRepository>.value(value: DriftReviewRepository(db)),
+      Provider<DataControlRepository>.value(value: DriftDataControlRepository(db)),
     ];
