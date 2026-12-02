@@ -106,23 +106,30 @@ class GalaxyPainter extends CustomPainter {
         ConceptStatus.stable || ConceptStatus.none => null,
       };
       if (note == null) continue;
-      final at = Offset(p.x, p.y + planetSize * 0.36);
-      final height = _text(canvas, concept.name, planetNameStyle, at);
-      _text(canvas, note, noteStyle, at + Offset(0, height));
+      final name = _layout(concept.name, planetNameStyle);
+      final word = _layout(note, noteStyle);
+      // The label goes on the side away from the star, so it never covers the
+      // sun or the course name (a planet above its star gets its label above).
+      final gap = planetSize * 0.36;
+      final top = p.y < system.centerY ? p.y - gap - name.height - word.height : p.y + gap;
+      _paintCentred(canvas, name, Offset(p.x, top));
+      _paintCentred(canvas, word, Offset(p.x, top + name.height));
     }
   }
 
-  /// Draws [text] centred horizontally on [top]; returns its height.
-  double _text(Canvas canvas, String text, TextStyle style, Offset top) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '…',
-    )..layout(maxWidth: planetSize * 3.2);
-    painter.paint(canvas, top - Offset(painter.width / 2, 0));
-    return painter.height;
-  }
+  /// Draws [text] centred horizontally on [top].
+  void _text(Canvas canvas, String text, TextStyle style, Offset top) =>
+      _paintCentred(canvas, _layout(text, style), top);
+
+  TextPainter _layout(String text, TextStyle style) => TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: planetSize * 3.2);
+
+  void _paintCentred(Canvas canvas, TextPainter painter, Offset top) =>
+      painter.paint(canvas, top - Offset(painter.width / 2, 0));
 
   @override
   bool shouldRepaint(GalaxyPainter oldDelegate) =>

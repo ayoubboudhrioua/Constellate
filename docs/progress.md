@@ -420,7 +420,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
 - [x] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
 - [x] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
 - [x] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
-- [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
+- [x] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
 - [x] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
 
 ### D2.1 Theme + screens — done (`feat/mockup-theme`, 2 Dec 2026)
@@ -564,3 +564,26 @@ saved, and the tap is a `PendingIntent` that opens `MainActivity` with a link.
 
 **Owner:** Mohamed Amine El Ghezal (as for Capture). **Read closely:** `PdfrxPageRenderer.renderPages`: why the
 page is rendered on a white background, why only the first pages, and where the temporary PNGs go.
+
+### D2.6 Final comparison with the mockups — done (`fix/mockup-details`, 2 Dec 2026)
+
+**What was done, and why**
+- Every screen was rendered in both themes (Plan, Galaxie) from a throw-away widget test and put side by side
+  with slides 4–11 of `desired_screenshots/`. Four differences were fixed:
+  - **Révision:** the concept name in « Que sais-tu de … ? » was white on the white card (unreadable). It is now
+    navy, like the rest of the question. A test checks the colour.
+  - **Révision:** the card no longer fills the whole screen; as in slide 8, some sky stays between the card and
+    the buttons (the answer side scrolls if the definition is long).
+  - **« + » sheet:** the round « × » (« Fermer ») of slide 9 was missing. A test closes the sheet with it.
+  - **Galaxie:** the name of a course's spotlight planet was drawn under the planet even when the planet sat
+    above its star, so it covered the sun and the course name. It now goes on the side away from the star.
+  - **Bibliothèque:** a small caption above the title, like the other screens, and « 8 concepts » in lowercase
+    instead of the old « 8 CONCEPTS » monospace style.
+- Kept on purpose (honest wording, out of scope): no memory percentages, « À revoir en priorité » instead of
+  « Les plus oubliées », Bibliothèque instead of Lacunes, the reason line under each concept in the Liste.
+
+**Files**: `review_session_screen.dart`, `capture_sheet.dart`, `galaxy_painter.dart`, `library_screen.dart`, and
+their tests.
+
+**Owner:** Rana Touati (design system). **Read closely:** `GalaxyPainter._paintNames`: how the label side is
+chosen from the planet's position relative to its star.

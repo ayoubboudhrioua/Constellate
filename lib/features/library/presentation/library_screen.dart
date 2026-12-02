@@ -47,6 +47,7 @@ class _LibraryView extends StatelessWidget {
     final onCourses = vm.segment == LibrarySegment.courses;
 
     return AppScaffold(
+      caption: 'Tous tes cours, tous tes concepts',
       title: 'Bibliothèque',
       // Lifted above the floating tab bar.
       floatingActionButton: Padding(
@@ -178,7 +179,7 @@ class _CourseTile extends StatelessWidget {
         leading: CourseStar(size: 28),
         title: Text(course.name),
         subtitle: Text(
-          '$count CONCEPT${count == 1 ? '' : 'S'}${course.archived ? ' · ARCHIVÉ' : ''}',
+          '$count concept${count >= 2 ? 's' : ''}${course.archived ? ' · archivé' : ''}',
           style: Theme.of(context).textTheme.labelSmall,
         ),
         // An archived course has no sky; open it from its menu after unarchiving.

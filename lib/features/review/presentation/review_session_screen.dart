@@ -107,8 +107,9 @@ class _CardStep extends StatelessWidget {
           style: textTheme.labelMedium,
         ),
         const SizedBox(height: Spacing.sm),
-        Expanded(child: _FlipCard(vm: vm, revealed: revealed)),
-        const SizedBox(height: Spacing.lg),
+        // As in the mockups, the card leaves some sky between it and the buttons.
+        Expanded(flex: 3, child: _FlipCard(vm: vm, revealed: revealed)),
+        const Spacer(),
         if (!revealed)
           ClayButton(
             label: 'Voir la réponse',
@@ -272,7 +273,7 @@ class _FlipCard extends StatelessWidget {
                       child: Text.rich(
                         TextSpan(children: [
                           const TextSpan(text: 'Que sais-tu de '),
-                          TextSpan(text: card.info.prompt, style: serifItalic(textTheme.displayMedium)),
+                          TextSpan(text: card.info.prompt, style: serifItalic(textTheme.displayMedium).copyWith(color: ink)),
                           const TextSpan(text: ' ?'),
                         ]),
                         textAlign: TextAlign.center,
