@@ -8,13 +8,17 @@ import 'core/database/drift_settings_store.dart';
 import 'core/settings/app_settings.dart';
 import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
+import 'features/home_widget/data/android_home_widget_publisher.dart';
+import 'features/home_widget/domain/widget_snapshot.dart';
+import 'features/library/data/drift_course_repository.dart';
 import 'features/reminders/data/local_reminder_notifier.dart';
 import 'features/reminders/domain/reminder_scheduler.dart';
 import 'features/review/data/drift_review_repository.dart';
 import 'providers.dart';
 
 /// Starts the app: prepares French dates, opens the database on the phone,
-/// loads the settings, starts the reminders, then shows ConstellateApp.
+/// loads the settings, starts the reminders and the home-screen widget, then
+/// shows ConstellateApp.
 /// Everything is local: no network.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,10 +43,20 @@ Future<void> main() async {
   );
   settings.addListener(() => scheduler.updateSettings(settings.reminder));
 
+  // The home-screen widget « À revoir en priorité »: kept up to date, and a tap opens the review.
+  HomeWidgetSync(
+    infos: DriftReviewRepository(db).watchReviewInfos(),
+    courses: DriftCourseRepository(db).watchCourses(),
+    publisher: const AndroidHomeWidgetPublisher(),
+    now: DateTime.now,
+  );
+  final openedFromWidget = await AndroidHomeWidgetPublisher.launchedFromWidget().catchError((_) => false);
+  AndroidHomeWidgetPublisher.taps.listen((_) => routeRequests.value = Routes.review, onError: (_) {});
+
   runApp(ConstellateApp(
     settings: settings,
     providers: buildProviders(db, reminders: reminders),
-    initialLocation: openedFromReminder ? Routes.review : Routes.galaxy,
+    initialLocation: openedFromReminder || openedFromWidget ? Routes.review : Routes.galaxy,
     routeRequests: routeRequests,
   ));
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home-screen widget « À revoir en priorité ». -->
+    <string name="priority_widget_label">À revoir en priorité</string>
+    <string name="priority_widget_caption">À revoir en priorité</string>
+    <string name="priority_widget_description">Le concept le plus urgent à revoir, et un bouton pour réviser.</string>
+</resources>
