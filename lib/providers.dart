@@ -3,8 +3,11 @@ import 'package:provider/single_child_widget.dart';
 
 import 'core/database/app_database.dart';
 import 'core/domain/clock.dart';
+import 'features/capture/data/app_photo_store.dart';
 import 'features/capture/data/drift_source_repository.dart';
+import 'features/capture/data/mlkit_text_recognition_service.dart';
 import 'features/capture/domain/source_repository.dart';
+import 'features/capture/domain/text_recognition.dart';
 import 'features/concept_detail/data/drift_relation_repository.dart';
 import 'features/concept_detail/domain/relation_repository.dart';
 import 'features/library/data/drift_concept_repository.dart';
@@ -29,4 +32,6 @@ List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now
       Provider<SourceRepository>.value(value: DriftSourceRepository(db, now: now)),
       Provider<ReviewRepository>.value(value: DriftReviewRepository(db)),
       Provider<DataControlRepository>.value(value: DriftDataControlRepository(db)),
+      Provider<TextRecognitionService>.value(value: MlKitTextRecognitionService()),
+      Provider<PhotoStore>.value(value: AppPhotoStore()),
     ];
