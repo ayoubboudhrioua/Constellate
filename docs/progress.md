@@ -10,13 +10,13 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | --- | --- | --- |
 | 0. Starting state | — | done (2 Dec 2026) |
 | A. App skeleton | `feat/app-skeleton` | done, merged into `main` |
-| B. Local data | `feat/database` | in progress |
-| C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | todo |
+| B. Local data | `feat/database` | done, merged into `main` |
+| C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | in progress |
 | D. Quality | `feat/quality` | todo (STOP: manual phone checklist) |
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -40,6 +40,19 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 6. **`flutter_localizations`** (part of the Flutter SDK, like `integration_test`) is used so Flutter's own
    texts (back tooltip, dialogs, copy/paste menu) are in French. No pub.dev package was added for it.
 7. **`ConceptStatus.none`** (« À jour ») covers a concept reviewed before, not due, not fragile, not yet stable.
+8. **Status precedence**: Nouveau > Fragile > À revoir > Stable > À jour. A fragile concept that is due shows
+   « Fragile » (more useful than « À revoir »); its reason string still says it is due.
+9. **Toolchain**: `flutter doctor` still reports *cmdline-tools missing*, but a debug APK built fine
+   (first Gradle build ~23 min, it installed the NDK and CMake). Not blocking.
+10. **Priority flag (D)** is stored as `schedule_state.flagged` (not in the CLAUDE.md table list): it is
+    scheduling state, set by « Revoir en priorité », cleared by the next review.
+11. **One review card per concept** (`review_items.concept_id` UNIQUE): prompt = name, answer = definition,
+    kept in sync when the concept is edited.
+12. **Append-only vs. delete**: a trigger refuses any UPDATE on `review_events`. Events are only deleted
+    together with their concept (user deletes it, or « Supprimer toutes mes données »): the user stays in
+    control of their data.
+13. **Merge keeps the kept concept's review history**; the duplicate's history goes with it.
+14. **Dates are stored as ISO-8601 text** (`store_date_time_values_as_text`): readable in exports.
 
 ## Phase A — app skeleton (plan)
 
@@ -86,3 +99,39 @@ shell, router, settings, placeholders).
 
 **Owner:** Ayoub (navigation shell). **Read closely:** the `redirect` function in
 `lib/core/router/app_router.dart` — how the onboarding gate works and why `refreshListenable` re-runs it.
+
+## Phase B — local data (plan)
+
+- [x] `drift`, `drift_flutter`, `path_provider`; dev `drift_dev`, `build_runner`
+- [x] `lib/core/database/`: tables (9 + `app_settings`), trigger, `AppDatabase` (schemaVersion 1, FKs on)
+- [x] Migration tooling: `build.yaml`, `drift_schemas/constellate/drift_schema_v1.json`, schema test
+- [x] Repository interfaces (domain) + Drift implementations (data) per aggregate; tests on in-memory SQLite
+- [x] Demo seed « Réseaux IP » + « Réseaux cellulaires » with past review events
+- [x] Fonts bundled in `assets/fonts/` (verified SHA-256), runtime fetching off, OFL licences registered
+- [x] `main.dart` opens the database; `providers.dart` provides the repositories
+
+Risks met: SQLite in host tests (works: `sqlite3` 3.x bundles SQLite through build hooks); trigger created
+before its table (fixed by importing `tables.dart` in `triggers.drift`).
+
+### Phase B — done (2 Dec 2026)
+
+**What and why.** The app now stores everything in one local SQLite file through Drift, so it works
+offline. The schema follows `CLAUDE.md` exactly and the database enforces the rules itself: unique
+normalized concept names, foreign keys (cascade only for `course_concepts` and `evidence_links`), no
+UPDATE on `review_events`, box 1–5, importance 0–1, no self-relation, no duplicate relation. Each aggregate
+has an interface in a feature's `domain/` and a Drift implementation in its `data/`; screens only see the
+interfaces (via Provider). `ConceptReviewInfo` gathers, for each concept, what Today / Sky / Fiche need,
+and computes status, priority and reason from an injected `now`. Grades are saved in one transaction
+(event + schedule). The demo seeder uses the same repositories and replays past reviews with the real
+scheduler. Fonts are bundled, so the first launch needs no internet; widget tests can now use the real theme.
+
+**Files.** `lib/core/database/{tables,app_database,triggers.drift,row_mappers,drift_settings_store}.dart`,
+`lib/core/domain/{course,concept_relation,source,clock,grade}.dart`, `lib/features/*/domain/*_repository.dart`,
+`lib/features/*/data/drift_*_repository.dart`, `lib/features/review/domain/concept_review_info.dart`,
+`lib/features/onboarding/domain/{demo_data,demo_seeder}.dart`, `lib/providers.dart`, `lib/main.dart`,
+`assets/fonts/*`, `build.yaml`, `drift_schemas/`, tests in `test/core/database/`, `test/drift/`,
+`test/features/*/data/`, `test/features/onboarding/`. Tests: 128 green.
+
+**Owner:** Ayoub (database + repositories). **Read closely:** `recordGrade` in
+`lib/features/review/data/drift_review_repository.dart` — the transaction that appends the event and moves
+the schedule — and `_deleteConcept` in `drift_concept_repository.dart` (why the order of deletes matters).

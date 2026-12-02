@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'grade.dart';
+import '../../../core/domain/grade.dart';
 import 'schedule_state.dart';
 
 /// Deterministic Leitner scheduler, algoVersion "leitner-v1" (rules in CLAUDE.md).

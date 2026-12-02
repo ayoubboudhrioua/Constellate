@@ -1,0 +1,29 @@
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+
+import 'core/database/app_database.dart';
+import 'core/domain/clock.dart';
+import 'features/capture/data/drift_source_repository.dart';
+import 'features/capture/domain/source_repository.dart';
+import 'features/concept_detail/data/drift_relation_repository.dart';
+import 'features/concept_detail/domain/relation_repository.dart';
+import 'features/library/data/drift_concept_repository.dart';
+import 'features/library/data/drift_course_repository.dart';
+import 'features/library/domain/concept_repository.dart';
+import 'features/library/domain/course_repository.dart';
+import 'features/review/data/drift_review_repository.dart';
+import 'features/review/domain/review_repository.dart';
+
+/// Every app-wide object, built from one database. Screens get them with
+/// `context.read<ConceptRepository>()` and only ever see the interfaces.
+///
+/// Tests call this with an in-memory database and a fake clock.
+List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now}) => [
+      Provider<AppDatabase>.value(value: db),
+      Provider<Clock>.value(value: now),
+      Provider<ConceptRepository>.value(value: DriftConceptRepository(db)),
+      Provider<CourseRepository>.value(value: DriftCourseRepository(db, now: now)),
+      Provider<RelationRepository>.value(value: DriftRelationRepository(db, now: now)),
+      Provider<SourceRepository>.value(value: DriftSourceRepository(db, now: now)),
+      Provider<ReviewRepository>.value(value: DriftReviewRepository(db)),
+    ];

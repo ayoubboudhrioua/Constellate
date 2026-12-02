@@ -1,0 +1,11 @@
+-- Importing the Dart tables tells Drift this trigger depends on review_events,
+-- so the table is created first.
+import 'tables.dart';
+
+-- review_events is append-only (CLAUDE.md): a review is a fact that happened,
+-- so it is never edited. Rows only disappear together with their concept
+-- (the user deletes the concept, or deletes all their data).
+CREATE TRIGGER review_events_append_only BEFORE UPDATE ON review_events
+BEGIN
+  SELECT RAISE(ABORT, 'review_events is append-only');
+END;

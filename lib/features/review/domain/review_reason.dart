@@ -1,4 +1,4 @@
-import 'grade.dart';
+import '../../../core/domain/grade.dart';
 import 'priority.dart';
 import 'schedule_state.dart';
 

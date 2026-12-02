@@ -1,6 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-import 'grade.dart';
+import '../../../core/domain/grade.dart';
 
 /// One answer given by the student. Same fields as the `review_events` table.
 /// All fields are final: an event can never be changed after it is created.

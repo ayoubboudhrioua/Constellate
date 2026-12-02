@@ -1,4 +1,4 @@
-import 'package:constellate/features/review/domain/grade.dart';
+import 'package:constellate/core/domain/grade.dart';
 import 'package:constellate/features/review/domain/leitner_scheduler.dart';
 import 'package:constellate/features/review/domain/schedule_state.dart';
 import 'package:flutter_test/flutter_test.dart';
