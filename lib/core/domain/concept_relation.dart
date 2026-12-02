@@ -24,3 +24,17 @@ class ConceptRelation {
   String otherEnd(String conceptId) =>
       fromConceptId == conceptId ? toConceptId : fromConceptId;
 }
+
+/// True when "from [type] to" describes the same relation as [relation].
+/// `contrastsWith` and `similarTo` have no direction: A–B is the same as B–A.
+bool isSameRelation(
+  ConceptRelation relation, {
+  required String from,
+  required String to,
+  required EdgeType type,
+}) {
+  if (relation.type != type) return false;
+  final sameDirection = relation.fromConceptId == from && relation.toConceptId == to;
+  final reversed = relation.fromConceptId == to && relation.toConceptId == from;
+  return sameDirection || (!type.isDirectional && reversed);
+}

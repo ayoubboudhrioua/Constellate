@@ -35,3 +35,19 @@ class CourseSummary {
   final Course course;
   final int conceptCount;
 }
+
+/// "This concept belongs to this course", with how important it is there (0–1).
+/// One concept can be linked to several courses. Stored in `course_concepts`.
+class CourseLink {
+  const CourseLink({
+    required this.courseId,
+    required this.conceptId,
+    this.importance = defaultImportance,
+  });
+
+  static const double defaultImportance = 0.5;
+
+  final String courseId;
+  final String conceptId;
+  final double importance;
+}
