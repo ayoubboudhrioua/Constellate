@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -78,6 +78,9 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 26. **Grade buttons are a 2 × 2 grid**, not one row: four clay buttons in one row are too narrow on a 412 dp
     phone for « Difficile » at body size; 2 × 2 keeps each target large.
 27. **French plurals**: singular for 0 and 1 (« 0 redescend »), plural from 2.
+28. **Streak (« SÉRIE »)** counts calendar days with at least one review, back from today; it stays alive if
+    the last review was yesterday (today is not over). « RÉVISÉS 7J » counts answers in the last 7 × 24 h.
+29. **Greeting**: « Bonjour » from 05:00 to 17:59, « Bonsoir » otherwise.
 
 ## Phase A — app skeleton (plan)
 
@@ -177,7 +180,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
       « Ouvrir » / « Réviser maintenant », orbit overflow for big courses (40 concepts).
 - [x] 7 `feat/review` — full-screen session, reveal, 4 grades with next interval, one transaction per grade,
       end summary (box moves).
-- [ ] 8 `feat/today` — due list ordered by priority with reasons, hero card, stats strip, empty state.
+- [x] 8 `feat/today` — due list ordered by priority with reasons, hero card, stats strip, empty state.
 - [ ] 9 `feat/onboarding-settings` — 2-page onboarding (first course or demo), Réglages (reduce motion,
       reset demo, version, about + licences).
 - [ ] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
@@ -252,3 +255,17 @@ Tests: 158 green.
 
 **Owner:** Abdelaziz Addali. **Read closely:** `grade()` in `review_session_view_model.dart` (the order:
 save, remember the outcome, then move on) and `dueQueue` in `review_queue.dart` (the shared ordering).
+
+### 8. Aujourd'hui — done (`feat/today`)
+
+**What and why.** The home tab answers "what should I review, and why?". Greeting and date, a hero plate
+card with the number of due concepts, a row of their planets and « Commencer la révision (≈ 2 min) », the
+stats strip (« RÉVISÉS 7J · 19 », « SÉRIE · 7 J »), then each due concept in priority order with its status
+chip, courses and honest reason. When nothing is due: a calm planet, the next due date and two ways to go
+on. The order comes from the same `dueQueue` as the session, so the list and the session always agree.
+
+**Files.** `lib/features/today/domain/review_stats.dart`, `lib/features/today/presentation/{today_screen,today_view_model}.dart`,
+`test/features/today/{review_stats_test,today_screen_test}.dart`. Tests: 170 green.
+
+**Owner:** Abdelaziz Addali. **Read closely:** `dueItems` in `today_view_model.dart` (priority → status →
+reason for each concept) and `streakDays` in `review_stats.dart`.
