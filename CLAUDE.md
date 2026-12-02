@@ -60,7 +60,9 @@ test/core/... test/features/<feature>/...   # mirrors lib/
 integration_test/           # the full learning loop
 ```
 - `core/` never imports `features/`, except `core/router/`, which puts the feature screens together.
-  A feature may import `core/` and another feature's `domain/`, never another feature's `presentation/`.
+  A feature may import `core/` and another feature's `domain/`, never another feature's screens or
+  ViewModels. One shared sheet is the exception: `showConceptForm` (`library/presentation/concept_form_sheet.dart`)
+  is opened from the Library, the Fiche concept and Capture.
 - Domain logic (scheduler, priority score, planet params, orbit layout) is pure Dart and unit-tested.
 - Inject a clock (`DateTime Function() now`) into anything time-dependent so tests can simulate days.
 
