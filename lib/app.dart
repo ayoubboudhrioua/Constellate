@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+
+import 'core/router/app_router.dart';
+import 'core/router/routes.dart';
+import 'core/settings/app_settings.dart';
+
+/// The root widget: provides the app-wide objects (settings, repositories) to
+/// every screen, then hands navigation to go_router.
+class ConstellateApp extends StatefulWidget {
+  const ConstellateApp({
+    super.key,
+    required this.theme,
+    required this.settings,
+    this.providers = const [],
+    this.initialLocation = Routes.today,
+  });
+
+  final ThemeData theme;
+  final AppSettings settings;
+
+  /// Repositories and other app-wide objects (see main.dart).
+  final List<SingleChildWidget> providers;
+
+  /// Tests can start on any route.
+  final String initialLocation;
+
+  @override
+  State<ConstellateApp> createState() => _ConstellateAppState();
+}
+
+class _ConstellateAppState extends State<ConstellateApp> {
+  late final GoRouter _router =
+      createRouter(widget.settings, initialLocation: widget.initialLocation);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AppSettings>.value(value: widget.settings),
+        ...widget.providers,
+      ],
+      child: MaterialApp.router(
+        title: 'Constellate',
+        debugShowCheckedModeBanner: false,
+        theme: widget.theme,
+        routerConfig: _router,
+        // French for Flutter's own texts too (back tooltips, dialogs, copy/paste menu).
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => _ReduceMotion(child: child!),
+      ),
+    );
+  }
+}
+
+/// Applies « Réduire les animations » from Réglages on top of the OS setting:
+/// every widget that checks MediaQuery.disableAnimationsOf(context) then stays still.
+class _ReduceMotion extends StatelessWidget {
+  const _ReduceMotion({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceInApp = context.watch<AppSettings>().reduceMotion;
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(disableAnimations: media.disableAnimations || reduceInApp),
+      child: child,
+    );
+  }
+}

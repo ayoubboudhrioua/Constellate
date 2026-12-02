@@ -49,3 +49,12 @@ app.*.map.json
 
 # Personal Claude Code notes (not shared)
 CLAUDE.local.md
+
+# Release signing: never commit keystores or their passwords
+key.properties
+**/key.properties
+*.jks
+*.keystore
+
+# Release APK copied for submission
+/release/

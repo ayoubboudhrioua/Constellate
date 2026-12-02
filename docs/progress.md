@@ -1,0 +1,88 @@
+# Constellate — MVP progress log
+
+This file is the working memory of the MVP build. A new session starts here: read it, then continue from
+the first unchecked item. Each phase starts with its plan; each finished feature appends what was built,
+the files, the owner (from `guide.md`) and the one thing the owner must read closely.
+
+## Status at a glance
+
+| Phase | Branch | State |
+| --- | --- | --- |
+| 0. Starting state | — | done (2 Dec 2026) |
+| A. App skeleton | `feat/app-skeleton` | done, merged into `main` |
+| B. Local data | `feat/database` | in progress |
+| C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | todo |
+| D. Quality | `feat/quality` | todo (STOP: manual phone checklist) |
+| E. Release | `feat/release` | todo (STOP: keystore) |
+| F. Documents | `docs/final` | todo |
+
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`.
+
+## 0. Starting state (2 Dec 2026)
+
+- `main` at `8b98bc5` (2 commits: snippets + typo fix). `flutter analyze` clean, 92 tests green.
+- Flutter 3.47.9 / Dart 3.13.7. Android SDK 36 (platform android-37, build-tools 36), Android Studio JBR,
+  emulator `Medium_Phone_API_37.0`. `flutter doctor` still says *cmdline-tools missing* (licence file
+  `android-sdk-license` is present); a debug APK build is used to prove the toolchain works.
+- Ayoub approved the extra packages: `drift_dev`, `build_runner` (dev), `path_provider`, `share_plus`.
+
+## Decisions (ambiguities resolved; CLAUDE.md + design brief win)
+
+1. **No formal plan mode**: plan mode needs an approval click; the prompt says to execute without waiting.
+   Each phase plan is written here instead.
+2. **Settings live in Drift** (`app_settings` key/value table), not `shared_preferences`.
+3. **Folder rule**: `core/` never imports `features/`. Features may import `core/` and another feature's
+   `domain/`, never another feature's `presentation/` (only the router composes screens).
+4. **Shared entities** (`Concept`, `Course`, `EdgeType`, `ConceptStatus`, `PlanetParams`) live in
+   `lib/core/domain/` because every feature uses them.
+5. **The router is the composition root**: `core/router/` is the only part of `core/` allowed to import
+   feature screens (rule written in `CLAUDE.md`).
+6. **`flutter_localizations`** (part of the Flutter SDK, like `integration_test`) is used so Flutter's own
+   texts (back tooltip, dialogs, copy/paste menu) are in French. No pub.dev package was added for it.
+7. **`ConceptStatus.none`** (« À jour ») covers a concept reviewed before, not due, not fragile, not yet stable.
+
+## Phase A — app skeleton (plan)
+
+Goal: the real app shell replaces the snippet gallery; snippet code moves (with `git mv`) into
+`lib/core/` and `lib/features/`; every existing test keeps passing.
+
+- [x] Ignore signing files early: `key.properties`, `*.jks`, `*.keystore` in `.gitignore`
+- [x] `CLAUDE.md`: "Current phase" → MVP; folder layout → core/features; branch rule → `feat/<name>`
+- [x] `git mv` theme → `lib/core/theme/`
+- [x] `git mv` design kit widgets → `lib/core/ui/`; planet painter + widget → `lib/core/ui/planet/`
+- [x] `git mv` `planet_params.dart` → `lib/core/domain/`
+- [x] Merge `PlanetStatus` + `ReviewStatus` → `lib/core/domain/concept_status.dart` (+ style extension in `core/ui`)
+- [x] `git mv` scheduler domain → `lib/features/review/domain/`
+- [x] `git mv` concept_list → `lib/features/library/` (domain + view model + form sheet)
+- [x] `git mv` mini_sky domain + painter → `lib/features/sky/`, demo screen → `sky_screen.dart`
+- [x] `git mv` tests to `test/core/...` and `test/features/...`; delete demo-only screens/tests
+- [x] `go_router` shell: `StatefulShellRoute` with 4 branches + centre `+` (Capture sheet), all routes of the
+      design brief with placeholder screens on `BlueprintBackground`
+- [x] Delete the gallery (`main.dart` → `app.dart` + router), delete `gallery_test.dart`
+- [x] Router test: tabs switch, `+` opens the sheet, `/review` has no bottom bar
+- [x] `flutter analyze` clean, `flutter test` green → merge `--no-ff` into `main`
+
+Files touched: `lib/**`, `test/**`, `CLAUDE.md`, `.gitignore`, `pubspec.yaml` (go_router).
+Risks: import paths after moves (fixed by analyzer); `go_router` API changes (check the resolved version).
+
+### Phase A — done (2 Dec 2026)
+
+**What and why.** The snippet gallery is replaced by the real app frame. The snippet code moved with `git mv`
+(history kept: `git log --follow` works) into `lib/core/` (theme, UI kit, shared entities) and
+`lib/features/` (library, sky, review). The two status enums became one `ConceptStatus`. A go_router
+`StatefulShellRoute` gives the bottom bar *Aujourd'hui · Ciel · [+] · Bibliothèque · Réglages*; the centre
+`+` is a round `ClayButton` that opens the Capture sheet; `/concept/:id`, `/review`, `/capture/ocr` are
+full-screen. The app redirects to `/onboarding` until `AppSettings.onboardingDone` is true.
+Every screen now sits on `BlueprintScaffold` (grid background); the concept form uses `ClayButton`.
+
+**Commits.** `55a8fd6` (CLAUDE.md + this log), `59fc90b` (the `git mv` renames and deletions only: its
+message also lists content changes, but those landed in the next commit), `e67e880` (content: status merge,
+shell, router, settings, placeholders).
+
+**Files.** `lib/app.dart`, `lib/main.dart`, `lib/core/router/{app_router,app_shell,routes}.dart`,
+`lib/core/settings/app_settings.dart`, `lib/core/ui/{blueprint_scaffold,coming_soon,concept_status_style}.dart`,
+`lib/core/domain/{concept_status,edge_type}.dart`, placeholder screens in `lib/features/*/presentation/`,
+`test/core/router/app_router_test.dart` (5 tests). Tests: 92 green (87 moved + 5 new).
+
+**Owner:** Ayoub (navigation shell). **Read closely:** the `redirect` function in
+`lib/core/router/app_router.dart` — how the onboarding gate works and why `refreshListenable` re-runs it.
