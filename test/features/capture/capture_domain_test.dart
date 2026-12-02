@@ -56,7 +56,7 @@ void main() {
       final course = await courses.create('Réseaux IP');
       final report = await importer.importLines(
         lines: ['OSPF', 'RIP'],
-        photoPath: '/app/photos/board.jpg',
+        sourcePath: '/app/photos/board.jpg',
         rawText: 'OSPF\nRIP\n12/11',
         courseId: course.id,
       );
@@ -78,7 +78,7 @@ void main() {
 
       final report = await importer.importLines(
         lines: ['OSPF'],
-        photoPath: '/p.jpg',
+        sourcePath: '/p.jpg',
         rawText: 'OSPF',
         courseId: course.id,
       );
@@ -91,7 +91,7 @@ void main() {
     });
 
     test('without a course, concepts are created in no course', () async {
-      final report = await importer.importLines(lines: ['Handover'], photoPath: '/p.jpg', rawText: 'x');
+      final report = await importer.importLines(lines: ['Handover'], sourcePath: '/p.jpg', rawText: 'x');
       expect(report.created, 1);
       expect(await courses.getLinks(), isEmpty);
     });

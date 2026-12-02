@@ -32,6 +32,8 @@ Future<void> showConceptForm(
 
   final result = await showModalBottomSheet<_FormExit>(
     context: context,
+    // Above the floating tab bar, which would otherwise cover « Enregistrer ».
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => ConceptFormSheet(

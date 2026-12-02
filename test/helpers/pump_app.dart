@@ -2,7 +2,6 @@ import 'package:constellate/app.dart';
 import 'package:constellate/core/database/app_database.dart';
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/core/settings/app_settings.dart';
-import 'package:constellate/core/theme/theme.dart';
 import 'package:constellate/features/capture/data/drift_source_repository.dart';
 import 'package:constellate/features/concept_detail/data/drift_relation_repository.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
@@ -40,7 +39,7 @@ Future<void> seedDemo(AppDatabase db, {DateTime? now}) => DemoSeeder(
 /// idle drift never ends (pumpAndSettle would wait forever).
 Future<AppDatabase> pumpApp(
   WidgetTester tester, {
-  String location = Routes.today,
+  String location = Routes.galaxy,
   Future<void> Function(AppDatabase db)? seed,
   bool onboarded = true,
   bool reduceMotion = false,
@@ -61,7 +60,6 @@ Future<AppDatabase> pumpApp(
   if (seed != null) await tester.runAsync(() => seed(db));
 
   await tester.pumpWidget(ConstellateApp(
-    theme: buildConstellateTheme(),
     settings: settings ??
         await AppSettings.load(InMemorySettingsStore({
           'onboardingDone': '$onboarded',

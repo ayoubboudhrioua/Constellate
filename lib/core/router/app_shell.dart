@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import '../ui/clay_button.dart';
 
-/// The frame around the 4 tabs: the current tab on top, the bottom bar below.
+/// The frame around the 4 tabs: the current tab, and the floating tab bar below.
 ///
 /// [navigationShell] comes from go_router's StatefulShellRoute: it shows the
 /// current tab and remembers each tab's own navigation stack.
@@ -17,7 +18,7 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  /// Called by the centre « + » (opens Capture).
+  /// Called by the yellow « + » (opens « Nouvelle planète »).
   final VoidCallback onCapture;
 
   void _goToTab(int index) => navigationShell.goBranch(
@@ -29,8 +30,9 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true, // the screens run under the floating bar
       body: navigationShell,
-      bottomNavigationBar: _BottomBar(
+      bottomNavigationBar: _TabBar(
         currentIndex: navigationShell.currentIndex,
         onTab: _goToTab,
         onCapture: onCapture,
@@ -39,9 +41,10 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Aujourd'hui · Ciel · [ + ] · Bibliothèque · Réglages
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
+/// Galaxie · Liste · [ + ] · Bibliothèque · Réglages (deck: « une barre de 5
+/// onglets, toujours visible » and « le bouton jaune + ouvre la capture »).
+class _TabBar extends StatelessWidget {
+  const _TabBar({
     required this.currentIndex,
     required this.onTab,
     required this.onCapture,
@@ -51,16 +54,17 @@ class _BottomBar extends StatelessWidget {
   final ValueChanged<int> onTab;
   final VoidCallback onCapture;
 
-  // Branch index → icon and mono label. The « + » is not a tab: it sits in the middle.
+  // Branch index → icon and label. The « + » is not a tab: it sits in the middle.
   static const _tabs = [
-    (Icons.wb_sunny_outlined, "AUJOURD'HUI"),
-    (Icons.auto_awesome_outlined, 'CIEL'),
-    (Icons.local_library_outlined, 'BIBLIOTHÈQUE'),
-    (Icons.tune, 'RÉGLAGES'),
+    (Icons.blur_circular, 'Galaxie'),
+    (Icons.format_list_bulleted, 'Liste'),
+    (Icons.local_library_outlined, 'Bibliothèque'),
+    (Icons.tune, 'Réglages'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     Widget tab(int index) => Expanded(
           child: _TabButton(
             icon: _tabs[index].$1,
@@ -70,15 +74,18 @@ class _BottomBar extends StatelessWidget {
           ),
         );
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: BlueprintColors.plate,
-        border: Border(top: BorderSide(color: BlueprintColors.hairline)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 76,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Spacing.md, 0, Spacing.md, Spacing.sm),
+        child: Container(
+          height: 68,
+          decoration: BoxDecoration(
+            color: palette.navBar,
+            borderRadius: BorderRadius.circular(Radii.navBar),
+            border: Border.all(color: palette.surfaceBorder),
+            boxShadow: Depth.button,
+          ),
           child: Row(
             children: [
               tab(0),
@@ -116,25 +123,19 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? BlueprintColors.cyan : BlueprintColors.inkMuted;
+    final palette = context.palette;
+    final color = selected ? palette.text : palette.textMuted;
     return Semantics(
       selected: selected,
       button: true,
       child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.navBar),
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Active indicator: a short cyan line above the icon (plus the color change).
-            AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.short,
-              width: selected ? 24 : 0,
-              height: 2,
-              margin: const EdgeInsets.only(bottom: Spacing.xs),
-              color: BlueprintColors.cyan,
-            ),
-            Icon(icon, color: color),
-            const SizedBox(height: Spacing.xs),
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
@@ -142,7 +143,8 @@ class _TabButton extends StatelessWidget {
               softWrap: false,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: color,
-                    fontSize: 10, // the longest label, BIBLIOTHÈQUE, still fits a phone
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
             ),
           ],

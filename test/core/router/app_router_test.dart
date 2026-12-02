@@ -1,7 +1,6 @@
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:constellate/features/review/presentation/review_session_screen.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/pump_app.dart';
@@ -10,44 +9,52 @@ import '../../helpers/pump_app.dart';
 final Finder bottomBar = find.bySemanticsLabel('Capturer un concept');
 
 void main() {
-  testWidgets('first launch shows the onboarding, finishing it opens Today', (tester) async {
+  testWidgets('first launch shows the onboarding, finishing it opens the galaxy', (tester) async {
     // Reduced motion: the onboarding planet orbits forever otherwise.
     await pumpApp(tester, onboarded: false, reduceMotion: true);
     expect(find.byType(OnboardingScreen), findsOneWidget);
 
-    await tester.tap(find.text('Suivant'));
+    await tester.tap(find.text('Passer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Explorer un cours démo'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OnboardingScreen), findsNothing);
     expect(bottomBar, findsOneWidget);
+    expect(find.bySemanticsLabel('Rechercher un concept'), findsOneWidget); // the galaxy
   });
 
   testWidgets('the bottom bar switches between the 4 tabs', (tester) async {
     await pumpApp(tester, reduceMotion: true);
 
+    // Galaxie · Liste · [+] · Bibliothèque · Réglages; each screen shows its big title.
     for (final (tab, title) in [
-      ('CIEL', 'Ciel'),
-      ('BIBLIOTHÈQUE', 'Bibliothèque'),
-      ('RÉGLAGES', 'Réglages'),
-      ("AUJOURD'HUI", "Aujourd'hui"),
+      ('Liste', "Aujourd'hui"),
+      ('Bibliothèque', 'Bibliothèque'),
     ]) {
-      await tester.tap(find.text(tab));
+      await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, title), findsOneWidget, reason: tab);
+      expect(find.bySemanticsLabel(title), findsWidgets, reason: tab);
     }
+    await tester.tap(find.text('Galaxie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ta galaxie est vide.'), findsOneWidget);
+    // Last: Réglages also shows the word « Galaxie » (its theme card).
+    await tester.tap(find.text('Réglages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ton espace, ton rythme'), findsOneWidget);
   });
 
-  testWidgets('the centre + opens the Capture sheet', (tester) async {
-    await pumpApp(tester);
+  testWidgets('the yellow + opens « Nouvelle planète »', (tester) async {
+    await pumpApp(tester, reduceMotion: true);
 
     await tester.tap(find.bySemanticsLabel('Capturer un concept'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Écrire un concept'), findsOneWidget);
-    expect(find.text('Photo du tableau'), findsOneWidget);
-    expect(find.text('Depuis la galerie'), findsOneWidget);
+    expect(find.text('Photographier'), findsOneWidget);
+    expect(find.text('Importer'), findsOneWidget);
+    expect(find.text('Écrire'), findsOneWidget);
+    expect(find.text('Lecture 100 % hors ligne, sur ton téléphone'), findsOneWidget);
   });
 
   testWidgets('/review is full screen: no bottom bar', (tester) async {

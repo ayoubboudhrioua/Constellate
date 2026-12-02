@@ -7,7 +7,7 @@ import '../../../core/domain/concept.dart';
 import '../../../core/domain/course.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/clay_button.dart';
 import '../../../core/ui/course_star.dart';
 import '../../../core/ui/dialogs.dart';
@@ -46,12 +46,16 @@ class _LibraryView extends StatelessWidget {
     final vm = context.watch<LibraryViewModel>();
     final onCourses = vm.segment == LibrarySegment.courses;
 
-    return BlueprintScaffold(
+    return AppScaffold(
       title: 'Bibliothèque',
-      floatingActionButton: ClayButton(
-        label: onCourses ? 'Nouveau cours' : 'Nouveau concept',
-        icon: Icons.add,
-        onPressed: () => onCourses ? _createCourse(context) : showConceptForm(context),
+      // Lifted above the floating tab bar.
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: ClayButton(
+          label: onCourses ? 'Nouveau cours' : 'Nouveau concept',
+          icon: Icons.add,
+          onPressed: () => onCourses ? _createCourse(context) : showConceptForm(context),
+        ),
       ),
       body: Column(
         children: [
@@ -128,7 +132,7 @@ class _LibraryView extends StatelessWidget {
 
   /// Bottom padding leaves room for the floating button.
   Widget _list(List<Widget> tiles) => ListView.separated(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, 96),
+        padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, 160),
         itemCount: tiles.length,
         separatorBuilder: (_, _) => const SizedBox(height: Spacing.sm),
         itemBuilder: (_, index) => tiles[index],
@@ -171,14 +175,14 @@ class _CourseTile extends StatelessWidget {
     final count = row.conceptCount;
     return Card(
       child: ListTile(
-        leading: CourseStar(colorIndex: course.colorIndex, size: 28),
+        leading: CourseStar(size: 28),
         title: Text(course.name),
         subtitle: Text(
           '$count CONCEPT${count == 1 ? '' : 'S'}${course.archived ? ' · ARCHIVÉ' : ''}',
           style: Theme.of(context).textTheme.labelSmall,
         ),
         // An archived course has no sky; open it from its menu after unarchiving.
-        onTap: course.archived ? null : () => context.go(Routes.skyCourse(course.id)),
+        onTap: course.archived ? null : () => context.push(Routes.course(course.id)),
         trailing: PopupMenuButton<_CourseAction>(
           tooltip: 'Actions pour « ${course.name} »',
           onSelected: (action) => _onAction(context, action),

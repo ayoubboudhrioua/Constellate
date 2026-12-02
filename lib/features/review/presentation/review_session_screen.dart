@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,27 +9,31 @@ import '../../../core/domain/clock.dart';
 import '../../../core/domain/grade.dart';
 import '../../../core/domain/planet_params.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/palette.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/clay_button.dart';
+import '../../../core/ui/course_star.dart';
 import '../../../core/ui/grade_style.dart';
-import '../../../core/ui/plate_card.dart';
 import '../../../core/ui/planet/clay_planet.dart';
 import '../../../core/ui/status_message.dart';
 import 'review_session_view_model.dart';
 
-/// « Révision »: full screen, minimal. Prompt → « Afficher la réponse » →
-/// 4 grades → next card → summary. With [conceptId], only that concept.
+/// « Révision 2 min »: question → réponse → « Retour en orbite », card after card.
+/// With [conceptId], only that concept; with [courseId], that course's due concepts.
 class ReviewSessionScreen extends StatelessWidget {
-  const ReviewSessionScreen({super.key, this.conceptId});
+  const ReviewSessionScreen({super.key, this.conceptId, this.courseId});
 
   final String? conceptId;
+  final String? courseId;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (context) => ReviewSessionViewModel(
         conceptId: conceptId,
+        courseId: courseId,
         reviews: context.read(),
         sources: context.read(),
         now: context.read<Clock>(),
@@ -38,19 +43,21 @@ class ReviewSessionScreen extends StatelessWidget {
   }
 }
 
-/// Leaves the session: back where we came from, or to Today.
+/// Leaves the session: back where we came from, or to the galaxy.
 void _leave(BuildContext context) {
   if (context.canPop()) {
     context.pop();
   } else {
-    context.go(Routes.today);
+    context.go(Routes.galaxy);
   }
 }
 
-String _intervalLabel(int days) => days == 0 ? '<1 J' : '$days J';
-
-/// French: singular for 0 and 1 (« 0 redescend »), plural from 2.
-String _plural(int n, String one, String many) => n >= 2 ? many : one;
+/// `Aujourd'hui`, `Demain`, `Dans 3 j`.
+String nextVisitLabel(int days) => switch (days) {
+      <= 0 => 'Aujourd\'hui',
+      1 => 'Demain',
+      _ => 'Dans $days j',
+    };
 
 class _SessionView extends StatelessWidget {
   const _SessionView();
@@ -58,9 +65,10 @@ class _SessionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ReviewSessionViewModel>();
-    return BlueprintScaffold(
+    return AppScaffold(
+      leading: HeaderLeading.none,
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, Spacing.lg),
+        padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, Spacing.lg),
         child: switch (vm.phase) {
           SessionPhase.loading => const Center(child: CircularProgressIndicator()),
           SessionPhase.error => StatusMessage.error(
@@ -73,7 +81,7 @@ class _SessionView extends StatelessWidget {
               actionLabel: 'Retour',
               onAction: () => _leave(context),
             ),
-          SessionPhase.done => const _Summary(),
+          SessionPhase.orbit => const _Orbit(),
           SessionPhase.question || SessionPhase.answer => const _CardStep(),
         },
       ),
@@ -88,23 +96,37 @@ class _CardStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<ReviewSessionViewModel>();
     final revealed = vm.phase == SessionPhase.answer;
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TopBar(vm: vm),
-        const SizedBox(height: Spacing.xl),
-        Expanded(child: Center(child: _FlipCard(vm: vm, revealed: revealed))),
-        const SizedBox(height: Spacing.xl),
+        const SizedBox(height: Spacing.md),
+        Text(
+          '${vm.current.info.concept.name} · carte ${vm.index + 1} sur ${vm.cards.length}',
+          style: textTheme.labelMedium,
+        ),
+        const SizedBox(height: Spacing.sm),
+        Expanded(child: _FlipCard(vm: vm, revealed: revealed)),
+        const SizedBox(height: Spacing.lg),
         if (!revealed)
-          ClayButton(label: 'Afficher la réponse', expand: true, onPressed: vm.reveal)
-        else
-          _GradeButtons(vm: vm),
+          ClayButton(
+            label: 'Voir la réponse',
+            variant: ClayButtonVariant.light,
+            expand: true,
+            onPressed: vm.reveal,
+          )
+        else ...[
+          Text('Tu t\'en souvenais ?', textAlign: TextAlign.center, style: textTheme.bodySmall),
+          const SizedBox(height: Spacing.sm),
+          _GradePills(vm: vm),
+        ],
       ],
     );
   }
 }
 
-/// Close button, progress as small planets filling up, and « 2 / 7 ».
+/// ×, the progress segments (one per card) and the 2:00 timer.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.vm});
 
@@ -112,42 +134,91 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Row(
       children: [
-        IconButton(
-          tooltip: 'Fermer la session',
-          icon: const Icon(Icons.close),
-          onPressed: () => _leave(context),
-        ),
+        HeaderButton(icon: Icons.close, tooltip: 'Fermer la session', onPressed: () => _leave(context)),
+        const SizedBox(width: Spacing.sm),
         Expanded(
-          child: ExcludeSemantics(
-            child: Wrap(
-              spacing: 2,
+          child: Semantics(
+            label: 'Carte ${vm.index + 1} sur ${vm.cards.length}',
+            excludeSemantics: true,
+            child: Row(
               children: [
                 for (var i = 0; i < vm.cards.length; i++)
-                  Opacity(
-                    opacity: i <= vm.index ? 1 : 0.3,
-                    child: ClayPlanet(
-                      params: PlanetParams.fromId(vm.cards[i].info.concept.id),
-                      size: 20,
+                  Expanded(
+                    child: Container(
+                      height: 4,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: i <= vm.index ? Brand.soleil : palette.surfaceStrong,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
               ],
             ),
           ),
         ),
-        Text(
-          '${vm.index + 1} / ${vm.cards.length}',
-          semanticsLabel: 'Carte ${vm.index + 1} sur ${vm.cards.length}',
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
+        const SizedBox(width: Spacing.sm),
+        const _Timer(),
       ],
     );
   }
 }
 
-/// The clay slab: the prompt on the front, the answer on the back.
-/// It flips when the answer is shown, or cross-fades if animations are reduced.
+/// « 2:00 »: a gentle countdown. Nothing happens at 0:00: it only shows the time.
+class _Timer extends StatefulWidget {
+  const _Timer();
+
+  @override
+  State<_Timer> createState() => _TimerState();
+}
+
+class _TimerState extends State<_Timer> {
+  static const _total = Duration(minutes: 2);
+  final Stopwatch _watch = Stopwatch()..start();
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = _total - _watch.elapsed;
+    final seconds = max(0, left.inSeconds);
+    final text = '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+    return Semantics(
+      label: 'Temps conseillé restant : $text',
+      excludeSemantics: true,
+      child: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Brand.soleil, width: 2),
+        ),
+        child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: context.palette.text,
+              fontWeight: FontWeight.w800,
+            )),
+      ),
+    );
+  }
+}
+
+/// The white card: the question on the front, the answer on the back. It
+/// flips when the answer is shown (or cross-fades if animations are reduced).
 class _FlipCard extends StatelessWidget {
   const _FlipCard({required this.vm, required this.revealed});
 
@@ -159,39 +230,64 @@ class _FlipCard extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final card = vm.current;
     final textTheme = Theme.of(context).textTheme;
-    const ink = BlueprintColors.plateDeep; // dark text on light clay
+    const ink = Brand.navy; // dark text on the white card
+    final caption = textTheme.labelSmall?.copyWith(color: ink.withValues(alpha: 0.7));
 
     final face = revealed
-        ? _ClaySlab(
+        ? _WhiteCard(
             key: ValueKey('back-${vm.index}'),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(card.info.prompt, style: textTheme.headlineSmall?.copyWith(color: ink)),
+                  Text('Réponse', style: caption),
+                  const SizedBox(height: Spacing.xs),
+                  Text(card.info.prompt, style: textTheme.displayMedium?.copyWith(color: ink)),
                   const SizedBox(height: Spacing.md),
                   Text(
                     card.info.answer.isEmpty ? 'Pas encore de définition.' : card.info.answer,
                     style: textTheme.bodyLarge?.copyWith(color: ink),
                   ),
                   if (card.excerpt != null) ...[
-                    const SizedBox(height: Spacing.md),
+                    const SizedBox(height: Spacing.lg),
                     Text(
-                      'SOURCE : « ${card.excerpt} »',
-                      style: textTheme.labelSmall?.copyWith(color: ink.withValues(alpha: 0.75)),
+                      '« ${card.excerpt} »',
+                      style: serifItalic(textTheme.bodyMedium).copyWith(color: ink.withValues(alpha: 0.75)),
                     ),
                   ],
                 ],
               ),
             ),
           )
-        : _ClaySlab(
+        : GestureDetector(
             key: ValueKey('front-${vm.index}'),
-            child: Center(
-              child: Text(
-                card.info.prompt,
-                textAlign: TextAlign.center,
-                style: textTheme.displayMedium?.copyWith(color: ink),
+            onTap: vm.reveal,
+            child: _WhiteCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Question', style: caption),
+                  Expanded(
+                    child: Center(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          const TextSpan(text: 'Que sais-tu de '),
+                          TextSpan(text: card.info.prompt, style: serifItalic(textTheme.displayMedium)),
+                          const TextSpan(text: ' ?'),
+                        ]),
+                        textAlign: TextAlign.center,
+                        style: textTheme.displayMedium?.copyWith(color: ink),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(Icons.autorenew, size: 16, color: ink),
+                      const SizedBox(width: Spacing.xs),
+                      Text('Touche pour retourner', style: caption),
+                    ],
+                  ),
+                ],
               ),
             ),
           );
@@ -217,8 +313,8 @@ class _FlipCard extends StatelessWidget {
   }
 }
 
-class _ClaySlab extends StatelessWidget {
-  const _ClaySlab({super.key, required this.child});
+class _WhiteCard extends StatelessWidget {
+  const _WhiteCard({super.key, required this.child});
 
   final Widget child;
 
@@ -226,113 +322,194 @@ class _ClaySlab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 220, maxHeight: 420),
+      height: double.infinity, // the card fills the space between header and buttons
       padding: const EdgeInsets.all(Spacing.xl),
       decoration: BoxDecoration(
+        color: const Color(0xFFF4F8FF),
         borderRadius: BorderRadius.circular(Radii.card),
-        boxShadow: ClayDepth.shadow,
-        // Light clay with the top highlight, and a darker lip at the bottom.
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, 0.5, 0.97, 1],
-          colors: [
-            Color.alphaBlend(ClayColors.highlight, ClayColors.butter),
-            ClayColors.butter,
-            ClayColors.butter,
-            Color.lerp(ClayColors.butter, Colors.black, 0.25)!,
-          ],
-        ),
+        boxShadow: Depth.button,
       ),
       child: child,
     );
   }
 }
 
-/// À revoir · Difficile · Bien · Facile, each with the wait it would give.
-/// Laid out 2 × 2 so each clay button stays big enough on a phone.
-class _GradeButtons extends StatelessWidget {
-  const _GradeButtons({required this.vm});
+/// Oublié · Hésitant · Bien · Facile, each with when the concept comes back.
+class _GradePills extends StatelessWidget {
+  const _GradePills({required this.vm});
 
   final ReviewSessionViewModel vm;
 
   @override
   Widget build(BuildContext context) {
-    Widget button(Grade grade) => Expanded(
-          child: Column(
-            children: [
-              ClayButton(
-                label: grade.label,
-                variant: grade == Grade.good ? ClayButtonVariant.primary : ClayButtonVariant.secondary,
-                expand: true,
-                onPressed: vm.saving ? null : () => vm.grade(grade),
-              ),
-              const SizedBox(height: Spacing.xs),
-              Text(
-                _intervalLabel(vm.nextIntervalDays(grade)),
-                semanticsLabel: 'Prochaine révision dans ${vm.nextIntervalDays(grade)} jours',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
-          ),
-        );
-
-    return Column(
+    return Row(
       children: [
-        Row(children: [button(Grade.again), const SizedBox(width: Spacing.md), button(Grade.hard)]),
-        const SizedBox(height: Spacing.md),
-        Row(children: [button(Grade.good), const SizedBox(width: Spacing.md), button(Grade.easy)]),
+        for (final grade in Grade.values) ...[
+          if (grade != Grade.again) const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: ClayButton(
+              label: grade.label,
+              sublabel: nextVisitLabel(vm.nextIntervalDays(grade)),
+              variant: ClayButtonVariant.light,
+              color: grade.color,
+              expand: true,
+              onPressed: vm.saving ? null : () => vm.grade(grade),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary();
+/// « Retour en orbite »: what this answer changed, then the next card.
+class _Orbit extends StatelessWidget {
+  const _Orbit();
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ReviewSessionViewModel>();
+    final outcome = vm.lastOutcome!;
     final textTheme = Theme.of(context).textTheme;
+    final again = outcome.grade == Grade.again;
+    final next = vm.nextCard;
     final count = vm.outcomes.length;
-    return ListView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: Spacing.xl),
-        Text('Session terminée', style: textTheme.displayLarge),
-        const SizedBox(height: Spacing.sm),
-        Text(
-          '$count ${_plural(count, 'concept révisé', 'concepts révisés')} · '
-          '${vm.movedUp} ${_plural(vm.movedUp, 'monte', 'montent')} · '
-          '${vm.movedDown} ${_plural(vm.movedDown, 'redescend', 'redescendent')}',
-          style: textTheme.bodyLarge,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: HeaderButton(icon: Icons.close, tooltip: 'Fermer la session', onPressed: () => _leave(context)),
         ),
-        const SizedBox(height: Spacing.xl),
-        PlateCard(
-          caption: 'Ce qui a bougé',
+        Expanded(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (final o in vm.outcomes)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(o.conceptName)),
-                      Text(o.grade.label, style: textTheme.bodySmall),
-                      const SizedBox(width: Spacing.md),
-                      Text('BOX ${o.fromBox} → ${o.toBox}', style: textTheme.labelMedium),
-                    ],
-                  ),
+              _OrbitIllustration(conceptId: vm.current.info.concept.id),
+              const SizedBox(height: Spacing.xl),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: again ? 'Une orbite ' : 'Retour en '),
+                  TextSpan(text: again ? 'plus courte' : 'orbite', style: serifItalic(textTheme.displayLarge)),
+                ]),
+                textAlign: TextAlign.center,
+                style: textTheme.displayLarge,
+              ),
+              const SizedBox(height: Spacing.sm),
+              Text(
+                again
+                    ? '« ${outcome.conceptName} » repasse en boîte 1 : on le revoit bientôt.'
+                    : '« ${outcome.conceptName} » a retrouvé son relief.',
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: Spacing.xl),
+              Row(
+                children: [
+                  Expanded(child: _Tile(caption: 'Boîte', from: '${outcome.fromBox}', value: '${outcome.toBox}')),
+                  const SizedBox(width: Spacing.md),
+                  Expanded(child: _Tile(caption: 'Prochaine visite', value: nextVisitLabel(outcome.nextInDays))),
+                ],
+              ),
+              if (next == null) ...[
+                const SizedBox(height: Spacing.lg),
+                Text(
+                  'Session terminée · $count concept${count >= 2 ? 's' : ''} révisé${count >= 2 ? 's' : ''}',
+                  style: textTheme.bodySmall,
                 ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: Spacing.xl),
+        if (next != null) ...[
+          ClayButton(
+            label: 'Suivante : ${next.info.concept.name}',
+            expand: true,
+            onPressed: vm.next,
+          ),
+          const SizedBox(height: Spacing.md),
+        ],
         ClayButton(
-          label: 'Retour à Aujourd\'hui',
+          label: 'Retour à la galaxie',
+          variant: next == null ? ClayButtonVariant.primary : ClayButtonVariant.secondary,
           expand: true,
-          onPressed: () => context.go(Routes.today),
+          onPressed: () => context.go(Routes.galaxy),
         ),
       ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.caption, required this.value, this.from});
+
+  final String caption;
+  final String value;
+
+  /// When set, the tile reads « from → value » (the arrow is an icon: the fonts have no → glyph).
+  final String? from;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(Spacing.md),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(caption, style: textTheme.labelSmall),
+          if (from == null)
+            Text(value, style: textTheme.titleMedium)
+          else
+            Semantics(
+              label: '$from vers $value',
+              excludeSemantics: true,
+              child: Row(children: [
+                Text(from!, style: textTheme.titleMedium),
+                Icon(Icons.arrow_forward, size: 16, color: palette.text),
+                Text(value, style: textTheme.titleMedium),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The star with the planet back on its orbit.
+class _OrbitIllustration extends StatelessWidget {
+  const _OrbitIllustration({required this.conceptId});
+
+  final String conceptId;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 170,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: palette.orbit)),
+            ),
+            const CourseStar(size: 70),
+            Transform.translate(
+              offset: const Offset(10, 58),
+              child: ClayPlanet(params: PlanetParams.fromId(conceptId), size: 46),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -5,16 +5,19 @@ import '../../../core/app_info.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/domain/clock.dart';
 import '../../../core/settings/app_settings.dart';
+import '../../../core/theme/palette.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/ui/course_star.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/dialogs.dart';
-import '../../../core/ui/plate_card.dart';
+import '../../../core/ui/surface_card.dart';
 import '../../capture/domain/text_recognition.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
 import '../domain/data_export.dart';
 
-/// « Réglages »: comfort (reduce motion), data (demo reset, export, delete all), about.
+/// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), data
+/// (offline, export, delete, demo), comfort (reduce motion), about.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -22,12 +25,32 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<AppSettings>();
     final textTheme = Theme.of(context).textTheme;
-    return BlueprintScaffold(
+    return AppScaffold(
+      caption: 'Ton espace, ton rythme',
       title: 'Réglages',
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, Spacing.xxl),
+        // Bottom padding: room for the floating tab bar.
+        padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, 120),
         children: [
-          PlateCard(
+          SurfaceCard(
+            caption: 'Apparence',
+            child: Row(
+              children: [
+                for (final appearance in Appearance.values) ...[
+                  if (appearance != Appearance.plan) const SizedBox(width: Spacing.md),
+                  Expanded(
+                    child: _ThemeCard(
+                      appearance: appearance,
+                      selected: settings.appearance == appearance,
+                      onTap: () => settings.setAppearance(appearance),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: Spacing.lg),
+          SurfaceCard(
             caption: 'Confort',
             child: SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -41,10 +64,17 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Spacing.lg),
-          PlateCard(
+          SurfaceCard(
             caption: 'Données',
             child: Column(
               children: [
+                // A statement, not a switch: Constellate is always offline.
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.lock_outline),
+                  title: Text("Hors ligne d'abord"),
+                  subtitle: Text("Lecture et révisions sur le téléphone. Rien n'est envoyé."),
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.restart_alt),
@@ -73,7 +103,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Spacing.lg),
-          PlateCard(
+          SurfaceCard(
             caption: 'À propos',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,6 +202,59 @@ class SettingsScreen extends StatelessWidget {
           'aucun compte, aucune donnée ne quitte ton téléphone.',
         ),
       ],
+    );
+  }
+}
+
+/// A small preview of one appearance (« Plan » grid, « Galaxie » stars).
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({required this.appearance, required this.selected, required this.onTap});
+
+  final Appearance appearance;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = ConstellatePalette.of(appearance);
+    final name = appearance == Appearance.plan ? 'Plan' : 'Galaxie';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Thème $name',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(Spacing.sm),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? Brand.soleil : context.palette.surfaceBorder,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Container(
+                height: 70,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: preview.background,
+                  ),
+                ),
+                child: const Center(child: CourseStar(size: 30)),
+              ),
+              const SizedBox(height: Spacing.sm),
+              Text(name, style: Theme.of(context).textTheme.titleSmall),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

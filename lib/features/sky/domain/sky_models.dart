@@ -8,12 +8,16 @@ class SkyConcept {
     required this.name,
     required this.box,
     required this.status,
+    this.isDue = false,
   });
 
   final String id;
   final String name;
   final int box;
   final ConceptStatus status;
+
+  /// Due now (a « Fragile » concept is not always due).
+  final bool isDue;
 }
 
 /// "from [type] to", e.g. Table de routage —prerequisiteOf→ OSPF.

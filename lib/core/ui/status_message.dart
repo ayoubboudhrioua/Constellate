@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/palette.dart';
 import '../theme/tokens.dart';
 
 /// A calm centered message for empty and error states, with an optional action.
@@ -30,9 +31,9 @@ class StatusMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: BlueprintColors.inkMuted),
+            Icon(icon, size: 48, color: context.palette.textMuted),
             const SizedBox(height: Spacing.lg),
-            Text(message, textAlign: TextAlign.center),
+            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: Spacing.md),
               TextButton(onPressed: onAction, child: Text(actionLabel!)),

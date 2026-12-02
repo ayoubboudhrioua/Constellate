@@ -1,19 +1,28 @@
-/// Every route of the app (design brief, « Navigation »). Use these instead of
-/// writing paths by hand: `context.go(Routes.today)`, `context.push(Routes.concept(id))`.
+/// Every route of the app (design deck, slide 12 « Arborescence »). Use these
+/// instead of writing paths by hand: `context.go(Routes.galaxy)`.
 abstract final class Routes {
   static const String onboarding = '/onboarding';
-  static const String today = '/today';
-  static const String sky = '/sky';
+
+  // The 4 tabs (the « + » in the middle is not a tab: it opens Capture).
+  static const String galaxy = '/galaxie';
+  static const String today = '/liste';
   static const String library = '/library';
   static const String settings = '/settings';
+
+  // Full-screen routes (no tab bar).
   static const String review = '/review';
   static const String captureOcr = '/capture/ocr';
+  static const String skyMode = '/mode-ciel';
 
-  /// The constellation of one course.
-  static String skyCourse(String courseId) => '$sky/$courseId';
+  /// « Cours · étoile »: one course and its planets.
+  static String course(String courseId) => '/course/$courseId';
 
+  /// « Planète »: one concept.
   static String concept(String conceptId) => '/concept/$conceptId';
 
   /// « Réviser maintenant »: a session with only this concept.
   static String reviewConcept(String conceptId) => '$review?conceptId=$conceptId';
+
+  /// « Réviser Réseaux · 4 min »: a session with the due concepts of one course.
+  static String reviewCourse(String courseId) => '$review?courseId=$courseId';
 }

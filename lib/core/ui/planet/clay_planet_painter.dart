@@ -2,13 +2,21 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../theme/tokens.dart';
-import '../../domain/planet_params.dart';
 import '../../domain/concept_status.dart';
+import '../../domain/planet_params.dart';
+import '../../theme/tokens.dart';
 
-/// Paints one clay planet from its [PlanetParams], with the light always coming
-/// from the top-left. The status layer is painted last, on top, so it never
-/// changes what the planet itself looks like.
+/// Paints one glossy clay planet from its [PlanetParams] (pastel sphere, light
+/// from the top-left, a bright reflection), like the « Pâte à modeler » planets
+/// of the design deck.
+///
+/// The status changes the planet's *finish*, never its identity (color index,
+/// size, dimples, ring stay the same), as on the deck's « États d'une planète »:
+/// - Stable → shiny, with a thin bright outline (« Brillante »)
+/// - Fragile → fine cracks across the clay (« Se fendille »)
+/// - À revoir → dry: faded toward pale stone, matte, no reflection (« Sèche »)
+/// - Nouveau → a small yellow sparkle
+/// The status is also always said in words next to the planet (chips, labels).
 class ClayPlanetPainter extends CustomPainter {
   const ClayPlanetPainter({
     required this.params,
@@ -19,76 +27,85 @@ class ClayPlanetPainter extends CustomPainter {
   final PlanetParams params;
   final ConceptStatus status;
 
-  /// When true the drop shadow is bigger and further away (planet "lifted" off the paper).
+  /// When true the drop shadow is bigger (the planet is "lifted").
   final bool lifted;
 
-  /// The biggest body radius is 58% of half the canvas: the rest is room for
-  /// the ring and the status halo.
+  /// The biggest body radius is 58 % of half the canvas: the rest is room for
+  /// the ring, the outline and the sparkle.
   static const double bodyScale = 0.58;
 
   static double maxBodyRadius(Size size) => size.shortestSide / 2 * bodyScale;
+
+  bool get _dry => status == ConceptStatus.due;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final r = maxBodyRadius(size) * params.radiusFactor;
-    final base = ClayColors.planetPalette[params.colorIndex];
+    final identity = PlanetColors.palette[params.colorIndex];
+    // A dry planet keeps a hint of its own color, faded toward pale stone.
+    final base = _dry ? Color.lerp(identity, PlanetColors.dry, 0.78)! : identity;
     final body = Rect.fromCircle(center: center, radius: r);
 
-    // 1. Soft drop shadow under the planet.
     _paintDropShadow(canvas, center, r);
-    // 2. Back half of the ring (behind the planet).
     if (params.hasRing) _paintRing(canvas, center, r, front: false);
 
-    // 3–6 are clipped to the planet circle.
     canvas.save();
     canvas.clipPath(Path()..addOval(body));
-    // 3. Flat clay body.
-    canvas.drawCircle(center, r, Paint()..color = base);
-    // 4. Speckle: tiny dots, like grit in the clay.
+    _paintBody(canvas, center, r, body, base);
     _paintSpeckle(canvas, center, r);
-    // 5. Thumbprint dimples.
     for (final dimple in params.dimples) {
       _paintDimple(canvas, center, r, dimple, base);
     }
-    // 6. Lighting: highlight top-left, crescent shadow bottom-right.
+    if (status == ConceptStatus.fragile) _paintCracks(canvas, center, r);
     _paintLighting(canvas, center, r, body);
     canvas.restore();
 
-    // 7. Front half of the ring (in front of the planet).
     if (params.hasRing) _paintRing(canvas, center, r, front: true);
-    // 8. Status layer on top.
     _paintStatus(canvas, center, r);
   }
 
   void _paintDropShadow(Canvas canvas, Offset center, double r) {
     final lift = lifted ? 1.8 : 1.0;
-    final paint = Paint()
-      ..color = ClayColors.shadow
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.16 * lift);
-    canvas.drawCircle(center + Offset(0, r * 0.14 * lift), r * 0.95, paint);
+    canvas.drawCircle(
+      center + Offset(0, r * 0.16 * lift),
+      r * 0.92,
+      Paint()
+        ..color = PlanetColors.shadow
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.18 * lift),
+    );
+  }
+
+  /// A sphere: light top-left, the clay color in the middle, darker bottom-right.
+  void _paintBody(Canvas canvas, Offset center, double r, Rect body, Color base) {
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.35, -0.4),
+          radius: 1.05,
+          colors: [
+            Color.lerp(base, Colors.white, _dry ? 0.25 : 0.5)!,
+            base,
+            Color.lerp(base, const Color(0xFF1B2450), _dry ? 0.2 : 0.3)!,
+          ],
+          stops: const [0, 0.5, 1],
+        ).createShader(body),
+    );
   }
 
   void _paintRing(Canvas canvas, Offset center, double r, {required bool front}) {
-    // The ring uses the "opposite" clay color so it stands out from the body.
-    final ringColor =
-        ClayColors.planetPalette[(params.colorIndex + 3) % PlanetParams.colorCount];
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.14
+      ..strokeWidth = r * 0.09
       ..strokeCap = StrokeCap.round
-      // The back half is a bit darker: it is in the planet's shadow.
-      ..color = front
-          ? ringColor
-          : Color.lerp(ringColor, BlueprintColors.plateDeep, 0.3)!;
-    final ellipse =
-        Rect.fromCenter(center: Offset.zero, width: r * 3.1, height: r * 0.8);
-
+      ..color = front ? const Color(0xD9FFFFFF) : const Color(0x73FFFFFF);
+    final ellipse = Rect.fromCenter(center: Offset.zero, width: r * 3.0, height: r * 0.75);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(params.ringTilt);
-    // Angles go clockwise from the right: 0..π is the lower (front) half,
-    // π..2π the upper (back) half.
+    // Angles go clockwise from the right: 0..π is the front half, π..2π the back.
     canvas.drawArc(ellipse, front ? 0 : pi, pi, false, paint);
     canvas.restore();
   }
@@ -96,100 +113,107 @@ class ClayPlanetPainter extends CustomPainter {
   void _paintSpeckle(Canvas canvas, Offset center, double r) {
     final random = Random(params.speckleSeed); // same seed -> same dots
     final paint = Paint();
-    for (var i = 0; i < 22; i++) {
+    for (var i = 0; i < 18; i++) {
       final angle = random.nextDouble() * 2 * pi;
-      final distance = sqrt(random.nextDouble()) * 0.95 * r; // uniform in the disk
+      final distance = sqrt(random.nextDouble()) * 0.95 * r;
       final dot = center + Offset(cos(angle), sin(angle)) * distance;
       paint.color = random.nextBool()
-          ? Colors.black.withValues(alpha: 0.10)
-          : Colors.white.withValues(alpha: 0.14);
-      canvas.drawCircle(dot, r * (0.012 + random.nextDouble() * 0.018), paint);
+          ? Colors.black.withValues(alpha: 0.06)
+          : Colors.white.withValues(alpha: 0.12);
+      canvas.drawCircle(dot, r * (0.01 + random.nextDouble() * 0.015), paint);
     }
   }
 
-  void _paintDimple(
-      Canvas canvas, Offset center, double r, Dimple dimple, Color base) {
+  void _paintDimple(Canvas canvas, Offset center, double r, Dimple dimple, Color base) {
     final dimpleCenter = center + Offset(dimple.dx, dimple.dy) * r;
     final radius = dimple.size * r;
     final rect = Rect.fromCircle(center: dimpleCenter, radius: radius);
-    // A dent is lit the opposite way from a bump: its top-left wall is in
-    // shadow, its bottom-right wall catches the light.
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color.lerp(base, Colors.black, 0.32)!,
-          Color.lerp(base, Colors.white, 0.22)!,
-        ],
-      ).createShader(rect);
-    canvas.drawCircle(dimpleCenter, radius, paint);
+    // A dent is lit the opposite way from a bump.
+    canvas.drawCircle(
+      dimpleCenter,
+      radius,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(base, Colors.black, 0.18)!,
+            Color.lerp(base, Colors.white, 0.25)!,
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  /// « Se fendille »: thin diagonal cracks, a light line beside a dark one.
+  void _paintCracks(Canvas canvas, Offset center, double r) {
+    final light = Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..strokeWidth = max(1.0, r * 0.05)
+      ..strokeCap = StrokeCap.round;
+    final dark = Paint()
+      ..color = const Color(0xFF1B2450).withValues(alpha: 0.22)
+      ..strokeWidth = max(1.0, r * 0.04)
+      ..strokeCap = StrokeCap.round;
+    for (var i = -2; i <= 2; i++) {
+      final offset = Offset(i * r * 0.42, 0);
+      final from = center + offset + Offset(-r * 0.6, -r);
+      final to = center + offset + Offset(r * 0.6, r);
+      canvas.drawLine(from, to, light);
+      canvas.drawLine(from + Offset(r * 0.07, 0), to + Offset(r * 0.07, 0), dark);
+    }
   }
 
   void _paintLighting(Canvas canvas, Offset center, double r, Rect body) {
-    final highlight = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.45, -0.5),
-        radius: 0.75,
-        colors: [ClayColors.highlight, ClayColors.highlight.withValues(alpha: 0)],
-      ).createShader(body);
-    canvas.drawCircle(center, r, highlight);
-
-    // Crescent = the planet minus a slightly bigger circle moved to the top-left.
+    // The glossy reflection (dry clay has almost none).
+    final spot = Rect.fromCenter(
+      center: center + Offset(-r * 0.36, -r * 0.42),
+      width: r * 0.62,
+      height: r * 0.42,
+    );
+    canvas.drawOval(
+      spot,
+      Paint()
+        ..color = PlanetColors.highlight.withValues(alpha: _dry ? 0.18 : 0.7)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.1),
+    );
+    // A soft shade on the far side.
     final crescent = Path.combine(
       PathOperation.difference,
       Path()..addOval(body),
       Path()
         ..addOval(Rect.fromCircle(
-          center: center + Offset(-r * 0.22, -r * 0.22),
+          center: center + Offset(-r * 0.18, -r * 0.18),
           radius: r * 1.02,
         )),
     );
     canvas.drawPath(
       crescent,
       Paint()
-        ..color = ClayColors.shadow.withValues(alpha: 0.32)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.06),
+        ..color = PlanetColors.shadow.withValues(alpha: 0.25)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.05),
     );
   }
 
   void _paintStatus(Canvas canvas, Offset center, double r) {
-    final ringRadius = r * 1.22;
-    final thin = max(1.5, r * 0.045);
     switch (status) {
-      case ConceptStatus.none:
-        return;
-      case ConceptStatus.due:
-        // Amber halo: a soft blurred glow plus a crisp line.
+      case ConceptStatus.stable:
+        // « Brillante »: a thin bright outline.
         canvas.drawCircle(
           center,
-          ringRadius,
+          r * 1.14,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = r * 0.18
-            ..color = StatusColors.due.withValues(alpha: 0.35)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.08),
+            ..strokeWidth = max(1.2, r * 0.05)
+            ..color = Colors.white.withValues(alpha: 0.85),
         );
-        canvas.drawCircle(center, ringRadius, _stroke(StatusColors.due, thin));
-      case ConceptStatus.fragile:
-        // Dashed coral ring: 14 short arcs.
-        const dashes = 14;
-        const step = 2 * pi / dashes;
-        final paint = _stroke(StatusColors.fragile, thin)
-          ..strokeCap = StrokeCap.round;
-        final rect = Rect.fromCircle(center: center, radius: ringRadius);
-        for (var i = 0; i < dashes; i++) {
-          canvas.drawArc(rect, i * step, step * 0.55, false, paint);
-        }
-      case ConceptStatus.stable:
-        canvas.drawCircle(
-            center, ringRadius, _stroke(StatusColors.stable, max(1.0, r * 0.03)));
       case ConceptStatus.fresh:
-        _paintSparkle(canvas, center + Offset(r * 0.82, -r * 0.82), r * 0.3);
+        _paintSparkle(canvas, center + Offset(r * 0.85, -r * 0.85), r * 0.32);
+      case ConceptStatus.none || ConceptStatus.due || ConceptStatus.fragile:
+        break; // their look is in the clay itself
     }
   }
 
-  /// 4-pointed star badge for « Nouveau ».
+  /// 4-pointed yellow star for « Nouveau ».
   void _paintSparkle(Canvas canvas, Offset at, double size) {
     final path = Path();
     for (var i = 0; i < 8; i++) {
@@ -199,14 +223,8 @@ class ClayPlanetPainter extends CustomPainter {
       i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
     }
     path.close();
-    canvas.drawPath(path, Paint()..color = StatusColors.fresh);
-    canvas.drawPath(path, _stroke(BlueprintColors.plateDeep, max(1.0, size * 0.08)));
+    canvas.drawPath(path, Paint()..color = Brand.soleil);
   }
-
-  Paint _stroke(Color color, double width) => Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..color = color;
 
   @override
   bool shouldRepaint(ClayPlanetPainter oldDelegate) =>

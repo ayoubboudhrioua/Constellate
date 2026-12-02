@@ -4,21 +4,22 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
-import '../../../core/domain/planet_params.dart';
+import '../../../core/domain/concept_status.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/palette.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/clay_button.dart';
-import '../../../core/ui/plate_card.dart';
+import '../../../core/ui/concept_status_style.dart';
 import '../../../core/ui/planet/clay_planet.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/status_message.dart';
 import '../../library/presentation/concept_form_sheet.dart';
-import '../../review/domain/review_queue.dart';
 import 'today_view_model.dart';
 
-/// « Aujourd'hui »: how many concepts are due, the button to start, then each
-/// due concept with its honest reason, most important first.
+/// « Liste · Aujourd'hui »: how many planets are due, the button to start, then
+/// every planet (due ones first, by priority), filterable by status.
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key});
 
@@ -37,210 +38,236 @@ class TodayScreen extends StatelessWidget {
 
 final DateFormat _dateFormat = DateFormat('EEEE d MMMM', 'fr_FR');
 
+String _capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 class _TodayView extends StatelessWidget {
   const _TodayView();
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TodayViewModel>();
-    return BlueprintScaffold(
+    return AppScaffold(
+      caption: _capitalized(_dateFormat.format(vm.now)),
       title: "Aujourd'hui",
+      actions: [
+        HeaderButton(
+          icon: Icons.explore_outlined,
+          tooltip: 'Mode Ciel',
+          onPressed: () => context.push(Routes.skyMode),
+        ),
+      ],
       body: switch (vm) {
         _ when vm.error != null =>
           const StatusMessage.error(message: 'Impossible de charger ta journée.'),
         _ when vm.isLoading => const Center(child: CircularProgressIndicator()),
+        _ when !vm.hasConcepts => const _NoConcept(),
         _ => _content(context, vm),
       },
     );
   }
 
   Widget _content(BuildContext context, TodayViewModel vm) {
-    final textTheme = Theme.of(context).textTheme;
-    final items = vm.dueItems;
+    final items = vm.visibleItems;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, Spacing.xxl),
+      // Bottom padding: room for the floating tab bar.
+      padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, 110),
       children: [
-        Text(vm.greeting, style: textTheme.displayLarge),
-        Text(_dateFormat.format(vm.now).toUpperCase(), style: textTheme.labelMedium),
-        const SizedBox(height: Spacing.xl),
+        _Hero(vm: vm),
+        const SizedBox(height: Spacing.lg),
+        _Filters(vm: vm),
+        const SizedBox(height: Spacing.sm),
         if (items.isEmpty)
-          _EmptyDay(vm: vm)
-        else ...[
-          _Hero(items: items),
-          const SizedBox(height: Spacing.lg),
-          _Stats(vm: vm),
-          const SizedBox(height: Spacing.xl),
-          Text('PRIORITÉ ESTIMÉE', style: textTheme.labelMedium),
-          const SizedBox(height: Spacing.sm),
-          for (final item in items) _DueTile(item: item),
-        ],
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Spacing.xl),
+            child: Text('Aucune planète dans ce filtre.', style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        for (final item in items) _Row(item: item),
       ],
     );
   }
 }
 
+/// « 4 planètes à revoir · Environ 8 min · la plus prioritaire : … · Commencer ».
 class _Hero extends StatelessWidget {
-  const _Hero({required this.items});
+  const _Hero({required this.vm});
 
-  final List<TodayItem> items;
+  final TodayViewModel vm;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final count = items.length;
-    return PlateCard(
-      caption: 'Fig. 1 — À revoir',
+    final palette = context.palette;
+    final due = vm.dueItems;
+    final next = vm.nextDue;
+    final cluster = (due.isEmpty ? vm.allItems : due).take(3).toList();
+    return Container(
+      padding: const EdgeInsets.all(Spacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceStrong,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: palette.surfaceBorder),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '$count concept${count >= 2 ? 's' : ''} à revoir',
-            style: textTheme.displayMedium,
+          Row(
+            children: [
+              // A little cluster of the first due planets.
+              SizedBox(
+                width: 68,
+                height: 40,
+                child: ExcludeSemantics(
+                  child: Stack(
+                    children: [
+                      for (final (i, item) in cluster.indexed)
+                        Positioned(
+                          left: i * 16.0,
+                          top: i.isOdd ? 6 : 0,
+                          child: ClayPlanet(params: item.params, status: item.status, size: 34),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      due.isEmpty
+                          ? 'Rien à revoir'
+                          : '${due.length} planète${due.length >= 2 ? 's' : ''} à revoir',
+                      style: textTheme.titleLarge,
+                    ),
+                    if (due.isNotEmpty)
+                      Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: 'Environ ${vm.sessionMinutes} min · la plus prioritaire : '),
+                          TextSpan(
+                            text: due.first.info.concept.name,
+                            style: serifItalic(textTheme.bodyMedium).copyWith(fontSize: 15),
+                          ),
+                        ]),
+                        style: textTheme.bodySmall,
+                      )
+                    else if (next != null)
+                      Text('Prochaine révision : ${_dateFormat.format(next)}', style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: Spacing.md),
-          ExcludeSemantics(
-            child: Wrap(
-              spacing: Spacing.xs,
-              children: [
-                for (final item in items.take(8)) ClayPlanet(params: item.params, size: 28),
-              ],
-            ),
-          ),
-          if (count > maxCardsPerSession) ...[
-            const SizedBox(height: Spacing.sm),
-            Text(
-              'Les $maxCardsPerSession plus prioritaires d\'abord.',
-              style: textTheme.bodySmall,
+          if (due.isNotEmpty) ...[
+            const SizedBox(height: Spacing.lg),
+            ClayButton(
+              label: 'Commencer · ${vm.sessionMinutes} min',
+              expand: true,
+              onPressed: () => context.push(Routes.review),
             ),
           ],
-          const SizedBox(height: Spacing.lg),
-          ClayButton(
-            label: 'Commencer la révision (≈ 2 min)',
-            icon: Icons.play_arrow_rounded,
-            expand: true,
-            onPressed: () => context.push(Routes.review),
-          ),
         ],
       ),
     );
   }
 }
 
-class _Stats extends StatelessWidget {
-  const _Stats({required this.vm});
+/// « Toutes 12 · À revoir 2 · Fragiles 4 · … »
+class _Filters extends StatelessWidget {
+  const _Filters({required this.vm});
 
   final TodayViewModel vm;
 
+  static const _order = [
+    (ConceptStatus.due, 'À revoir'),
+    (ConceptStatus.fragile, 'Fragiles'),
+    (ConceptStatus.fresh, 'Nouveaux'),
+    (ConceptStatus.stable, 'Stables'),
+    (ConceptStatus.none, 'À jour'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelMedium;
-    return Wrap(
-      spacing: Spacing.xl,
-      children: [
-        Text(
-          'RÉVISÉS 7J · ${vm.reviewedLast7Days}',
-          semanticsLabel: '${vm.reviewedLast7Days} révisions ces 7 derniers jours',
-          style: style,
-        ),
-        Text(
-          'SÉRIE · ${vm.streak} J',
-          semanticsLabel: 'Série de ${vm.streak} jours',
-          style: style,
-        ),
-      ],
+    final counts = vm.counts;
+    final total = counts.values.fold(0, (a, b) => a + b);
+    Widget chip(String label, int count, ConceptStatus? status) => Padding(
+          padding: const EdgeInsets.only(right: Spacing.sm),
+          child: ChoiceChip(
+            label: Text('$label  $count'),
+            selected: vm.filter == status,
+            showCheckmark: false,
+            onSelected: (_) => vm.setFilter(status),
+          ),
+        );
+    return SizedBox(
+      height: Sizes.minTapTarget + 4,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          chip('Toutes', total, null),
+          for (final (status, label) in _order)
+            if ((counts[status] ?? 0) > 0) chip(label, counts[status]!, status),
+        ],
+      ),
     );
   }
 }
 
-class _DueTile extends StatelessWidget {
-  const _DueTile({required this.item});
+/// « Modèle OSI · Réseaux · sèche · 29 % › » in the mockup, with honest words.
+class _Row extends StatelessWidget {
+  const _Row({required this.item});
 
   final TodayItem item;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.sm),
-      child: Card(
-        child: ListTile(
-          leading: ClayPlanet(params: item.params, status: item.status, size: 44),
-          title: Text(item.info.concept.name),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: Spacing.xs),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: Spacing.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    StatusChip(status: item.status, compact: true),
-                    if (item.courseNames.isNotEmpty)
-                      Text(
-                        item.courseNames.map((n) => n.toUpperCase()).join(' · '),
-                        style: textTheme.labelSmall,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: Spacing.xs),
-                Text(item.reason, style: textTheme.bodyMedium),
-              ],
+    final palette = context.palette;
+    final subtitle = item.courseNames.isEmpty
+        ? item.status.label.toLowerCase()
+        : item.courseNames.join(' · ');
+    return InkWell(
+      onTap: () => context.push(Routes.concept(item.info.concept.id)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+        child: Row(
+          children: [
+            ClayPlanet(params: item.params, status: item.status, size: 40),
+            const SizedBox(width: Spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.info.concept.name,
+                    style: serifItalic(textTheme.titleLarge).copyWith(fontSize: 18),
+                  ),
+                  Text(subtitle, style: textTheme.bodySmall),
+                  // Why it is due (honest, never « tu as oublié »).
+                  if (item.isDue)
+                    Text(item.reason, style: textTheme.bodySmall?.copyWith(color: palette.text)),
+                ],
+              ),
             ),
-          ),
-          onTap: () => context.push(Routes.concept(item.info.concept.id)),
+            StatusChip(status: item.status, compact: true),
+            Icon(Icons.chevron_right, color: palette.textMuted),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Nothing due: a calm planet, the next due date, and two ways to go on.
-class _EmptyDay extends StatelessWidget {
-  const _EmptyDay({required this.vm});
-
-  final TodayViewModel vm;
+class _NoConcept extends StatelessWidget {
+  const _NoConcept();
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final next = vm.nextDue;
-    return Column(
-      children: [
-        const SizedBox(height: Spacing.xl),
-        ClayPlanet(params: PlanetParams.fromId('constellate-calm'), size: 140),
-        const SizedBox(height: Spacing.lg),
-        Text(
-          'Rien à revoir. Ajoute un concept ou explore ton ciel.',
-          textAlign: TextAlign.center,
-          style: textTheme.titleMedium,
-        ),
-        if (next != null) ...[
-          const SizedBox(height: Spacing.sm),
-          Text(
-            'Prochaine révision : ${_dateFormat.format(next)}',
-            style: textTheme.bodyMedium,
-          ),
-        ],
-        if (vm.hasConcepts) ...[
-          const SizedBox(height: Spacing.lg),
-          _Stats(vm: vm),
-        ],
-        const SizedBox(height: Spacing.xl),
-        ClayButton(
-          label: 'Ajouter un concept',
-          icon: Icons.add,
-          expand: true,
-          onPressed: () => showConceptForm(context),
-        ),
-        const SizedBox(height: Spacing.md),
-        ClayButton(
-          label: 'Explorer le ciel',
-          variant: ClayButtonVariant.secondary,
-          expand: true,
-          onPressed: () => context.go(Routes.sky),
-        ),
-      ],
+    return StatusMessage(
+      icon: Icons.blur_circular,
+      message: 'Rien à revoir. Ajoute un concept ou explore ta galaxie.',
+      actionLabel: 'Ajouter un concept',
+      onAction: () => showConceptForm(context),
     );
   }
 }

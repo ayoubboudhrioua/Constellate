@@ -10,9 +10,8 @@ import '../../library/domain/course_repository.dart';
 import '../../review/domain/concept_review_info.dart';
 import '../../review/domain/review_queue.dart';
 import '../../review/domain/review_repository.dart';
-import '../domain/review_stats.dart';
 
-/// One due concept in the Today list.
+/// One concept in the « Liste » (Aujourd'hui).
 class TodayItem {
   const TodayItem({
     required this.info,
@@ -20,6 +19,7 @@ class TodayItem {
     required this.status,
     required this.reason,
     required this.courseNames,
+    required this.isDue,
   });
 
   final ConceptReviewInfo info;
@@ -27,9 +27,11 @@ class TodayItem {
   final ConceptStatus status;
   final String reason;
   final List<String> courseNames;
+  final bool isDue;
 }
 
-/// ViewModel of « Aujourd'hui »: what is due, in priority order, and why.
+/// ViewModel of « Aujourd'hui »: what is due, in priority order, and why; then
+/// every other concept, filterable by status.
 class TodayViewModel extends ChangeNotifier {
   TodayViewModel({
     required ReviewRepository reviews,
@@ -43,7 +45,6 @@ class TodayViewModel extends ChangeNotifier {
 
     _subscriptions.addAll([
       reviews.watchReviewInfos().listen((v) => _set(() => _infos = v), onError: onError),
-      reviews.watchReviewDates().listen((v) => _set(() => _dates = v), onError: onError),
       courses.watchCourses().listen((v) => _set(() => _courses = v), onError: onError),
     ]);
   }
@@ -51,10 +52,12 @@ class TodayViewModel extends ChangeNotifier {
   final Clock _clock;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   List<ConceptReviewInfo>? _infos;
-  List<DateTime>? _dates;
   List<Course>? _courses;
   Object? _error;
   final Map<String, PlanetParams> _params = {};
+
+  /// Null = « Toutes ».
+  ConceptStatus? _filter;
 
   void _set(void Function() change) {
     change();
@@ -70,33 +73,62 @@ class TodayViewModel extends ChangeNotifier {
   }
 
   Object? get error => _error;
-  bool get isLoading => _error == null && (_infos == null || _dates == null || _courses == null);
-
+  bool get isLoading => _error == null && (_infos == null || _courses == null);
   DateTime get now => _clock();
-
-  /// « Bonjour » until 18:00, then « Bonsoir ».
-  String get greeting => now.hour >= 5 && now.hour < 18 ? 'Bonjour' : 'Bonsoir';
-
   bool get hasConcepts => (_infos ?? const []).isNotEmpty;
 
-  /// Due concepts, most important first (same order as the review session).
-  List<TodayItem> get dueItems {
+  ConceptStatus? get filter => _filter;
+
+  void setFilter(ConceptStatus? status) {
+    _filter = status;
+    notifyListeners();
+  }
+
+  TodayItem _item(ConceptReviewInfo info, Map<String, String> courseNames, bool due) => TodayItem(
+        info: info,
+        params: _params.putIfAbsent(info.concept.id, () => PlanetParams.fromId(info.concept.id)),
+        status: info.statusAt(now),
+        reason: info.reasonAt(now),
+        courseNames: [
+          for (final id in info.courseIds)
+            if (courseNames[id] != null) courseNames[id]!,
+        ],
+        isDue: due,
+      );
+
+  /// Every concept: the due ones first, most important first (same order as the
+  /// review session), then the others by their next review date.
+  List<TodayItem> get allItems {
     final names = {for (final c in _courses ?? const <Course>[]) c.id: c.name};
-    final now = this.now;
+    final due = dueQueue(_infos ?? const [], now);
+    final dueIds = {for (final i in due) i.concept.id};
+    final later = [
+      for (final i in _infos ?? const <ConceptReviewInfo>[])
+        if (!dueIds.contains(i.concept.id)) i,
+    ]..sort((a, b) => a.schedule.dueAt.compareTo(b.schedule.dueAt));
     return [
-      for (final info in dueQueue(_infos ?? const [], now))
-        TodayItem(
-          info: info,
-          params: _params.putIfAbsent(info.concept.id, () => PlanetParams.fromId(info.concept.id)),
-          status: info.statusAt(now),
-          reason: info.reasonAt(now),
-          courseNames: [
-            for (final id in info.courseIds)
-              if (names[id] != null) names[id]!,
-          ],
-        ),
+      for (final i in due) _item(i, names, true),
+      for (final i in later) _item(i, names, false),
     ];
   }
+
+  /// The list under the filter chips.
+  List<TodayItem> get visibleItems =>
+      [for (final item in allItems) if (_filter == null || item.status == _filter) item];
+
+  List<TodayItem> get dueItems => [for (final item in allItems) if (item.isDue) item];
+
+  /// How many concepts have each status (the numbers on the filter chips).
+  Map<ConceptStatus, int> get counts {
+    final result = <ConceptStatus, int>{};
+    for (final item in allItems) {
+      result[item.status] = (result[item.status] ?? 0) + 1;
+    }
+    return result;
+  }
+
+  /// « Environ 8 min »: the first session (at most 10 cards).
+  int get sessionMinutes => estimatedMinutes(dueItems.length.clamp(0, maxCardsPerSession));
 
   /// When the next review is due, if nothing is due now.
   DateTime? get nextDue {
@@ -107,7 +139,4 @@ class TodayViewModel extends ChangeNotifier {
     }
     return next;
   }
-
-  int get reviewedLast7Days => reviewsInLastDays(_dates ?? const [], now);
-  int get streak => streakDays(_dates ?? const [], now);
 }

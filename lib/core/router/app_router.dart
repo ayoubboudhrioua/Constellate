@@ -9,7 +9,8 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/review/presentation/review_session_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/sky/presentation/sky_screen.dart';
+import '../../features/sky/presentation/course_screen.dart';
+import '../../features/sky/presentation/galaxy_screen.dart';
 import '../../features/today/presentation/today_screen.dart';
 import '../settings/app_settings.dart';
 import 'app_shell.dart';
@@ -22,16 +23,16 @@ import 'routes.dart';
 ///
 /// - The 4 tabs live in a StatefulShellRoute: each tab keeps its own history
 ///   while you switch tabs, and the bottom bar stays visible.
-/// - Concept detail, review and OCR are full-screen routes above the shell.
+/// - Course, concept, review, capture and Mode Ciel are full-screen routes above the shell.
 /// - Until onboarding is done, every location redirects to /onboarding.
-GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.today}) {
+GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.galaxy}) {
   return GoRouter(
     initialLocation: initialLocation,
     refreshListenable: settings, // re-run redirect when onboardingDone changes
     redirect: (context, state) {
       final atOnboarding = state.matchedLocation == Routes.onboarding;
       if (!settings.onboardingDone) return atOnboarding ? null : Routes.onboarding;
-      if (atOnboarding) return Routes.today;
+      if (atOnboarding) return Routes.galaxy;
       return null;
     },
     routes: [
@@ -44,24 +45,18 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.tod
           navigationShell: navigationShell,
           onCapture: () => _openCapture(context),
         ),
+        // Galaxie · Liste · [+] · Bibliothèque · Réglages
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
-              path: Routes.today,
-              builder: (context, state) => const TodayScreen(),
+              path: Routes.galaxy,
+              builder: (context, state) => const GalaxyScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
-              path: Routes.sky,
-              builder: (context, state) => const SkyScreen(),
-              routes: [
-                GoRoute(
-                  path: ':courseId',
-                  builder: (context, state) =>
-                      SkyScreen(courseId: state.pathParameters['courseId']),
-                ),
-              ],
+              path: Routes.today,
+              builder: (context, state) => const TodayScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -79,18 +74,24 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.tod
         ],
       ),
       GoRoute(
+        path: '/course/:id',
+        builder: (context, state) => CourseScreen(courseId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/concept/:id',
         builder: (context, state) =>
             ConceptDetailScreen(conceptId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.review,
-        builder: (context, state) =>
-            ReviewSessionScreen(conceptId: state.uri.queryParameters['conceptId']),
+        builder: (context, state) => ReviewSessionScreen(
+          conceptId: state.uri.queryParameters['conceptId'],
+          courseId: state.uri.queryParameters['courseId'],
+        ),
       ),
       GoRoute(
         path: Routes.captureOcr,
-        builder: (context, state) => OcrScreen(imagePath: state.extra as String?),
+        builder: (context, state) => OcrScreen(input: state.extra as CaptureInput?),
       ),
     ],
   );

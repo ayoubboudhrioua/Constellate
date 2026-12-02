@@ -5,6 +5,9 @@ enum SourceType {
 
   /// A photo of the board or of notes (the original image is kept on the phone).
   photo,
+
+  /// A PDF imported from the phone (a copy is kept on the phone).
+  pdf,
 }
 
 /// A piece of course material: a photo or a typed note. Stored in `sources`.

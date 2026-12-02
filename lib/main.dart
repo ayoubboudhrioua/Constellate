@@ -21,7 +21,6 @@ Future<void> main() async {
   final settings = await AppSettings.load(DriftSettingsStore(db));
 
   runApp(ConstellateApp(
-    theme: buildConstellateTheme(),
     settings: settings,
     providers: buildProviders(db),
   ));

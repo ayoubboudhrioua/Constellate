@@ -1,57 +1,57 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// The small star that stands for a course in lists and chips, in the course's clay color.
+/// A course is a star: a small glowing yellow sun (the « ● Réseaux » chips and
+/// the course rows of the mockups).
 class CourseStar extends StatelessWidget {
-  const CourseStar({super.key, required this.colorIndex, this.size = 24});
+  const CourseStar({super.key, this.size = 24});
 
-  final int colorIndex;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: _StarPainter(
-          ClayColors.planetPalette[colorIndex % ClayColors.planetPalette.length],
-        ),
-      ),
+      child: CustomPaint(size: Size.square(size), painter: const SunPainter()),
     );
   }
 }
 
-class _StarPainter extends CustomPainter {
-  const _StarPainter(this.color);
+/// A glossy yellow sun with a soft glow. Also used at the centre of each system.
+class SunPainter extends CustomPainter {
+  const SunPainter({this.glow = true});
 
-  final Color color;
+  final bool glow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final outer = size.shortestSide / 2;
-    // 4-pointed star: points alternate between the outer and an inner radius.
-    final path = Path();
-    for (var i = 0; i < 8; i++) {
-      final angle = -pi / 2 + i * pi / 4;
-      final radius = i.isEven ? outer : outer * 0.38;
-      final point = center + Offset(cos(angle), sin(angle)) * radius;
-      i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+    final radius = size.shortestSide / 2 * (glow ? 0.62 : 1);
+    if (glow) {
+      canvas.drawCircle(
+        center,
+        radius * 1.6,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            Brand.soleil.withValues(alpha: 0.45),
+            Brand.soleil.withValues(alpha: 0),
+          ]).createShader(Rect.fromCircle(center: center, radius: radius * 1.6)),
+      );
     }
-    path.close();
+    final body = Rect.fromCircle(center: center, radius: radius);
     canvas.drawCircle(
       center,
-      outer * 0.9,
+      radius,
       Paint()
-        ..color = color.withValues(alpha: 0.25)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, outer * 0.3),
+        ..shader = const RadialGradient(
+          center: Alignment(-0.35, -0.4),
+          radius: 0.95,
+          colors: [Color(0xFFFFF3C4), Brand.soleil, Color(0xFFF0B43C)],
+          stops: [0, 0.55, 1],
+        ).createShader(body),
     );
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_StarPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(SunPainter oldDelegate) => oldDelegate.glow != glow;
 }

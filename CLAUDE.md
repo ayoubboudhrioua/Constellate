@@ -4,15 +4,15 @@ Constellate is a Flutter mobile app (Android first, iOS later) built by a 4-pers
 (Ayoub Boudhrioua, Mohamed Amine El Ghezal, Abdelaziz Addali, Rana Touati) for a mobile development course.
 It turns a student's course material into a personal knowledge universe:
 **a course is a star, a concept is a planet, a typed relation between concepts is gravity.**
-Neglected concepts get a "due" halo; a 2-minute active-recall session brings them back into orbit.
+Neglected concepts look dry and faded; a 2-minute active-recall session brings them back into orbit.
 
 Visual + UX rules live in @docs/design-brief.md. Read it before building or changing any screen.
 
 ## Current phase: MVP (snippet phase finished 1 Dec 2026)
 
 We are building the real app: one complete learning loop that works **offline on an Android phone**:
-**create a course → add a concept (typed, or from a photo) → see it as a planet in the Sky → review it →
-Today shows what is due next and why.** Deliverables: a signed release APK, the source on Git, the technical
+**create a course → add a concept (typed, or from a photo) → see it as a planet in the Galaxie → review it →
+Liste shows what is due next and why.** Deliverables: a signed release APK, the source on Git, the technical
 architecture document and the final report (in `docs/`). Progress and decisions: `docs/progress.md`.
 
 The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`; reuse and extend it, don't rewrite it.
@@ -21,11 +21,15 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 1. Navigation shell (`go_router` + `StatefulShellRoute`), routes as in the design brief
 2. Drift database (`schemaVersion = 1`), a repository interface per aggregate + Drift implementations
 3. Demo seed « Réseaux IP » + « Réseaux cellulaires » with past review events
-4. Bibliothèque · 5. Fiche concept · 6. Ciel · 7. Révision · 8. Aujourd'hui · 9. Onboarding + Réglages
-10. Capture (typed, or photo → ML Kit Latin OCR) · 11. Data control (JSON export, delete all data)
+4. Bibliothèque · 5. Planète (fiche concept) · 6. Galaxie + Cours · 7. Révision · 8. Liste · Aujourd'hui
+9. Onboarding + Réglages (Plan / Galaxie themes) · 10. Capture (typed, or photo → ML Kit Latin OCR)
+11. Data control (JSON export, delete all data)
+12. Added 2 Dec 2026 to match the mockups (`desired_screenshots/`): daily reminders (local notifications),
+    Mode Ciel (compass), home-screen widget « À revoir en priorité », PDF import (pages rendered, then OCR)
 
 ### Out of scope (do NOT build)
-Accounts, backend, sync, AI, Wikipedia, PDF import, notifications, widgets, iOS build, Arabic OCR.
+Accounts, backend, sync, AI, Wikipedia (« Lacunes »), memory percentages / forgetting curves, iOS build,
+Arabic OCR, a custom camera screen (needs the `camera` package, not approved).
 Leave a `// TODO(post-mvp):` comment where one would plug in, nothing more.
 
 ## Tech stack (fixed — do not swap without asking)
@@ -33,7 +37,8 @@ Leave a `// TODO(post-mvp):` comment where one would plug in, nothing more.
 - State: `provider` + MVVM (`ChangeNotifier` ViewModels). No Riverpod/Bloc/GetX.
 - Packages: `provider`, `uuid`, `crypto`, `google_fonts` (fonts bundled in `assets/fonts/`, runtime fetching off),
   `intl`, `go_router`, `drift` + `drift_flutter`, `google_mlkit_text_recognition`, `image_picker`, `path_provider`,
-  `share_plus`; dev: `drift_dev`, `build_runner`, `integration_test`, `flutter_launcher_icons`.
+  `share_plus`, `flutter_local_notifications`, `timezone`, `home_widget`, `sensors_plus`, `file_picker`, `pdfrx`;
+  dev: `drift_dev`, `build_runner`, `integration_test`, `flutter_launcher_icons`.
   Ask before adding any other package.
 - IDs: UUID v4 strings (`uuid` package).
 - Planet identity seed: SHA-256 of the concept id (`crypto` package). Never use `hashCode` for visuals.
@@ -45,14 +50,15 @@ lib/
   main.dart                 # bootstrap: open the database, load settings, runApp
   app.dart                  # ConstellateApp: providers + MaterialApp.router
   core/
-    theme/                  # tokens.dart, theme.dart
-    ui/                     # shared UI kit: BlueprintBackground, ClayButton, PlateCard, StatusChip,
-                            # AnnotationLine, planet/ (ClayPlanet painter + widget)
+    theme/                  # tokens.dart, palette.dart (Plan / Galaxie), theme.dart
+    ui/                     # shared UI kit: AppBackground, AppScaffold, ClayButton, SurfaceCard, StatusChip,
+                            # CourseStar, planet/ (ClayPlanet painter + widget)
     domain/                 # shared pure-Dart entities: Concept, Course, EdgeType, ConceptStatus, PlanetParams
     router/                 # go_router config + the shell with the bottom bar
     settings/               # AppSettings (onboarding done, reduce motion)
     database/               # Drift tables, AppDatabase, migrations
-  features/<feature>/       # library, concept_detail, sky, review, today, onboarding, settings, capture
+  features/<feature>/       # library, concept_detail, sky (Galaxie + Cours), review, today (Liste), onboarding,
+                            # settings, capture
     domain/                 # pure Dart logic + repository interfaces (no Flutter imports)
     data/                   # Drift implementations of the repositories
     presentation/           # screens, widgets, ChangeNotifier view models
@@ -79,7 +85,7 @@ sources; never create duplicate concepts for the same idea — offer to merge/li
 | evidence_links | id, conceptId, sourceId, excerpt |
 | concept_edges | id, fromConceptId, toConceptId, type, createdAt |
 | review_items | id, conceptId, prompt, answer |
-| review_events | id, reviewItemId, grade (again/hard/good/easy), reviewedAt — **append-only, never update/delete** |
+| review_events | id, reviewItemId, grade (again/hard/good/easy = « Oublié / Hésitant / Bien / Facile »), reviewedAt — **append-only, never update/delete** |
 | schedule_state | reviewItemId (PK), box (1–5), dueAt, lastReviewedAt, lapses, algoVersion |
 
 Edge types (enum): `prerequisiteOf`, `partOf`, `illustrates`, `contrastsWith`, `similarTo`.

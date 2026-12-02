@@ -12,6 +12,8 @@ Future<RelationDirection?> showRelationTypePicker(
 }) {
   return showModalBottomSheet<RelationDirection>(
     context: context,
+    // Above the floating tab bar, which would otherwise cover the sheet.
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) => SafeArea(

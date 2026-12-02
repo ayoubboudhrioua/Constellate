@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the palette has exactly as many colors as PlanetParams expects', () {
-    expect(ClayColors.planetPalette, hasLength(PlanetParams.colorCount));
+    expect(PlanetColors.palette, hasLength(PlanetParams.colorCount));
   });
 
   test('painter repaints only when params, status or lift change', () {

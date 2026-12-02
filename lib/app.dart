@@ -7,19 +7,18 @@ import 'package:provider/single_child_widget.dart';
 import 'core/router/app_router.dart';
 import 'core/router/routes.dart';
 import 'core/settings/app_settings.dart';
+import 'core/theme/theme.dart';
 
 /// The root widget: provides the app-wide objects (settings, repositories) to
 /// every screen, then hands navigation to go_router.
 class ConstellateApp extends StatefulWidget {
   const ConstellateApp({
     super.key,
-    required this.theme,
     required this.settings,
     this.providers = const [],
-    this.initialLocation = Routes.today,
+    this.initialLocation = Routes.galaxy,
   });
 
-  final ThemeData theme;
   final AppSettings settings;
 
   /// Repositories and other app-wide objects (see main.dart).
@@ -33,8 +32,10 @@ class ConstellateApp extends StatefulWidget {
 }
 
 class _ConstellateAppState extends State<ConstellateApp> {
-  late final GoRouter _router =
-      createRouter(widget.settings, initialLocation: widget.initialLocation);
+  late final GoRouter _router = createRouter(
+    widget.settings,
+    initialLocation: widget.initialLocation,
+  );
 
   @override
   void dispose() {
@@ -49,16 +50,20 @@ class _ConstellateAppState extends State<ConstellateApp> {
         ChangeNotifierProvider<AppSettings>.value(value: widget.settings),
         ...widget.providers,
       ],
-      child: MaterialApp.router(
-        title: 'Constellate',
-        debugShowCheckedModeBanner: false,
-        theme: widget.theme,
-        routerConfig: _router,
-        // French for Flutter's own texts too (back tooltips, dialogs, copy/paste menu).
-        locale: const Locale('fr'),
-        supportedLocales: const [Locale('fr')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (context, child) => _ReduceMotion(child: child!),
+      // Rebuilt when the settings change: Plan / Galaxie switches the whole app.
+      child: ListenableBuilder(
+        listenable: widget.settings,
+        builder: (context, _) => MaterialApp.router(
+          title: 'Constellate',
+          debugShowCheckedModeBanner: false,
+          theme: buildConstellateTheme(appearance: widget.settings.appearance),
+          routerConfig: _router,
+          // French for Flutter's own texts too (back tooltips, dialogs, copy/paste menu).
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => _ReduceMotion(child: child!),
+        ),
       ),
     );
   }
@@ -76,7 +81,9 @@ class _ReduceMotion extends StatelessWidget {
     final reduceInApp = context.watch<AppSettings>().reduceMotion;
     final media = MediaQuery.of(context);
     return MediaQuery(
-      data: media.copyWith(disableAnimations: media.disableAnimations || reduceInApp),
+      data: media.copyWith(
+        disableAnimations: media.disableAnimations || reduceInApp,
+      ),
       child: child,
     );
   }

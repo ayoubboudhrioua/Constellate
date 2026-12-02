@@ -1,6 +1,5 @@
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/features/review/data/drift_review_repository.dart';
-import 'package:constellate/features/today/presentation/today_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,8 +7,8 @@ import '../../helpers/pump_app.dart';
 
 const ospf = 'b360b75a-f803-46ee-9d60-b7762f123ceb';
 
-Future<void> revealAndGrade(WidgetTester tester, String grade) async {
-  await tester.tap(find.text('Afficher la réponse'));
+Future<void> answer(WidgetTester tester, String grade) async {
+  await tester.tap(find.text('Voir la réponse'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(grade));
   await tester.pumpAndSettle();
@@ -20,60 +19,73 @@ void main() {
     await pumpApp(tester, location: Routes.review, seed: seedDemo);
 
     // 7 concepts are due in the demo; Table de routage is fragile and a prerequisite.
-    expect(find.text('1 / 7'), findsOneWidget);
-    expect(find.text('Table de routage'), findsOneWidget);
-    expect(find.text('Afficher la réponse'), findsOneWidget);
+    expect(find.text('Table de routage · carte 1 sur 7'), findsOneWidget);
+    expect(find.text('Touche pour retourner'), findsOneWidget);
+    expect(find.text('Voir la réponse'), findsOneWidget);
     expect(find.text('Bien'), findsNothing); // grades only after the answer
   });
 
-  testWidgets('show the answer, then 4 grades with their next interval', (tester) async {
+  testWidgets('tapping the card also shows the answer', (tester) async {
     await pumpApp(tester, location: Routes.review, seed: seedDemo);
-    await tester.tap(find.text('Afficher la réponse'));
+    await tester.tap(find.text('Touche pour retourner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Réponse'), findsOneWidget);
+  });
+
+  testWidgets('the answer, then 4 pills with when the concept comes back', (tester) async {
+    await pumpApp(tester, location: Routes.review, seed: seedDemo);
+    await tester.tap(find.text('Voir la réponse'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Liste des réseaux connus'), findsOneWidget);
-    for (final label in ['À revoir', 'Difficile', 'Bien', 'Facile']) {
+    expect(find.text('Tu t\'en souvenais ?'), findsOneWidget);
+    for (final label in ['Oublié', 'Hésitant', 'Bien', 'Facile']) {
       expect(find.text(label), findsOneWidget);
     }
-    // Table de routage is in box 1: <1 J, 1 J, 1 J, 3 J.
-    expect(find.text('<1 J'), findsOneWidget);
-    expect(find.text('1 J'), findsNWidgets(2));
-    expect(find.text('3 J'), findsOneWidget);
+    // Table de routage is in box 1: today, tomorrow, tomorrow, in 3 days.
+    expect(find.text('Aujourd\'hui'), findsOneWidget);
+    expect(find.text('Demain'), findsNWidgets(2));
+    expect(find.text('Dans 3 j'), findsOneWidget);
   });
 
-  testWidgets('a grade is saved at once and the next card comes', (tester) async {
+  testWidgets('a grade is saved at once, then « Retour en orbite »', (tester) async {
     final db = await pumpApp(tester, location: Routes.review, seed: seedDemo);
-    await revealAndGrade(tester, 'Bien');
+    await answer(tester, 'Bien');
 
-    expect(find.text('2 / 7'), findsOneWidget);
-    expect(find.text('Handover'), findsOneWidget);
+    expect(find.text('« Table de routage » a retrouvé son relief.'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 vers 2'), findsOneWidget); // Boîte 1 → 2
+    expect(find.text('Demain'), findsOneWidget); // prochaine visite
     final table = await tester.runAsync(() async => (await DriftReviewRepository(db).getReviewInfos())
         .firstWhere((i) => i.concept.name == 'Table de routage'));
     expect(table!.schedule.box, 2);
-    expect(table.recentGrades.last.name, 'good');
-  });
 
-  testWidgets('the whole session ends with a summary of what moved', (tester) async {
-    await pumpApp(tester, location: Routes.review, seed: seedDemo);
-    for (var i = 0; i < 7; i++) {
-      await revealAndGrade(tester, 'Bien');
-    }
-    expect(find.text('Session terminée'), findsOneWidget);
-    expect(find.text('7 concepts révisés · 7 montent · 0 redescend'), findsOneWidget);
-    expect(find.text('BOX 1 → 2'), findsWidgets);
-
-    await tester.tap(find.text('Retour à Aujourd\'hui'));
+    await tester.tap(find.text('Suivante : Handover'));
     await tester.pumpAndSettle();
-    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.text('Handover · carte 2 sur 7'), findsOneWidget);
   });
 
-  testWidgets('« À revoir » sends the concept back to box 1', (tester) async {
+  testWidgets('« Oublié » sends the concept back to box 1', (tester) async {
     await pumpApp(tester, location: Routes.reviewConcept(ospf), seed: seedDemo);
-    expect(find.text('1 / 1'), findsOneWidget);
-    expect(find.text('OSPF'), findsOneWidget);
-    await revealAndGrade(tester, 'À revoir');
-    expect(find.text('1 concept révisé · 0 monte · 0 redescend'), findsOneWidget);
-    expect(find.text('BOX 1 → 1'), findsOneWidget);
+    expect(find.text('OSPF · carte 1 sur 1'), findsOneWidget);
+    await answer(tester, 'Oublié');
+    expect(find.text('« OSPF » repasse en boîte 1 : on le revoit bientôt.'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 vers 1'), findsOneWidget);
+    expect(find.text('Session terminée · 1 concept révisé'), findsOneWidget);
+  });
+
+  testWidgets('the whole session, then back to the galaxy', (tester) async {
+    await pumpApp(tester, location: Routes.review, seed: seedDemo, reduceMotion: true);
+    for (var i = 0; i < 7; i++) {
+      await answer(tester, 'Bien');
+      if (i < 6) {
+        await tester.tap(find.textContaining('Suivante :'));
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(find.text('Session terminée · 7 concepts révisés'), findsOneWidget);
+    await tester.tap(find.text('Retour à la galaxie'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Rechercher un concept'), findsOneWidget);
   });
 
   testWidgets('nothing due: a calm message', (tester) async {
@@ -83,17 +95,17 @@ void main() {
 
   testWidgets('with reduced motion the card cross-fades instead of flipping', (tester) async {
     await pumpApp(tester, location: Routes.review, seed: seedDemo, reduceMotion: true);
-    await tester.tap(find.text('Afficher la réponse'));
+    await tester.tap(find.text('Voir la réponse'));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byType(FadeTransition), findsWidgets);
     await tester.pumpAndSettle();
     expect(find.text('Bien'), findsOneWidget);
   });
 
-  testWidgets('closing the session goes back to Today', (tester) async {
-    await pumpApp(tester, location: Routes.review, seed: seedDemo);
+  testWidgets('closing the session goes back to the galaxy', (tester) async {
+    await pumpApp(tester, location: Routes.review, seed: seedDemo, reduceMotion: true);
     await tester.tap(find.byTooltip('Fermer la session'));
     await tester.pumpAndSettle();
-    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.bySemanticsLabel('Rechercher un concept'), findsOneWidget);
   });
 }
