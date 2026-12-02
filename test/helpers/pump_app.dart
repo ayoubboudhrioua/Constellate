@@ -8,14 +8,25 @@ import 'package:constellate/features/library/data/drift_concept_repository.dart'
 import 'package:constellate/features/library/data/drift_course_repository.dart';
 import 'package:constellate/features/onboarding/domain/demo_seeder.dart';
 import 'package:constellate/features/review/data/drift_review_repository.dart';
+import 'package:constellate/features/sky/domain/heading_source.dart';
 import 'package:constellate/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'test_database.dart';
+
+/// A phone without a compass: emits nothing. The default in screen tests (the
+/// real sensor plugin does not exist on the test machine).
+class NoCompass implements HeadingSource {
+  const NoCompass();
+
+  @override
+  Stream<double> watchHeading() => const Stream.empty();
+}
 
 /// The fixed "now" of screen tests: Wednesday 2 December 2026, 10:00.
 final DateTime testNow = DateTime(2026, 12, 2, 10);
@@ -65,7 +76,11 @@ Future<AppDatabase> pumpApp(
           'onboardingDone': '$onboarded',
           'reduceMotion': '$reduceMotion',
         })),
-    providers: [...buildProviders(db, now: () => testNow), ...overrides],
+    providers: [
+      ...buildProviders(db, now: () => testNow),
+      Provider<HeadingSource>.value(value: const NoCompass()),
+      ...overrides,
+    ],
     initialLocation: location,
   ));
   await tester.pumpAndSettle();

@@ -17,6 +17,8 @@ import 'features/library/domain/course_repository.dart';
 import 'features/review/data/drift_review_repository.dart';
 import 'features/review/domain/review_repository.dart';
 import 'features/settings/data/drift_data_control_repository.dart';
+import 'features/sky/data/sensor_heading_source.dart';
+import 'features/sky/domain/heading_source.dart';
 import 'features/settings/data/share_plus_data_exporter.dart';
 import 'features/settings/domain/data_control_repository.dart';
 import 'features/settings/domain/data_export.dart';
@@ -37,4 +39,5 @@ List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now
       Provider<TextRecognitionService>.value(value: MlKitTextRecognitionService()),
       Provider<PhotoStore>.value(value: AppPhotoStore()),
       Provider<DataExporter>.value(value: SharePlusDataExporter()),
+      Provider<HeadingSource>.value(value: const SensorHeadingSource()),
     ];

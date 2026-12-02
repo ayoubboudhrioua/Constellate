@@ -17,7 +17,7 @@ class DriftCourseRepository implements CourseRepository {
   final String Function() _newId;
 
   SimpleSelectStatement<$CoursesTable, CourseRow> _courses(bool includeArchived) {
-    final query = _db.select(_db.courses)..orderBy([(c) => OrderingTerm.asc(c.createdAt)]);
+    final query = _db.select(_db.courses)..orderBy([(c) => OrderingTerm.asc(c.createdAt), (c) => OrderingTerm.asc(c.name)]);
     if (!includeArchived) query.where((c) => c.archived.equals(false));
     return query;
   }

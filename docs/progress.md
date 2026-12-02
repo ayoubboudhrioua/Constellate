@@ -417,10 +417,11 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
       planète » sheet, « Lecture en cours… », « Vérifie avant de modeler », « Une planète de plus »),
       Bibliothèque and Réglages restyled
 - [ ] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
-- [ ] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
+- [x] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
 - [ ] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
 - [ ] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
 - [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
+- [ ] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
 
 ### D2.1 Theme + screens — done (`feat/mockup-theme`, 2 Dec 2026)
 
@@ -460,3 +461,32 @@ One branch instead of two: renaming the UI kit (BlueprintScaffold → AppScaffol
 **Owner:** Rana Touati (design system, UI kit, accessibility), with Ayoub (navigation). **Read closely:**
 `lib/core/theme/palette.dart`: how one `ThemeExtension` gives every widget the colours of the current theme,
 and why switching theme rebuilds the whole app (`ListenableBuilder` in `app.dart`).
+
+### D2.2 Mode Ciel — done (`feat/sky-mode`, 2 Dec 2026)
+
+**What was built, and why**
+- **Compass math, pure Dart** (`sky/domain/compass.dart`): the phone's heading from gravity (accelerometer) and the
+  magnetic field (magnetometer), built the same way as Android's `getRotationMatrix` (East = magnetic × gravity,
+  North = gravity × East). Upright, it follows the back camera; flat, the top of the phone. Also: the short-way
+  angle difference, the French name of the 8 directions, smoothing across north (359° → 1°), and a fixed bearing
+  for each course (spread evenly from 30°), so a course is always at the same place in the sky.
+- **`HeadingSource`** interface (domain) + `SensorHeadingSource` (`sensors_plus`, data). Tests use fakes;
+  `pumpApp` gives a « no compass » fake by default.
+- **`SkyModeController`**: heading = compass + what the finger turned. No reading after 2 s (emulator, phone
+  without magnetometer) → « Pas de boussole sur ce téléphone : fais glisser le ciel avec le doigt. »
+- **Mode Ciel screen** (`/mode-ciel`, always in the dark Galaxie look): each course is a constellation (yellow sun,
+  planets as small stars, pink when due), an arrow « X par ici » toward the course of the most urgent concept
+  (`GalaxyViewModel.mostUrgent`), « Viser le plus prioritaire » turns the view to it, then « Réviser X ».
+- **Fixes on the way**: the compass buttons on Galaxie and Liste pushed `/mode-ciel` before it existed; courses
+  created at the same instant (the demo) had no stable order (now `createdAt`, then name), so their place in the
+  sky could swap.
+- **Tests**: 13 unit tests (worked examples: upright facing north / east, flat facing west, tilted, free fall),
+  6 screen tests, Mode Ciel in the accessibility checks. 261 tests green; full loop green on the emulator.
+
+**Files**: `lib/features/sky/domain/{compass,heading_source}.dart`, `lib/features/sky/data/sensor_heading_source.dart`,
+`lib/features/sky/presentation/{sky_mode_controller,sky_mode_screen}.dart`, `galaxy_view_model.dart`,
+`lib/core/router/app_router.dart`, `lib/providers.dart`, `drift_course_repository.dart`, tests, `pubspec.yaml`.
+
+**Owner:** Ayoub (sky / galaxy, as for « Ciel »). **Read closely:** `headingFromSensors` in `compass.dart` with its tests:
+why two sensors are needed (the magnetometer alone doesn't know which way is down), and which phone axis is
+followed when the phone is upright or flat.

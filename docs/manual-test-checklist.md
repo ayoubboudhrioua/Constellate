@@ -100,3 +100,15 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | G1 | Réglages → « Exporter mes données (JSON) » | Android share sheet with `constellate-export-<date>.json`; save it to Files and open it: readable JSON |
 | G2 | Réglages → « Supprimer toutes mes données » → « Tout supprimer » | Back to the onboarding; after « Explorer un cours démo » only the demo is there (your photos are gone too) |
 | G3 | Turn airplane mode off again | Nothing changes: the app never needed the network |
+
+## H. Mode Ciel (compass)
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| H1 | Demo loaded; Galaxie → compass button (top right) | Dark sky, pill « Nord-Est · 30° »-style heading, « Lève le téléphone : tes cours sont des constellations. » |
+| H2 | Hold the phone upright and turn slowly on yourself | The heading follows you smoothly; each course's constellation passes by, always at the same place |
+| H3 | Face away from « Réseaux IP » | A yellow arrow « Table de routage par ici » on the side to turn to |
+| H4 | Turn until the arrow disappears | A yellow ring around Réseaux IP, « Table de routage est là », button « Réviser Table de routage » opens its review |
+| H5 | Tap « Viser le plus prioritaire » while facing away | The sky turns to Réseaux IP at once |
+| H6 | Drag the sky left / right with a finger | The view turns; on a phone without compass, the message says so and the finger is the only way |
+| H7 | Compare with a compass app (or the sun) | North in Mode Ciel is roughly real north (±15°; metal and cases disturb phone compasses) |

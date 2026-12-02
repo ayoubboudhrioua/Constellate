@@ -134,6 +134,21 @@ class GalaxyViewModel extends ChangeNotifier {
     return result;
   }
 
+  /// The most urgent concept of all (first of the review queue) and the system
+  /// it turns in: what Mode Ciel guides you to. Null when nothing is due.
+  ({String conceptId, String conceptName, String systemId})? get mostUrgent {
+    if (isLoading) return null;
+    final first = dueQueue(_infos!, _clock()).firstOrNull;
+    if (first == null) return null;
+    final id = first.concept.id;
+    for (final s in systems) {
+      if (s.concepts.any((c) => c.id == id)) {
+        return (conceptId: id, conceptName: first.concept.name, systemId: s.id);
+      }
+    }
+    return null; // only in an archived course
+  }
+
   /// One course's system, for « Cours · étoile ».
   SkySystem? system(String courseId) {
     for (final s in systems) {
