@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
+import '../theme/tokens.dart';
 
 /// Which side the dot (the end that points at something) is on.
 enum AnnotationPointing { left, right }

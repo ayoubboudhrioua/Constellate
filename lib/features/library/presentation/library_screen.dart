@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../shared/theme/tokens.dart';
-import '../domain/concept.dart';
-import '../domain/demo_concepts.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/domain/concept.dart';
+import '../data/demo_concepts.dart';
 import '../domain/in_memory_concept_repository.dart';
 import 'concept_form_sheet.dart';
 import 'concept_list_view_model.dart';
 
 /// Demo of the `concept_list` snippet: add, edit, delete and search concepts,
 /// with Provider + a ChangeNotifier ViewModel over an in-memory repository.
-class ConceptListDemoScreen extends StatelessWidget {
-  const ConceptListDemoScreen({super.key});
+class LibraryScreen extends StatelessWidget {
+  const LibraryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +74,8 @@ class _ConceptListView extends StatelessWidget {
     // watch = rebuild this widget every time the ViewModel calls notifyListeners().
     final vm = context.watch<ConceptListViewModel>();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Liste des concepts')),
+    return BlueprintScaffold(
+      title: 'Bibliothèque',
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(context),
         icon: const Icon(Icons.add),

@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
-import '../domain/planet_params.dart';
-import '../domain/planet_status.dart';
+import '../../theme/tokens.dart';
+import '../../domain/planet_params.dart';
+import '../../domain/concept_status.dart';
 
 /// Paints one clay planet from its [PlanetParams], with the light always coming
 /// from the top-left. The status layer is painted last, on top, so it never
@@ -12,12 +12,12 @@ import '../domain/planet_status.dart';
 class ClayPlanetPainter extends CustomPainter {
   const ClayPlanetPainter({
     required this.params,
-    this.status = PlanetStatus.none,
+    this.status = ConceptStatus.none,
     this.lifted = false,
   });
 
   final PlanetParams params;
-  final PlanetStatus status;
+  final ConceptStatus status;
 
   /// When true the drop shadow is bigger and further away (planet "lifted" off the paper).
   final bool lifted;
@@ -157,9 +157,9 @@ class ClayPlanetPainter extends CustomPainter {
     final ringRadius = r * 1.22;
     final thin = max(1.5, r * 0.045);
     switch (status) {
-      case PlanetStatus.none:
+      case ConceptStatus.none:
         return;
-      case PlanetStatus.due:
+      case ConceptStatus.due:
         // Amber halo: a soft blurred glow plus a crisp line.
         canvas.drawCircle(
           center,
@@ -171,7 +171,7 @@ class ClayPlanetPainter extends CustomPainter {
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.08),
         );
         canvas.drawCircle(center, ringRadius, _stroke(StatusColors.due, thin));
-      case PlanetStatus.fragile:
+      case ConceptStatus.fragile:
         // Dashed coral ring: 14 short arcs.
         const dashes = 14;
         const step = 2 * pi / dashes;
@@ -181,10 +181,10 @@ class ClayPlanetPainter extends CustomPainter {
         for (var i = 0; i < dashes; i++) {
           canvas.drawArc(rect, i * step, step * 0.55, false, paint);
         }
-      case PlanetStatus.stable:
+      case ConceptStatus.stable:
         canvas.drawCircle(
             center, ringRadius, _stroke(StatusColors.stable, max(1.0, r * 0.03)));
-      case PlanetStatus.fresh:
+      case ConceptStatus.fresh:
         _paintSparkle(canvas, center + Offset(r * 0.82, -r * 0.82), r * 0.3);
     }
   }

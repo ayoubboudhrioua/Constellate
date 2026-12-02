@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
-import '../domain/concept.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/clay_button.dart';
+import '../../../core/domain/concept.dart';
 import 'concept_list_view_model.dart';
 
 /// Bottom sheet to create ([concept] == null) or edit a concept.
@@ -113,13 +114,10 @@ class _ConceptFormSheetState extends State<ConceptFormSheet> {
             ),
           ),
           const SizedBox(height: Spacing.lg),
-          SizedBox(
-            height: Sizes.clayButtonHeight,
-            child: FilledButton(
-              // TODO(mvp): ClayButton from the shared UI kit.
-              onPressed: _saving ? null : _save,
-              child: const Text('Enregistrer'),
-            ),
+          ClayButton(
+            label: 'Enregistrer',
+            expand: true,
+            onPressed: _saving ? null : _save,
           ),
         ],
       ),

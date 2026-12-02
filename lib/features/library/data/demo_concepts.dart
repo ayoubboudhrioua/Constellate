@@ -1,4 +1,4 @@
-import 'concept.dart';
+import '../../../core/domain/concept.dart';
 
 /// A few concepts from « Réseaux IP » so the demo doesn't start empty.
 /// Same ids as the other snippets' demo data.

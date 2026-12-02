@@ -1,10 +1,9 @@
-import 'package:constellate/shared/theme/tokens.dart';
-import 'package:constellate/snippets/clay_planet/domain/planet_params.dart';
-import 'package:constellate/snippets/clay_planet/domain/planet_status.dart';
-import 'package:constellate/snippets/clay_planet/domain/sample_concepts.dart';
-import 'package:constellate/snippets/clay_planet/presentation/clay_planet.dart';
-import 'package:constellate/snippets/clay_planet/presentation/clay_planet_demo_screen.dart';
-import 'package:constellate/snippets/clay_planet/presentation/clay_planet_painter.dart';
+import 'package:constellate/core/theme/tokens.dart';
+import 'package:constellate/core/domain/planet_params.dart';
+import 'package:constellate/core/domain/concept_status.dart';
+import '../domain/sample_concepts.dart';
+import 'package:constellate/core/ui/planet/clay_planet.dart';
+import 'package:constellate/core/ui/planet/clay_planet_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,13 +18,13 @@ void main() {
     expect(painter.shouldRepaint(ClayPlanetPainter(params: PlanetParams.fromId('a'))), isFalse);
     expect(painter.shouldRepaint(ClayPlanetPainter(params: PlanetParams.fromId('b'))), isTrue);
     expect(
-      painter.shouldRepaint(ClayPlanetPainter(params: params, status: PlanetStatus.due)),
+      painter.shouldRepaint(ClayPlanetPainter(params: params, status: ConceptStatus.due)),
       isTrue,
     );
   });
 
   testWidgets('every sample planet paints with every status', (tester) async {
-    for (final status in PlanetStatus.values) {
+    for (final status in ConceptStatus.values) {
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -37,19 +36,5 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets('demo toggle shows status as icon + text', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: ThemeData.dark(), home: const ClayPlanetDemoScreen()),
-    );
-    expect(find.byType(ClayPlanet), findsWidgets);
-    expect(find.text('Fragile'), findsNothing);
-
-    await tester.tap(find.text('Afficher les statuts'));
-    await tester.pump();
-
-    expect(find.text('Fragile'), findsWidgets);
-    expect(find.byIcon(Icons.warning_amber), findsWidgets);
   });
 }

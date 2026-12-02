@@ -50,6 +50,7 @@ lib/
                             # AnnotationLine, planet/ (ClayPlanet painter + widget)
     domain/                 # shared pure-Dart entities: Concept, Course, EdgeType, ConceptStatus, PlanetParams
     router/                 # go_router config + the shell with the bottom bar
+    settings/               # AppSettings (onboarding done, reduce motion)
     database/               # Drift tables, AppDatabase, migrations
   features/<feature>/       # library, concept_detail, sky, review, today, onboarding, settings, capture
     domain/                 # pure Dart logic + repository interfaces (no Flutter imports)
@@ -58,8 +59,8 @@ lib/
 test/core/... test/features/<feature>/...   # mirrors lib/
 integration_test/           # the full learning loop
 ```
-- `core/` never imports `features/`. A feature may import `core/` and another feature's `domain/`,
-  never another feature's `presentation/` (only the router composes screens).
+- `core/` never imports `features/`, except `core/router/`, which puts the feature screens together.
+  A feature may import `core/` and another feature's `domain/`, never another feature's `presentation/`.
 - Domain logic (scheduler, priority score, planet params, orbit layout) is pure Dart and unit-tested.
 - Inject a clock (`DateTime Function() now`) into anything time-dependent so tests can simulate days.
 

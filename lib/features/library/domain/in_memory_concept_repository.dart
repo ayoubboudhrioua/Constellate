@@ -1,4 +1,4 @@
-import 'concept.dart';
+import '../../../core/domain/concept.dart';
 import 'concept_repository.dart';
 
 /// Keeps concepts in a Map in memory (lost when the app closes).

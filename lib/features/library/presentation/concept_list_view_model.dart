@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
-import '../domain/concept.dart';
+import '../../../core/domain/concept.dart';
 import '../domain/concept_repository.dart';
 
 /// What happened when the user pressed « Enregistrer ».

@@ -1,7 +1,7 @@
-import 'package:constellate/snippets/concept_list/domain/concept.dart';
-import 'package:constellate/snippets/concept_list/domain/concept_repository.dart';
-import 'package:constellate/snippets/concept_list/domain/in_memory_concept_repository.dart';
-import 'package:constellate/snippets/concept_list/presentation/concept_list_view_model.dart';
+import 'package:constellate/core/domain/concept.dart';
+import 'package:constellate/features/library/domain/concept_repository.dart';
+import 'package:constellate/features/library/domain/in_memory_concept_repository.dart';
+import 'package:constellate/features/library/presentation/concept_list_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final DateTime day = DateTime(2026, 12, 1);

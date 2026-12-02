@@ -1,9 +1,9 @@
-import 'package:constellate/snippets/scheduler/domain/grade.dart';
-import 'package:constellate/snippets/scheduler/domain/leitner_scheduler.dart';
-import 'package:constellate/snippets/scheduler/domain/priority.dart';
-import 'package:constellate/snippets/scheduler/domain/review_log.dart';
-import 'package:constellate/snippets/scheduler/domain/review_reason.dart';
-import 'package:constellate/snippets/scheduler/domain/schedule_state.dart';
+import 'package:constellate/features/review/domain/grade.dart';
+import 'package:constellate/features/review/domain/leitner_scheduler.dart';
+import 'package:constellate/features/review/domain/priority.dart';
+import 'package:constellate/features/review/domain/review_log.dart';
+import 'package:constellate/features/review/domain/review_reason.dart';
+import 'package:constellate/features/review/domain/schedule_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final DateTime now = DateTime(2026, 12, 1, 9);

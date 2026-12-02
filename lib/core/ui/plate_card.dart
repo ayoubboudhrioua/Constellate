@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
+import '../theme/tokens.dart';
 
 /// A flat blueprint card: plate fill, 1 dp hairline border, no shadow, a mono
 /// caption top-left (« FIG. 2 », « COURS ») and tiny L-shaped registration marks

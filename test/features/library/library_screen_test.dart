@@ -1,10 +1,10 @@
-import 'package:constellate/snippets/concept_list/presentation/concept_list_demo_screen.dart';
+import 'package:constellate/features/library/presentation/library_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> pumpScreen(WidgetTester tester) async {
   await tester.pumpWidget(
-    MaterialApp(theme: ThemeData.dark(), home: const ConceptListDemoScreen()),
+    MaterialApp(theme: ThemeData.dark(), home: const LibraryScreen()),
   );
   await tester.pumpAndSettle(); // let load() finish
 }

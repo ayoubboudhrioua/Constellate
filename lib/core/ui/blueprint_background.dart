@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
+import '../theme/tokens.dart';
 
 /// The cyanotype "paper" behind every screen: deep blue fill, a fine 24 dp grid
 /// (every 4th line a bit brighter) and a very faint paper grain.

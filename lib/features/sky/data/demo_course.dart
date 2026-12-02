@@ -1,5 +1,6 @@
-import '../../clay_planet/domain/planet_status.dart';
-import 'sky_models.dart';
+import '../../../core/domain/concept_status.dart';
+import '../../../core/domain/edge_type.dart';
+import '../domain/sky_models.dart';
 
 // Same ids as clay_planet's sample concepts, so each concept keeps the same planet.
 const _routage = 'f9a7e869-9163-480d-b8a7-3de05b2e72ae';
@@ -17,14 +18,14 @@ const SkyCourse demoCourse = SkyCourse(
   name: 'Réseaux IP',
   plateNumber: 1,
   concepts: [
-    SkyConcept(id: _routage, name: 'Routage', box: 1, status: PlanetStatus.due),
-    SkyConcept(id: _tableDeRoutage, name: 'Table de routage', box: 2, status: PlanetStatus.fragile),
-    SkyConcept(id: _metrique, name: 'Métrique', box: 3, status: PlanetStatus.none),
-    SkyConcept(id: _ospf, name: 'OSPF', box: 1, status: PlanetStatus.fresh),
-    SkyConcept(id: _distanceAdmin, name: 'Distance administrative', box: 4, status: PlanetStatus.stable),
-    SkyConcept(id: _rip, name: 'RIP', box: 2, status: PlanetStatus.due),
-    SkyConcept(id: _passerelle, name: 'Passerelle par défaut', box: 5, status: PlanetStatus.stable),
-    SkyConcept(id: _masque, name: 'Masque de sous-réseau', box: 1, status: PlanetStatus.due),
+    SkyConcept(id: _routage, name: 'Routage', box: 1, status: ConceptStatus.due),
+    SkyConcept(id: _tableDeRoutage, name: 'Table de routage', box: 2, status: ConceptStatus.fragile),
+    SkyConcept(id: _metrique, name: 'Métrique', box: 3, status: ConceptStatus.none),
+    SkyConcept(id: _ospf, name: 'OSPF', box: 1, status: ConceptStatus.fresh),
+    SkyConcept(id: _distanceAdmin, name: 'Distance administrative', box: 4, status: ConceptStatus.stable),
+    SkyConcept(id: _rip, name: 'RIP', box: 2, status: ConceptStatus.due),
+    SkyConcept(id: _passerelle, name: 'Passerelle par défaut', box: 5, status: ConceptStatus.stable),
+    SkyConcept(id: _masque, name: 'Masque de sous-réseau', box: 1, status: ConceptStatus.due),
   ],
   edges: [
     SkyEdge(fromId: _tableDeRoutage, toId: _ospf, type: EdgeType.prerequisiteOf),

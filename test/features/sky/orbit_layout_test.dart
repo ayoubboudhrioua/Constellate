@@ -1,10 +1,11 @@
 import 'dart:math';
 
-import 'package:constellate/snippets/clay_planet/domain/planet_status.dart';
-import 'package:constellate/snippets/mini_sky/domain/demo_course.dart';
-import 'package:constellate/snippets/mini_sky/domain/orbit_layout.dart';
-import 'package:constellate/snippets/mini_sky/domain/planet_hit_test.dart';
-import 'package:constellate/snippets/mini_sky/domain/sky_models.dart';
+import 'package:constellate/core/domain/concept_status.dart';
+import 'package:constellate/features/sky/data/demo_course.dart';
+import 'package:constellate/features/sky/domain/orbit_layout.dart';
+import 'package:constellate/features/sky/domain/planet_hit_test.dart';
+import 'package:constellate/core/domain/edge_type.dart';
+import 'package:constellate/features/sky/domain/sky_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const radii = [100.0, 170.0, 240.0];
@@ -54,7 +55,7 @@ void main() {
     test('planets on the same orbit are evenly spread, never on top of each other', () {
       final many = [
         for (var i = 0; i < 6; i++)
-          SkyConcept(id: 'c$i', name: 'C$i', box: 1, status: PlanetStatus.none),
+          SkyConcept(id: 'c$i', name: 'C$i', box: 1, status: ConceptStatus.none),
       ];
       final placements = layoutOrbits(many, orbitRadii: radii).values.toList();
       // 6 planets on a circle of radius 100: neighbours are 100 apart (hexagon).

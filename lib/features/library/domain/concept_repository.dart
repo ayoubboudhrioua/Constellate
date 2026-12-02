@@ -1,4 +1,4 @@
-import 'concept.dart';
+import '../../../core/domain/concept.dart';
 
 /// Where concepts are stored. The ViewModel only knows this interface, so the
 /// in-memory version used now can be swapped for a Drift (SQLite) version in the

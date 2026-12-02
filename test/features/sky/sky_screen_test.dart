@@ -1,4 +1,4 @@
-import 'package:constellate/snippets/mini_sky/presentation/mini_sky_demo_screen.dart';
+import 'package:constellate/features/sky/presentation/sky_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,7 +9,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(theme: ThemeData.dark(), home: const MiniSkyDemoScreen()),
+      MaterialApp(theme: ThemeData.dark(), home: const SkyScreen()),
     );
 
     // Every planet has a screen-reader label.
@@ -32,7 +32,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(theme: ThemeData.dark(), home: const MiniSkyDemoScreen()),
+      MaterialApp(theme: ThemeData.dark(), home: const SkyScreen()),
     );
     await tester.tapAt(const Offset(10, 120)); // top-left corner, far from any orbit
     await tester.pumpAndSettle();

@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:constellate/snippets/clay_planet/domain/planet_params.dart';
-import 'package:constellate/snippets/clay_planet/domain/sample_concepts.dart';
+import 'package:constellate/core/domain/planet_params.dart';
+import 'sample_concepts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

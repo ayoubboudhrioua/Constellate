@@ -1,6 +1,6 @@
-import 'package:constellate/snippets/scheduler/domain/grade.dart';
-import 'package:constellate/snippets/scheduler/domain/leitner_scheduler.dart';
-import 'package:constellate/snippets/scheduler/domain/schedule_state.dart';
+import 'package:constellate/features/review/domain/grade.dart';
+import 'package:constellate/features/review/domain/leitner_scheduler.dart';
+import 'package:constellate/features/review/domain/schedule_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A clock we control: tests move it forward instead of waiting.

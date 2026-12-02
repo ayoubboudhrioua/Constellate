@@ -1,7 +1,7 @@
-import 'package:constellate/snippets/design_kit/domain/review_status.dart';
-import 'package:constellate/snippets/design_kit/presentation/clay_button.dart';
-import 'package:constellate/snippets/design_kit/presentation/design_kit_demo_screen.dart';
-import 'package:constellate/snippets/design_kit/presentation/status_chip.dart';
+import 'package:constellate/core/domain/concept_status.dart';
+import 'package:constellate/core/ui/clay_button.dart';
+import 'package:constellate/core/ui/concept_status_style.dart';
+import 'package:constellate/core/ui/status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,19 +66,10 @@ void main() {
   });
 
   testWidgets('StatusChip shows icon + French label for every status', (tester) async {
-    for (final status in ReviewStatus.values) {
+    for (final status in ConceptStatus.values) {
       await tester.pumpWidget(host(StatusChip(status: status)));
       expect(find.text(status.label), findsOneWidget);
       expect(find.byIcon(status.icon), findsOneWidget);
     }
-  });
-
-  testWidgets('demo screen builds and counts presses', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: ThemeData.dark(), home: const DesignKitDemoScreen()),
-    );
-    await tester.tap(find.text('Commencer la révision'));
-    await tester.pump();
-    expect(find.textContaining('PRESSIONS · 1'), findsOneWidget);
   });
 }

@@ -2,12 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
-import '../../clay_planet/domain/planet_params.dart';
-import '../../clay_planet/presentation/clay_planet.dart';
-import '../../clay_planet/presentation/clay_planet_painter.dart';
-import '../../clay_planet/presentation/planet_status_style.dart';
-import '../domain/demo_course.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/domain/planet_params.dart';
+import '../../../core/ui/planet/clay_planet.dart';
+import '../../../core/ui/planet/clay_planet_painter.dart';
+import '../../../core/ui/concept_status_style.dart';
+import '../data/demo_course.dart';
 import '../domain/orbit_layout.dart';
 import '../domain/planet_hit_test.dart';
 import '../domain/sky_models.dart';
@@ -15,13 +16,13 @@ import 'sky_painter.dart';
 
 /// Demo of the `mini_sky` snippet: the course « Réseaux IP » as a star with its
 /// concepts on orbits. Pinch / pan to explore, tap a planet to see what it is.
-class MiniSkyDemoScreen extends StatefulWidget {
-  const MiniSkyDemoScreen({super.key, this.course = demoCourse});
+class SkyScreen extends StatefulWidget {
+  const SkyScreen({super.key, this.course = demoCourse});
 
   final SkyCourse course;
 
   @override
-  State<MiniSkyDemoScreen> createState() => _MiniSkyDemoScreenState();
+  State<SkyScreen> createState() => _SkyScreenState();
 }
 
 /// Sizes and positions for one screen size. Recomputed only when the size changes.
@@ -52,7 +53,7 @@ class _SkyGeometry {
   Offset get center => size.center(Offset.zero);
 }
 
-class _MiniSkyDemoScreenState extends State<MiniSkyDemoScreen> {
+class _SkyScreenState extends State<SkyScreen> {
   final TransformationController _transform = TransformationController();
   _SkyGeometry? _geometry;
   String? _selectedId;
@@ -101,9 +102,8 @@ class _MiniSkyDemoScreenState extends State<MiniSkyDemoScreen> {
     final edgeLabelStyle = (textTheme.labelSmall ?? const TextStyle())
         .copyWith(color: BlueprintColors.cyan, fontSize: 9);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mini ciel'),
+    return BlueprintScaffold(
+        title: 'Ciel',
         actions: [
           IconButton(
             tooltip: 'Recentrer',
@@ -111,8 +111,6 @@ class _MiniSkyDemoScreenState extends State<MiniSkyDemoScreen> {
             onPressed: () => _transform.value = Matrix4.identity(),
           ),
         ],
-      ),
-      // TODO(mvp): BlueprintBackground from the shared UI kit behind the sky.
       body: Stack(
         children: [
           LayoutBuilder(

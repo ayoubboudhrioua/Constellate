@@ -2,8 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../shared/theme/tokens.dart';
+import '../../../core/theme/tokens.dart';
 import '../domain/orbit_layout.dart';
+import '../../../core/domain/edge_type.dart';
 import '../domain/sky_models.dart';
 
 extension EdgeTypeLabel on EdgeType {
