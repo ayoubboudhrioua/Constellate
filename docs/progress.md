@@ -9,14 +9,14 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | Phase | Branch | State |
 | --- | --- | --- |
 | 0. Starting state | — | done (2 Dec 2026) |
-| A. App skeleton | `feat/app-skeleton` | in progress |
-| B. Local data | `feat/database` | todo |
+| A. App skeleton | `feat/app-skeleton` | done, merged into `main` |
+| B. Local data | `feat/database` | in progress |
 | C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | todo |
 | D. Quality | `feat/quality` | todo (STOP: manual phone checklist) |
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** none yet.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -35,27 +35,54 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
    `domain/`, never another feature's `presentation/` (only the router composes screens).
 4. **Shared entities** (`Concept`, `Course`, `EdgeType`, `ConceptStatus`, `PlanetParams`) live in
    `lib/core/domain/` because every feature uses them.
+5. **The router is the composition root**: `core/router/` is the only part of `core/` allowed to import
+   feature screens (rule written in `CLAUDE.md`).
+6. **`flutter_localizations`** (part of the Flutter SDK, like `integration_test`) is used so Flutter's own
+   texts (back tooltip, dialogs, copy/paste menu) are in French. No pub.dev package was added for it.
+7. **`ConceptStatus.none`** (« À jour ») covers a concept reviewed before, not due, not fragile, not yet stable.
 
 ## Phase A — app skeleton (plan)
 
 Goal: the real app shell replaces the snippet gallery; snippet code moves (with `git mv`) into
 `lib/core/` and `lib/features/`; every existing test keeps passing.
 
-- [ ] Ignore signing files early: `key.properties`, `*.jks`, `*.keystore` in `.gitignore`
-- [ ] `CLAUDE.md`: "Current phase" → MVP; folder layout → core/features; branch rule → `feat/<name>`
-- [ ] `git mv` theme → `lib/core/theme/`
-- [ ] `git mv` design kit widgets → `lib/core/ui/`; planet painter + widget → `lib/core/ui/planet/`
-- [ ] `git mv` `planet_params.dart` → `lib/core/domain/`
-- [ ] Merge `PlanetStatus` + `ReviewStatus` → `lib/core/domain/concept_status.dart` (+ style extension in `core/ui`)
-- [ ] `git mv` scheduler domain → `lib/features/review/domain/`
-- [ ] `git mv` concept_list → `lib/features/library/` (domain + view model + form sheet)
-- [ ] `git mv` mini_sky domain + painter → `lib/features/sky/`, demo screen → `sky_screen.dart`
-- [ ] `git mv` tests to `test/core/...` and `test/features/...`; delete demo-only screens/tests
-- [ ] `go_router` shell: `StatefulShellRoute` with 4 branches + centre `+` (Capture sheet), all routes of the
+- [x] Ignore signing files early: `key.properties`, `*.jks`, `*.keystore` in `.gitignore`
+- [x] `CLAUDE.md`: "Current phase" → MVP; folder layout → core/features; branch rule → `feat/<name>`
+- [x] `git mv` theme → `lib/core/theme/`
+- [x] `git mv` design kit widgets → `lib/core/ui/`; planet painter + widget → `lib/core/ui/planet/`
+- [x] `git mv` `planet_params.dart` → `lib/core/domain/`
+- [x] Merge `PlanetStatus` + `ReviewStatus` → `lib/core/domain/concept_status.dart` (+ style extension in `core/ui`)
+- [x] `git mv` scheduler domain → `lib/features/review/domain/`
+- [x] `git mv` concept_list → `lib/features/library/` (domain + view model + form sheet)
+- [x] `git mv` mini_sky domain + painter → `lib/features/sky/`, demo screen → `sky_screen.dart`
+- [x] `git mv` tests to `test/core/...` and `test/features/...`; delete demo-only screens/tests
+- [x] `go_router` shell: `StatefulShellRoute` with 4 branches + centre `+` (Capture sheet), all routes of the
       design brief with placeholder screens on `BlueprintBackground`
-- [ ] Delete the gallery (`main.dart` → `app.dart` + router), delete `gallery_test.dart`
-- [ ] Router test: tabs switch, `+` opens the sheet, `/review` has no bottom bar
-- [ ] `flutter analyze` clean, `flutter test` green → merge `--no-ff` into `main`
+- [x] Delete the gallery (`main.dart` → `app.dart` + router), delete `gallery_test.dart`
+- [x] Router test: tabs switch, `+` opens the sheet, `/review` has no bottom bar
+- [x] `flutter analyze` clean, `flutter test` green → merge `--no-ff` into `main`
 
 Files touched: `lib/**`, `test/**`, `CLAUDE.md`, `.gitignore`, `pubspec.yaml` (go_router).
 Risks: import paths after moves (fixed by analyzer); `go_router` API changes (check the resolved version).
+
+### Phase A — done (2 Dec 2026)
+
+**What and why.** The snippet gallery is replaced by the real app frame. The snippet code moved with `git mv`
+(history kept: `git log --follow` works) into `lib/core/` (theme, UI kit, shared entities) and
+`lib/features/` (library, sky, review). The two status enums became one `ConceptStatus`. A go_router
+`StatefulShellRoute` gives the bottom bar *Aujourd'hui · Ciel · [+] · Bibliothèque · Réglages*; the centre
+`+` is a round `ClayButton` that opens the Capture sheet; `/concept/:id`, `/review`, `/capture/ocr` are
+full-screen. The app redirects to `/onboarding` until `AppSettings.onboardingDone` is true.
+Every screen now sits on `BlueprintScaffold` (grid background); the concept form uses `ClayButton`.
+
+**Commits.** `55a8fd6` (CLAUDE.md + this log), `59fc90b` (the `git mv` renames and deletions only: its
+message also lists content changes, but those landed in the next commit), `e67e880` (content: status merge,
+shell, router, settings, placeholders).
+
+**Files.** `lib/app.dart`, `lib/main.dart`, `lib/core/router/{app_router,app_shell,routes}.dart`,
+`lib/core/settings/app_settings.dart`, `lib/core/ui/{blueprint_scaffold,coming_soon,concept_status_style}.dart`,
+`lib/core/domain/{concept_status,edge_type}.dart`, placeholder screens in `lib/features/*/presentation/`,
+`test/core/router/app_router_test.dart` (5 tests). Tests: 92 green (87 moved + 5 new).
+
+**Owner:** Ayoub (navigation shell). **Read closely:** the `redirect` function in
+`lib/core/router/app_router.dart` — how the onboarding gate works and why `refreshListenable` re-runs it.
