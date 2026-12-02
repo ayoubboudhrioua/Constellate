@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -58,6 +58,12 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     (`closeStreamsSynchronously`) so no Drift timer outlives a test.
 16. **Library course tap opens that course's Sky** (`/sky/:courseId`); archived courses have no sky.
 17. **`InMemoryConceptRepository` removed**: no code used it any more once tests ran on in-memory SQLite.
+19. **Relation picker shows 8 readings, not 5 types**: from the concept on screen a directional type has two
+    readings (« Prérequis de… » / « Nécessite… »); the student picks the sentence, the app stores from/to.
+20. **History letters follow the brief** (A / H / G / E); each dot also has a French tooltip and screen-reader
+    label (« Bien, le 30 nov. »).
+21. **Screen-reader nodes merge neighbouring texts** (Flutter's default): e.g. the Fiche header reads « Planète
+    de « RIP », RIP, Statut : À revoir ». Tests match a part of the label.
 18. **Shared concept form**: `showConceptForm` (library) is opened from the Library, the Fiche and Capture.
     Rather than an indirection layer, `CLAUDE.md` names it as the one presentation file other features may import.
 
@@ -152,7 +158,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
 - [x] 4 `feat/library` — Bibliothèque: Cours / Concepts segments, search; courses create / rename / archive /
       delete; concepts create (optionally in a course) / edit / delete / merge; link to several courses.
       `ConceptListViewModel` → `ConceptEditor` (domain, duplicate guard against the database) + `LibraryViewModel`.
-- [ ] 5 `feat/concept-detail` — Fiche concept: planet header + annotation lines, definition, courses, sources,
+- [x] 5 `feat/concept-detail` — Fiche concept: planet header + annotation lines, definition, courses, sources,
       relations by type (typed picker with one-sentence explanations), history dots, next due + reason,
       « Revoir en priorité », « Réviser ce concept ».
 - [ ] 6 `feat/sky` — one constellation per course from the database, course chips, list toggle, sheet with
@@ -184,3 +190,21 @@ by the error-state test: a later stream used to hide the error).
 **Owner:** Mohamed Amine El Ghezal. **Read closely:** `ConceptEditor.add` and `_check` in
 `concept_editor.dart` (the "one idea = one concept" rule), then how `concept_form_sheet.dart` turns a
 `DuplicateName` into the two choices « Ouvrir » / « Ajouter à ce cours ».
+
+### 5. Fiche concept — done (`feat/concept-detail`)
+
+**What and why.** The concept's page: big planet with annotation lines, then plate cards — definition,
+courses (chips to unlink, « Ajouter à un cours »), sources (« D'où vient ce concept ? », with the photo
+thumbnail when there is one), relations grouped by type, review (history dots, box, next due date, honest
+reason, « Revoir en priorité »), and « Réviser ce concept ». Adding a relation is two steps: pick a reading
+with its one-sentence explanation (so « Ressemble à » is never mistaken for a prerequisite), then the
+other concept. `PlateCard` became a `Material` so tappable rows inside it show their ripple (found by the
+tests' assertion).
+
+**Files.** `lib/features/concept_detail/presentation/{concept_detail_screen,concept_detail_view_model,relation_picker}.dart`,
+`lib/core/ui/{edge_type_style,grade_style}.dart`, `lib/core/ui/plate_card.dart`,
+`test/features/concept_detail/concept_detail_screen_test.dart`. Tests: 136 green.
+
+**Owner:** Mohamed Amine El Ghezal. **Read closely:** `relationGroups` and `addRelation` in
+`concept_detail_view_model.dart` — how one stored edge (from, to, type) becomes « Nécessite → Table de
+routage » on one page and « Prérequis de → OSPF » on the other.
