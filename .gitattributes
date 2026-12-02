@@ -1,0 +1,6 @@
+# Never convert line endings in binary files
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.apk binary
