@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -73,6 +73,11 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     is checked in Phase D (profile mode).
 24. **Sky tests turn « Réduire les animations » on**: the idle drift is an endless animation; one test checks
     that the drift happens (and stays within 2 dp) when animations are allowed.
+25. **A session holds at most 10 cards** (the brief's « ≈ 2 min »), chosen once at the start (a snapshot), in
+    the same order as Today (`dueQueue`: priority, then oldest due date, then name).
+26. **Grade buttons are a 2 × 2 grid**, not one row: four clay buttons in one row are too narrow on a 412 dp
+    phone for « Difficile » at body size; 2 × 2 keeps each target large.
+27. **French plurals**: singular for 0 and 1 (« 0 redescend »), plural from 2.
 
 ## Phase A — app skeleton (plan)
 
@@ -170,7 +175,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
       « Revoir en priorité », « Réviser ce concept ».
 - [x] 6 `feat/sky` — one constellation per course from the database, course chips, list toggle, sheet with
       « Ouvrir » / « Réviser maintenant », orbit overflow for big courses (40 concepts).
-- [ ] 7 `feat/review` — full-screen session, reveal, 4 grades with next interval, one transaction per grade,
+- [x] 7 `feat/review` — full-screen session, reveal, 4 grades with next interval, one transaction per grade,
       end summary (box moves).
 - [ ] 8 `feat/today` — due list ordered by priority with reasons, hero card, stats strip, empty state.
 - [ ] 9 `feat/onboarding-settings` — 2-page onboarding (first course or demo), Réglages (reduce motion,
@@ -231,3 +236,19 @@ each planet is cached in its own `RepaintBoundary` so panning doesn't repaint th
 
 **Owner:** Ayoub. **Read closely:** step 3 of `layoutOrbits` (the overflow loop) and `_onSkyTap` in
 `sky_canvas.dart` — how a finger position becomes a concept through the pure hit test.
+
+### 7. Révision — done (`feat/review`)
+
+**What and why.** A full-screen session without the bottom bar. The cards are the due concepts in priority
+order (at most 10), or a single concept for « Réviser maintenant ». Front: the concept name on a clay slab;
+« Afficher la réponse » flips it (a cross-fade when animations are reduced) to the definition and a source
+excerpt. Four grade buttons show the wait each one would give (`<1 J`, `1 J`, `3 J`...). Each grade is
+saved immediately through `ReviewRepository.recordGrade` (one transaction: event + schedule), so closing
+the session loses nothing. The end screen lists what moved (« BOX 1 → 2 »).
+
+**Files.** `lib/features/review/domain/review_queue.dart`, `lib/features/review/presentation/{review_session_screen,review_session_view_model}.dart`,
+`test/features/review/domain/review_queue_test.dart`, `test/features/review/review_session_screen_test.dart`.
+Tests: 161 green.
+
+**Owner:** Abdelaziz Addali. **Read closely:** `grade()` in `review_session_view_model.dart` (the order:
+save, remember the outcome, then move on) and `dueQueue` in `review_queue.dart` (the shared ordering).
