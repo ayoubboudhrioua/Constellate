@@ -248,7 +248,7 @@ the session loses nothing. The end screen lists what moved (« BOX 1 → 2 »).
 
 **Files.** `lib/features/review/domain/review_queue.dart`, `lib/features/review/presentation/{review_session_screen,review_session_view_model}.dart`,
 `test/features/review/domain/review_queue_test.dart`, `test/features/review/review_session_screen_test.dart`.
-Tests: 161 green.
+Tests: 158 green.
 
 **Owner:** Abdelaziz Addali. **Read closely:** `grade()` in `review_session_view_model.dart` (the order:
 save, remember the outcome, then move on) and `dueQueue` in `review_queue.dart` (the shared ordering).
