@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -81,6 +81,13 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 28. **Streak (« SÉRIE »)** counts calendar days with at least one review, back from today; it stays alive if
     the last review was yesterday (today is not over). « RÉVISÉS 7J » counts answers in the last 7 × 24 h.
 29. **Greeting**: « Bonjour » from 05:00 to 17:59, « Bonsoir » otherwise.
+30. **Process slip, fixed**: `feat/today` was merged while `flutter analyze` reported 2 unused imports in a
+    test (a shell pipe hid the exit code). Fixed on `fix/today-test-imports`, merged `--no-ff`; every merge now
+    goes through a check that fails on any analyzer issue or failing test.
+31. **After onboarding**: « Créer mon cours » opens that course's (empty) sky, which says how to add a concept;
+    « Explorer un cours démo » opens Today.
+32. **Reset demo keeps the settings** (onboarding stays done, reduce motion unchanged); « Supprimer toutes mes
+    données » (feature 11) also resets the onboarding.
 
 ## Phase A — app skeleton (plan)
 
@@ -181,7 +188,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
 - [x] 7 `feat/review` — full-screen session, reveal, 4 grades with next interval, one transaction per grade,
       end summary (box moves).
 - [x] 8 `feat/today` — due list ordered by priority with reasons, hero card, stats strip, empty state.
-- [ ] 9 `feat/onboarding-settings` — 2-page onboarding (first course or demo), Réglages (reduce motion,
+- [x] 9 `feat/onboarding-settings` — 2-page onboarding (first course or demo), Réglages (reduce motion,
       reset demo, version, about + licences).
 - [ ] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
       concepts + photo source + evidence; empty-recognition message.
@@ -269,3 +276,21 @@ on. The order comes from the same `dueQueue` as the session, so the list and the
 
 **Owner:** Abdelaziz Addali. **Read closely:** `dueItems` in `today_view_model.dart` (priority → status →
 reason for each concept) and `streakDays` in `review_stats.dart`.
+
+### 9. Onboarding + Réglages — done (`feat/onboarding-settings`)
+
+**What and why.** First launch shows two pages: the idea (a clay planet orbiting a star, still when motion is
+reduced) and the start — create your first course, or « Explorer un cours démo ». No account. Réglages:
+« Réduire les animations » (saved in `app_settings` and applied immediately through `MediaQuery`, on top of
+the phone's own setting), « Réinitialiser les données de démo » (confirm, delete all, reseed), version and an
+« À propos » dialog with the team and the font licences. `DataControlRepository` (export all / delete all)
+is created here for the reset and reused by feature 11.
+
+**Files.** `lib/features/onboarding/presentation/{onboarding_screen,onboarding_view_model}.dart`,
+`lib/features/settings/presentation/settings_screen.dart`, `lib/features/settings/domain/data_control_repository.dart`,
+`lib/features/settings/data/drift_data_control_repository.dart`, `lib/core/app_info.dart`, `lib/providers.dart`,
+`test/features/onboarding/onboarding_screen_test.dart`, `test/features/settings/settings_screen_test.dart`,
+`test/core/router/app_router_test.dart`. Tests: 178 green.
+
+**Owner:** Rana Touati. **Read closely:** `_run` in `onboarding_view_model.dart` (busy / error / done, and why
+the onboarding flag is set only after the course or demo exists) and `_ReduceMotion` in `lib/app.dart`.
