@@ -35,8 +35,8 @@ void main() {
     await pumpApp(tester, location: Routes.library, seed: seedDemo);
 
     expect(find.text('Réseaux IP'), findsOneWidget);
-    expect(find.text('8 CONCEPTS'), findsOneWidget);
-    expect(find.text('4 CONCEPTS'), findsOneWidget);
+    expect(find.text('8 concepts'), findsOneWidget);
+    expect(find.text('4 concepts'), findsOneWidget);
 
     await openConcepts(tester);
     await tester.scrollUntilVisible(find.text('OSPF'), 200, scrollable: listScrollable);
@@ -70,7 +70,7 @@ void main() {
     await tester.tap(find.text('Créer'));
     await tester.pumpAndSettle();
     expect(find.text('Réseaux IP'), findsOneWidget);
-    expect(find.text('0 CONCEPTS'), findsOneWidget);
+    expect(find.text('0 concept'), findsOneWidget);
 
     await openConcepts(tester);
     await tester.tap(find.text('Nouveau concept'));

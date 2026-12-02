@@ -1,4 +1,5 @@
 import 'package:constellate/core/router/routes.dart';
+import 'package:constellate/core/theme/tokens.dart';
 import 'package:constellate/features/review/data/drift_review_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,18 @@ void main() {
     expect(find.text('Touche pour retourner'), findsOneWidget);
     expect(find.text('Voir la réponse'), findsOneWidget);
     expect(find.text('Bien'), findsNothing); // grades only after the answer
+  });
+
+  testWidgets('the concept name in the question is dark on the white card', (tester) async {
+    await pumpApp(tester, location: Routes.review, seed: seedDemo);
+    final question = tester.widget<RichText>(find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText() == 'Que sais-tu de Table de routage ?'));
+    TextSpan? name;
+    question.text.visitChildren((span) {
+      if (span is TextSpan && span.text == 'Table de routage') name = span;
+      return name == null;
+    });
+    expect(name?.style?.color, Brand.navy); // it was white on white
   });
 
   testWidgets('tapping the card also shows the answer', (tester) async {

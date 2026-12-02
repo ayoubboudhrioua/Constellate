@@ -130,6 +130,16 @@ void main() {
     expect(find.text('Nouveau concept'), findsOneWidget);
   });
 
+  testWidgets('the + sheet closes with its « Fermer » button', (tester) async {
+    await pumpApp(tester, reduceMotion: true);
+    await tester.tap(find.bySemanticsLabel('Capturer un concept'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photographier'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photographier'), findsNothing);
+  });
+
   group('PDF import', () {
     test('a PDF is recognised by its name, whatever the case', () {
       expect(isPdfPath('/x/Cours 3.PDF'), isTrue);

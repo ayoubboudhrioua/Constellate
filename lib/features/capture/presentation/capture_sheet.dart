@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/palette.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/app_scaffold.dart';
 
 /// What the student picked in « Nouvelle planète ».
 enum CaptureChoice { camera, import, write }
@@ -33,14 +34,30 @@ class _CaptureSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Nouvelle '),
-                TextSpan(text: 'planète', style: serifItalic(textTheme.displayMedium)),
-              ]),
-              style: textTheme.displayMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(children: [
+                          const TextSpan(text: 'Nouvelle '),
+                          TextSpan(text: 'planète', style: serifItalic(textTheme.displayMedium)),
+                        ]),
+                        style: textTheme.displayMedium,
+                      ),
+                      Text('D\'où vient ton concept ?', style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                HeaderButton(
+                  icon: Icons.close,
+                  tooltip: 'Fermer',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
-            Text('D\'où vient ton concept ?', style: textTheme.bodySmall),
             const SizedBox(height: Spacing.lg),
             const _Option(
               choice: CaptureChoice.camera,
