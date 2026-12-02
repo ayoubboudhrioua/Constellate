@@ -8,6 +8,7 @@ import '../../../core/router/routes.dart';
 import '../../library/presentation/concept_form_sheet.dart';
 import '../domain/text_recognition.dart';
 import 'capture_sheet.dart';
+import 'ocr_screen.dart';
 
 /// Photos are read with ML Kit, which only exists on phones.
 bool get photoCaptureSupported =>
@@ -17,11 +18,11 @@ bool get photoCaptureSupported =>
 
 /// What the centre « + » does once the user picked an option.
 ///
-/// - « Écrire un concept »: the concept form.
-/// - « Photo du tableau » / « Depuis la galerie »: pick a picture, keep a copy in
+/// - « Écrire »: the concept form.
+/// - « Photographier » / « Importer »: pick a picture, keep a copy in
 ///   the app, then open the OCR screen. The camera app is only opened when the
 ///   user asks for it (no permission is requested in advance).
-Future<void> startCapture(BuildContext context, CaptureChoice choice) async {
+Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool replace = false}) async {
   if (choice == CaptureChoice.write) {
     await showConceptForm(context);
     return;
@@ -43,7 +44,12 @@ Future<void> startCapture(BuildContext context, CaptureChoice choice) async {
     );
     if (picked == null) return; // the user changed their mind
     final kept = await photos.keep(picked.path);
-    await router.push(Routes.captureOcr, extra: kept);
+    final input = CaptureInput.photo(kept);
+    if (replace) {
+      router.pushReplacement(Routes.captureOcr, extra: input);
+    } else {
+      await router.push(Routes.captureOcr, extra: input);
+    }
   } catch (_) {
     messenger.showSnackBar(
       const SnackBar(content: Text('Impossible d\'ouvrir l\'appareil photo ou la galerie.')),

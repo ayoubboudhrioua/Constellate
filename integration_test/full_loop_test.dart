@@ -2,7 +2,6 @@ import 'package:constellate/app.dart';
 import 'package:constellate/core/database/app_database.dart';
 import 'package:constellate/core/domain/concept.dart';
 import 'package:constellate/core/settings/app_settings.dart';
-import 'package:constellate/core/theme/theme.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:constellate/features/library/data/drift_course_repository.dart';
 import 'package:constellate/providers.dart';
@@ -19,8 +18,8 @@ import 'package:intl/intl.dart';
 //
 //   flutter test integration_test -d <device>
 //
-// « Réduire les animations » is on: the Sky's idle drift and the onboarding
-// orbit never stop, and pumpAndSettle waits for the screen to be still.
+// « Réduire les animations » is on: the galaxy's idle drift never stops, and
+// pumpAndSettle waits for the screen to be still.
 
 Future<AppDatabase> startApp(WidgetTester tester, {required bool onboarded}) async {
   Intl.defaultLocale = 'fr_FR';
@@ -32,7 +31,6 @@ Future<AppDatabase> startApp(WidgetTester tester, {required bool onboarded}) asy
     'reduceMotion': 'true',
   }));
   await tester.pumpWidget(ConstellateApp(
-    theme: buildConstellateTheme(),
     settings: settings,
     providers: buildProviders(db),
   ));
@@ -48,21 +46,20 @@ Future<void> tapText(WidgetTester tester, String text) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('create a course → add a concept → see its planet → review it → Today',
+  testWidgets('create a course → add a concept → see its planet → review it → Liste',
       (tester) async {
     final db = await startApp(tester, onboarded: false);
 
-    // 1. Onboarding: create the first course.
-    expect(find.text('Tes cours deviennent un ciel.'), findsOneWidget);
-    await tapText(tester, 'Suivant');
+    // 1. Onboarding: skip the slides, light the first course.
+    await tapText(tester, 'Passer');
     await tester.enterText(find.widgetWithText(TextField, 'Nom du cours'), 'Réseaux IP');
-    await tapText(tester, 'Créer mon cours');
-    expect(find.textContaining('Ce cours n\'a pas encore de concept'), findsOneWidget);
+    await tapText(tester, "Allumer l'étoile");
+    expect(find.bySemanticsLabel('Cours Réseaux IP, 0 planète'), findsOneWidget);
 
     // 2. Add a concept with the centre « + ».
     await tester.tap(find.bySemanticsLabel('Capturer un concept'));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Écrire un concept');
+    await tapText(tester, 'Écrire');
     await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'OSPF');
     await tester.enterText(
       find.widgetWithText(TextField, 'Définition'),
@@ -72,27 +69,27 @@ void main() {
     await tapText(tester, 'Réseaux IP');
     await tapText(tester, 'Enregistrer');
 
-    // 3. It is a planet in the course's sky.
-    expect(find.text('PL. 01 — RÉSEAUX IP · 1 CONCEPTS'), findsOneWidget);
+    // 3. It is a planet around its star, in the galaxy.
+    expect(find.bySemanticsLabel('Cours Réseaux IP, 1 planète'), findsOneWidget);
     expect(find.bySemanticsLabel('OSPF, Nouveau'), findsOneWidget);
 
-    // 4. Today: due now (a new concept starts in box 1) → review it.
-    await tapText(tester, "AUJOURD'HUI");
-    expect(find.text('1 concept à revoir'), findsOneWidget);
+    // 4. Liste: due now (a new concept starts in box 1) → review it.
+    await tapText(tester, 'Liste');
+    expect(find.text('1 planète à revoir'), findsOneWidget);
     expect(find.text("À revoir aujourd'hui : nouveau concept, première révision"), findsOneWidget);
-    await tapText(tester, 'Commencer la révision (≈ 2 min)');
-    expect(find.text('OSPF'), findsOneWidget);
-    await tapText(tester, 'Afficher la réponse');
+    await tapText(tester, 'Commencer · 1 min');
+    expect(find.text('OSPF · carte 1 sur 1'), findsOneWidget);
+    await tapText(tester, 'Voir la réponse');
     expect(find.text('Protocole de routage à état de liens.'), findsOneWidget);
     await tapText(tester, 'Bien');
-    expect(find.text('Session terminée'), findsOneWidget);
-    expect(find.text('BOX 1 → 2'), findsOneWidget);
+    expect(find.text('Session terminée · 1 concept révisé'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 vers 2'), findsOneWidget); // Boîte 1 → 2
 
-    // 5. Today now says what is next, and why nothing is due.
-    await tapText(tester, 'Retour à Aujourd\'hui');
-    expect(find.text('Rien à revoir. Ajoute un concept ou explore ton ciel.'), findsOneWidget);
+    // 5. Liste now says what is next, and that nothing is due.
+    await tapText(tester, 'Retour à la galaxie');
+    await tapText(tester, 'Liste');
+    expect(find.text('Rien à revoir'), findsOneWidget);
     expect(find.textContaining('Prochaine révision : '), findsOneWidget);
-    expect(find.text('RÉVISÉS 7J · 1'), findsOneWidget);
 
     // The review really is in the database (event + new schedule).
     expect(await db.select(db.reviewEvents).get(), hasLength(1));
@@ -108,8 +105,8 @@ void main() {
       );
       await DriftCourseRepository(db).link(courseId: course.id, conceptId: 'c$i');
     }
-    await tapText(tester, 'CIEL');
-    expect(find.text('PL. 01 — GRAND COURS · 40 CONCEPTS'), findsOneWidget);
+    await tester.pumpAndSettle(); // the galaxy (first tab) shows the new course
+    expect(find.bySemanticsLabel('Cours Grand cours, 40 planètes'), findsOneWidget);
 
     final timings = <FrameTiming>[];
     void collect(List<FrameTiming> t) => timings.addAll(t);

@@ -1,5 +1,6 @@
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/features/capture/domain/text_recognition.dart';
+import 'package:constellate/features/capture/presentation/ocr_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -30,8 +31,8 @@ void main() {
   const ospf = 'b360b75a-f803-46ee-9d60-b7762f123ceb';
 
   for (final (name, location) in [
-    ("Aujourd'hui", Routes.today),
-    ('Ciel', Routes.sky),
+    ('Galaxie', Routes.galaxy),
+    ('Liste', Routes.today),
     ('Bibliothèque', Routes.library),
     ('Réglages', Routes.settings),
     ('Fiche concept', Routes.concept(ospf)),
@@ -57,18 +58,21 @@ void main() {
   testWidgets('Révision, answer shown with the 4 grades', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpApp(tester, location: Routes.review, seed: seedDemo, reduceMotion: true);
-    await tester.tap(find.text('Afficher la réponse'));
+    await tester.tap(find.text('Voir la réponse'));
     await tester.pumpAndSettle();
     await expectAccessible(tester);
     semantics.dispose();
   });
 
-  testWidgets('Onboarding, both pages', (tester) async {
+  testWidgets('Onboarding, the slides and the first course', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpApp(tester, onboarded: false, reduceMotion: true);
     await expectAccessible(tester);
-    await tester.tap(find.text('Suivant'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Suivant'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text("Allumer l'étoile"), findsOneWidget);
     await expectAccessible(tester);
     semantics.dispose();
   });
@@ -78,7 +82,7 @@ void main() {
     await pumpApp(tester, seed: seedDemo, reduceMotion: true, overrides: [
       Provider<TextRecognitionService>.value(value: _Lines()),
     ]);
-    GoRouter.of(tester.element(find.byType(Scaffold).first)).push(Routes.captureOcr, extra: '/p.jpg');
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push(Routes.captureOcr, extra: CaptureInput.photo('/p.jpg'));
     await tester.pumpAndSettle();
     await expectAccessible(tester);
     semantics.dispose();

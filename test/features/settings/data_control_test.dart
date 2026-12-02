@@ -87,6 +87,7 @@ void main() {
       Provider<DataExporter>.value(value: exporter),
     ]);
 
+    await scrollTo(tester, find.text('Exporter mes données (JSON)'));
     await tester.tap(find.text('Exporter mes données (JSON)'));
     await tester.pumpAndSettle();
 

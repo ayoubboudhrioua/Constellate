@@ -8,7 +8,8 @@ import '../domain/leitner_scheduler.dart';
 import '../domain/review_queue.dart';
 import '../domain/review_repository.dart';
 
-enum SessionPhase { loading, empty, question, answer, done, error }
+/// question → answer → orbit (« Retour en orbite ») → next question… → done.
+enum SessionPhase { loading, empty, question, answer, orbit, error }
 
 /// One card of the session: the concept, and a source excerpt for the back.
 class SessionCard {
@@ -18,30 +19,34 @@ class SessionCard {
   final String? excerpt;
 }
 
-/// What one answer changed, for the end-of-session summary.
+/// What one answer changed (« Boîte 1 → 2 · prochaine visite dans 1 jour »).
 class SessionOutcome {
   const SessionOutcome({
     required this.conceptName,
     required this.grade,
     required this.fromBox,
     required this.toBox,
+    required this.nextInDays,
   });
 
   final String conceptName;
   final Grade grade;
   final int fromBox;
   final int toBox;
+  final int nextInDays;
 }
 
 /// ViewModel of a review session.
 ///
 /// The cards are chosen once at the start (a snapshot): the due concepts in
-/// priority order (at most 10), or only [conceptId] for « Réviser maintenant ».
-/// Each grade is saved immediately (one transaction), so leaving mid-session
-/// loses nothing.
+/// priority order (at most 10), only those of [courseId] (« Réviser Réseaux »),
+/// or only [conceptId] (« Réviser maintenant », long press on a planet). Each
+/// grade is saved immediately (one transaction), so leaving mid-session loses
+/// nothing.
 class ReviewSessionViewModel extends ChangeNotifier {
   ReviewSessionViewModel({
     this.conceptId,
+    this.courseId,
     required ReviewRepository reviews,
     required SourceRepository sources,
     required Clock now,
@@ -52,6 +57,7 @@ class ReviewSessionViewModel extends ChangeNotifier {
   }
 
   final String? conceptId;
+  final String? courseId;
   final ReviewRepository _reviewRepo;
   final SourceRepository _sourceRepo;
   final Clock _clock;
@@ -68,19 +74,26 @@ class ReviewSessionViewModel extends ChangeNotifier {
   SessionCard get current => _cards[_index];
   bool get saving => _saving;
   List<SessionOutcome> get outcomes => List.unmodifiable(_outcomes);
+  SessionOutcome? get lastOutcome => _outcomes.isEmpty ? null : _outcomes.last;
 
-  int get movedUp => _outcomes.where((o) => o.toBox > o.fromBox).length;
-  int get movedDown => _outcomes.where((o) => o.toBox < o.fromBox).length;
+  /// The card after the current one, for « Suivante : … ».
+  SessionCard? get nextCard => _index + 1 < _cards.length ? _cards[_index + 1] : null;
+  bool get isLastCard => nextCard == null;
 
   Future<void> _load() async {
     try {
       final infos = await _reviewRepo.getReviewInfos();
-      final chosen = conceptId != null
-          ? infos.where((i) => i.concept.id == conceptId).toList()
-          : dueQueue(infos, _clock(), limit: maxCardsPerSession);
+      final List<ConceptReviewInfo> chosen;
+      if (conceptId != null) {
+        chosen = infos.where((i) => i.concept.id == conceptId).toList();
+      } else {
+        final pool = courseId == null
+            ? infos
+            : infos.where((i) => i.courseIds.contains(courseId)).toList();
+        chosen = dueQueue(pool, _clock(), limit: maxCardsPerSession);
+      }
       _cards = [
-        for (final info in chosen)
-          SessionCard(info: info, excerpt: await _excerptFor(info)),
+        for (final info in chosen) SessionCard(info: info, excerpt: await _excerptFor(info)),
       ];
       _phase = _cards.isEmpty ? SessionPhase.empty : SessionPhase.question;
     } catch (_) {
@@ -99,43 +112,48 @@ class ReviewSessionViewModel extends ChangeNotifier {
   }
 
   /// Days until the next review if [grade] is chosen for the current card
-  /// (shown under each grade button).
+  /// (shown under each grade pill).
   int nextIntervalDays(Grade grade) =>
       LeitnerScheduler(now: _clock).nextIntervalDays(current.info.schedule.box, grade);
 
-  /// « Afficher la réponse ».
+  /// « Voir la réponse » (or a tap on the card).
   void reveal() {
     if (_phase != SessionPhase.question) return;
     _phase = SessionPhase.answer;
     notifyListeners();
   }
 
-  /// Saves the grade (event + new schedule, one transaction), then moves on.
+  /// Saves the grade (event + new schedule, one transaction), then shows
+  /// « Retour en orbite » for this card.
   Future<void> grade(Grade grade) async {
     if (_phase != SessionPhase.answer || _saving) return;
     _saving = true;
     notifyListeners();
 
     final card = current;
+    final now = _clock();
     final next = await _reviewRepo.recordGrade(
       reviewItemId: card.info.reviewItemId,
       grade: grade,
-      at: _clock(),
+      at: now,
     );
     _outcomes.add(SessionOutcome(
       conceptName: card.info.concept.name,
       grade: grade,
       fromBox: card.info.schedule.box,
       toBox: next.box,
+      nextInDays: next.dueAt.difference(now).inDays,
     ));
-
     _saving = false;
-    if (_index + 1 < _cards.length) {
-      _index++;
-      _phase = SessionPhase.question;
-    } else {
-      _phase = SessionPhase.done;
-    }
+    _phase = SessionPhase.orbit;
+    notifyListeners();
+  }
+
+  /// « Suivante : … »
+  void next() {
+    if (_phase != SessionPhase.orbit || isLastCard) return;
+    _index++;
+    _phase = SessionPhase.question;
     notifyListeners();
   }
 }

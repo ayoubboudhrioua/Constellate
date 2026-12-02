@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'concept_review_info.dart';
 
 /// A session is meant to take about 2 minutes: at most this many cards.
@@ -27,3 +29,7 @@ List<ConceptReviewInfo> dueQueue(
   final ordered = [for (final d in due) d.info];
   return limit == null || ordered.length <= limit ? ordered : ordered.sublist(0, limit);
 }
+
+/// About how long [cards] cards take (≈ 15 s each), for the « Réviser · 2 min »
+/// labels. Always at least 1 minute.
+int estimatedMinutes(int cards) => cards <= 0 ? 0 : max(1, (cards * 15 / 60).ceil());

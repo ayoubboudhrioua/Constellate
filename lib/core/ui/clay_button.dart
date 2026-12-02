@@ -4,17 +4,21 @@ import 'package:flutter/services.dart';
 import '../theme/tokens.dart';
 
 enum ClayButtonVariant {
-  /// Terracotta clay: the main action of a screen.
+  /// Yellow « Soleil »: the main action of a screen (« Commencer · 2 min »).
   primary,
 
-  /// Plate blue with an ink border: a second choice.
+  /// White: a calm main action (« Suivant », « Voir la réponse »).
+  light,
+
+  /// Outlined, transparent: a second choice (« Retour à la galaxie »).
   secondary,
 
-  /// Text only, no clay: a quiet action (« Plus tard »).
+  /// Text only: a quiet action (« Passer »).
   ghost,
 }
 
-/// A chunky clay button, 56 dp tall, with a darker "lip" under its face.
+/// A thick rounded button (charte: « boutons épais avec ombre portée »), 52 dp
+/// tall, with a darker "lip" under its face.
 ///
 /// How the press works: the button is two layers. The bottom layer is the lip
 /// (darker clay). The face sits on top of it, with 4 dp of lip showing below.
@@ -29,6 +33,8 @@ class ClayButton extends StatefulWidget {
     this.variant = ClayButtonVariant.primary,
     this.icon,
     this.expand = false,
+    this.sublabel,
+    this.color,
   }) : diameter = null;
 
   /// A round clay button showing only [icon] (e.g. the centre « + » of the bottom bar).
@@ -40,7 +46,9 @@ class ClayButton extends StatefulWidget {
     required this.onPressed,
     this.variant = ClayButtonVariant.primary,
     double this.diameter = Sizes.captureButton,
-  }) : expand = false;
+  })  : expand = false,
+        sublabel = null,
+        color = null;
 
   /// Drawn text, or only the screen-reader label for [ClayButton.circle].
   final String label;
@@ -55,6 +63,12 @@ class ClayButton extends StatefulWidget {
 
   /// Set only by [ClayButton.circle].
   final double? diameter;
+
+  /// A small second line under the label (« Demain » under « Hésitant »).
+  final String? sublabel;
+
+  /// Overrides the face color (the pastel grade pills of the review).
+  final Color? color;
 
   @override
   State<ClayButton> createState() => _ClayButtonState();
@@ -83,37 +97,35 @@ class _ClayButtonState extends State<ClayButton> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final colors = _ClayButtonColors.of(widget.variant);
+    final colors = _ClayButtonColors.of(widget.variant, widget.color);
     final sink = _pressed && !reduceMotion;
     final face = _pressed && reduceMotion
         ? Color.lerp(colors.face, Colors.black, 0.15)!
         : colors.face;
     final diameter = widget.diameter;
     final radius = BorderRadius.circular(
-      diameter != null ? diameter / 2 : Radii.clayButton,
+      diameter != null ? diameter / 2 : Radii.button,
     );
     final textStyle = Theme.of(context).textTheme.labelLarge
         ?.copyWith(color: colors.content);
 
     Widget button = SizedBox(
-      height: diameter ?? Sizes.clayButtonHeight,
+      height: diameter ?? (widget.sublabel != null ? 60 : Sizes.buttonHeight),
       width: diameter ?? (widget.expand ? double.infinity : null),
       // Bottom layer: the lip (and the soft clay shadow under the whole button).
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.lip,
           borderRadius: radius,
-          boxShadow: colors.hasDepth ? ClayDepth.shadow : null,
+          boxShadow: colors.hasDepth ? Depth.button : null,
         ),
         // The face sinks by changing the padding around it: 0 / 4 at rest, 3 / 1 pressed.
         child: AnimatedPadding(
           duration: reduceMotion ? Duration.zero : Motion.press,
           curve: Motion.curve,
           padding: EdgeInsets.only(
-            top: sink ? Sizes.clayPressOffset : 0,
-            bottom: sink
-                ? Sizes.clayLip - Sizes.clayPressOffset
-                : Sizes.clayLip,
+            top: sink ? Sizes.pressOffset : 0,
+            bottom: sink ? Sizes.buttonLip - Sizes.pressOffset : Sizes.buttonLip,
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -125,14 +137,14 @@ class _ClayButtonState extends State<ClayButton> {
                       end: Alignment.bottomCenter,
                       stops: const [0, 0.55],
                       colors: [
-                        Color.alphaBlend(ClayColors.highlight, face),
+                        Color.alphaBlend(const Color(0x40FFFFFF), face),
                         face,
                       ],
                     )
                   : null,
               border: _focused
                   ? Border.all(
-                      color: BlueprintColors.cyan,
+                      color: Brand.ciel,
                       width: 2,
                     ) // keyboard focus ring
                   : colors.border,
@@ -146,10 +158,22 @@ class _ClayButtonState extends State<ClayButton> {
                 : Center(
                     widthFactor: 1,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Spacing.xl,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.sublabel != null ? Spacing.sm : Spacing.xl,
                       ),
-                      child: Row(
+                      child: widget.sublabel != null
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(widget.label, style: textStyle?.copyWith(fontSize: 15), maxLines: 1),
+                                Text(
+                                  widget.sublabel!,
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.content),
+                                  maxLines: 1,
+                                ),
+                              ],
+                            )
+                          : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (widget.icon != null) ...[
@@ -220,25 +244,31 @@ class _ClayButtonColors {
   final bool hasDepth;
   final Border? border;
 
-  static _ClayButtonColors of(ClayButtonVariant variant) => switch (variant) {
-    ClayButtonVariant.primary => _ClayButtonColors(
-      face: ClayColors.terracotta,
-      lip: Color.lerp(ClayColors.terracotta, Colors.black, 0.28)!,
-      content: BlueprintColors.plateDeep,
-      hasDepth: true,
-    ),
-    ClayButtonVariant.secondary => _ClayButtonColors(
-      face: BlueprintColors.plate,
-      lip: Color.lerp(BlueprintColors.plate, Colors.black, 0.4)!,
-      content: BlueprintColors.ink,
-      hasDepth: true,
-      border: Border.all(color: BlueprintColors.inkMuted),
-    ),
-    ClayButtonVariant.ghost => const _ClayButtonColors(
-      face: Colors.transparent,
-      lip: Colors.transparent,
-      content: BlueprintColors.cyan,
-      hasDepth: false,
-    ),
-  };
+  static _ClayButtonColors of(ClayButtonVariant variant, Color? color) => switch (variant) {
+        ClayButtonVariant.primary => _ClayButtonColors(
+            face: color ?? Brand.soleil,
+            lip: color == null ? Brand.soleilLip : Color.lerp(color, Brand.navy, 0.25)!,
+            content: Brand.navy,
+            hasDepth: true,
+          ),
+        ClayButtonVariant.light => _ClayButtonColors(
+            face: color ?? Brand.white,
+            lip: Color.lerp(color ?? Brand.white, Brand.ciel, 0.55)!,
+            content: Brand.navy,
+            hasDepth: true,
+          ),
+        ClayButtonVariant.secondary => _ClayButtonColors(
+            face: Colors.transparent,
+            lip: Colors.transparent,
+            content: Brand.white,
+            hasDepth: false,
+            border: Border.all(color: const Color(0x99FFFFFF), width: 1.2),
+          ),
+        ClayButtonVariant.ghost => const _ClayButtonColors(
+            face: Colors.transparent,
+            lip: Colors.transparent,
+            content: Brand.white,
+            hasDepth: false,
+          ),
+      };
 }

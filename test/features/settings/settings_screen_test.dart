@@ -48,6 +48,7 @@ void main() {
 
   testWidgets('about: version, team and licences', (tester) async {
     await pumpApp(tester, location: Routes.settings);
+    await scrollTo(tester, find.text('À propos de Constellate'));
     expect(find.text('Version $appVersion ($appBuildNumber)'), findsOneWidget);
 
     await tester.tap(find.text('À propos de Constellate'));

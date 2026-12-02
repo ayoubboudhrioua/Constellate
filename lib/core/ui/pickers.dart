@@ -13,6 +13,8 @@ Future<Course?> showCoursePicker(
 }) {
   return showModalBottomSheet<Course>(
     context: context,
+    // Above the floating tab bar, which would otherwise cover the sheet.
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) => _PickerFrame(
@@ -21,7 +23,7 @@ Future<Course?> showCoursePicker(
       children: [
         for (final course in courses)
           ListTile(
-            leading: CourseStar(colorIndex: course.colorIndex),
+            leading: CourseStar(),
             title: Text(course.name),
             onTap: () => Navigator.of(context).pop(course),
           ),
@@ -38,6 +40,8 @@ Future<Concept?> showConceptPicker(
 }) {
   return showModalBottomSheet<Concept>(
     context: context,
+    // Above the floating tab bar, which would otherwise cover the sheet.
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) => _ConceptPicker(title: title, concepts: concepts),

@@ -1,16 +1,20 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
+import '../../../core/domain/source.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/palette.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
-import '../../../core/ui/blueprint_scaffold.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/clay_button.dart';
+import '../../../core/ui/course_star.dart';
 import '../../../core/ui/dialogs.dart';
-import '../../../core/ui/plate_card.dart';
 import '../../../core/ui/status_message.dart';
 import '../../library/domain/concept_editor.dart';
 import '../../library/domain/concept_repository.dart';
@@ -18,28 +22,48 @@ import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
 import '../domain/source_repository.dart';
 import '../domain/text_recognition.dart';
+import 'capture_flow.dart';
+import 'capture_sheet.dart';
 import 'ocr_view_model.dart';
 
-/// « Photo du tableau »: the photo, its recognized lines as chips to select and
-/// correct, a course, and « Créer N concepts ».
-class OcrScreen extends StatelessWidget {
-  const OcrScreen({super.key, this.imagePath});
+/// What the capture flow hands to the OCR screen: the image(s) to read, and the
+/// kept file to save as the source (a photo, or a PDF whose pages were rendered).
+class CaptureInput {
+  const CaptureInput({
+    required this.imagePaths,
+    required this.sourcePath,
+    this.sourceType = SourceType.photo,
+  });
 
-  final String? imagePath;
+  /// A photo alone.
+  CaptureInput.photo(String path) : this(imagePaths: [path], sourcePath: path);
+
+  final List<String> imagePaths;
+  final String sourcePath;
+  final SourceType sourceType;
+}
+
+/// The photo / PDF flow: « Lecture en cours… » → « Vérifie avant de modeler » →
+/// « Une planète de plus ».
+class OcrScreen extends StatelessWidget {
+  const OcrScreen({super.key, this.input});
+
+  final CaptureInput? input;
 
   @override
   Widget build(BuildContext context) {
-    final path = imagePath;
-    if (path == null) {
-      return const BlueprintScaffold(
-        title: 'Photo du tableau',
-        body: StatusMessage(icon: Icons.image_not_supported_outlined, message: 'Aucune photo.'),
+    final input = this.input;
+    if (input == null) {
+      return const AppScaffold(
+        body: StatusMessage(icon: Icons.image_not_supported_outlined, message: 'Aucune image.'),
       );
     }
     final courses = context.read<CourseRepository>();
     return ChangeNotifierProvider(
       create: (context) => OcrViewModel(
-        imagePath: path,
+        imagePaths: input.imagePaths,
+        sourcePath: input.sourcePath,
+        sourceType: input.sourceType,
         recognizer: context.read<TextRecognitionService>(),
         courses: courses,
         importer: CaptureImporter(
@@ -59,124 +83,221 @@ class _OcrView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OcrViewModel>();
-    final textTheme = Theme.of(context).textTheme;
+    return switch (vm.phase) {
+      OcrPhase.reading => _Reading(vm: vm),
+      OcrPhase.review => _Review(vm: vm),
+      OcrPhase.done => _Done(vm: vm),
+      OcrPhase.empty => AppScaffold(
+          body: StatusMessage(
+            icon: Icons.text_fields,
+            message: 'Aucun texte reconnu.\nEssaie avec plus de lumière, ou cadre le tableau de plus près.',
+            actionLabel: 'Reprendre une photo',
+            onAction: () => context.pop(),
+          ),
+        ),
+      OcrPhase.error => AppScaffold(
+          body: StatusMessage.error(
+            message: 'La lecture de l\'image a échoué.',
+            onAction: () => context.pop(),
+          ),
+        ),
+    };
+  }
+}
 
-    return BlueprintScaffold(
-      title: 'Photo du tableau',
+/// Step 1: « Lecture en cours… · Sur ton téléphone · rien n'est envoyé ».
+class _Reading extends StatelessWidget {
+  const _Reading({required this.vm});
+
+  final OcrViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
+    const steps = [
+      (ReadingStep.keepPhoto, 'Garder l\'image sur le téléphone'),
+      (ReadingStep.readText, 'Lire l\'écriture'),
+      (ReadingStep.spotConcepts, 'Repérer les concepts'),
+    ];
+    return AppScaffold(
+      title: 'Lecture en cours…',
+      caption: 'Sur ton téléphone · rien n\'est envoyé',
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, Spacing.xxl),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
         children: [
+          Center(child: _PhotoCard(path: vm.imagePaths.first)),
+          const SizedBox(height: Spacing.xl),
           ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.card),
-            child: Image.file(
-              File(vm.imagePath),
-              height: 200,
-              fit: BoxFit.cover,
-              semanticLabel: 'La photo prise',
-              errorBuilder: (_, _, _) => const SizedBox(
-                height: 120,
-                child: Icon(Icons.broken_image_outlined, color: BlueprintColors.inkMuted, size: 48),
-              ),
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: vm.progress,
+              minHeight: 4,
+              backgroundColor: palette.surfaceStrong,
             ),
           ),
           const SizedBox(height: Spacing.lg),
-          switch (vm.phase) {
-            OcrPhase.reading => const Padding(
-                padding: EdgeInsets.all(Spacing.xl),
-                child: Column(
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: Spacing.md),
-                    Text('Lecture du texte…'),
-                  ],
-                ),
+          for (final (step, label) in steps)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+              child: Row(
+                children: [
+                  Icon(
+                    step.index < vm.step.index
+                        ? Icons.check_circle
+                        : step == vm.step
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                    color: step.index <= vm.step.index ? Brand.soleil : palette.textMuted,
+                    size: 22,
+                  ),
+                  const SizedBox(width: Spacing.md),
+                  Text(label, style: textTheme.bodyMedium),
+                ],
               ),
-            OcrPhase.error => StatusMessage.error(
-                message: 'La lecture de la photo a échoué.',
-                onAction: () => context.pop(),
-              ),
-            OcrPhase.empty => StatusMessage(
-                icon: Icons.text_fields,
-                message: 'Aucun texte reconnu.\nEssaie avec plus de lumière, ou cadre le tableau de plus près.',
-                actionLabel: 'Reprendre une photo',
-                onAction: () => context.pop(),
-              ),
-            OcrPhase.ready => _Lines(vm: vm, textTheme: textTheme),
-          },
+            ),
+          const SizedBox(height: Spacing.lg),
+          Text('${(vm.progress * 100).round()} %', textAlign: TextAlign.center, style: textTheme.labelMedium),
         ],
       ),
     );
   }
 }
 
-class _Lines extends StatelessWidget {
-  const _Lines({required this.vm, required this.textTheme});
+/// The photographed page, slightly tilted, with a yellow scan line.
+class _PhotoCard extends StatelessWidget {
+  const _PhotoCard({required this.path});
 
-  final OcrViewModel vm;
-  final TextTheme textTheme;
+  final String path;
 
   @override
   Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.05,
+      child: Container(
+        width: 220,
+        height: 170,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF7F9FF),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: Depth.button,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.file(
+              File(path),
+              fit: BoxFit.cover,
+              semanticLabel: 'L\'image à lire',
+              errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: Brand.navy, size: 48),
+            ),
+            Align(
+              alignment: const Alignment(0, 0.6),
+              child: Container(height: 3, color: Brand.soleil.withValues(alpha: 0.8)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Step 2: « Vérifie avant de modeler »: the course, then the spotted concepts.
+class _Review extends StatelessWidget {
+  const _Review({required this.vm});
+
+  final OcrViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final count = vm.selectedCount;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PlateCard(
-          caption: 'Lignes reconnues',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AppScaffold(
+      caption: 'Étape 2 sur 2',
+      titleWidget: Text.rich(
+        TextSpan(children: [
+          const TextSpan(text: 'Vérifie avant de '),
+          TextSpan(text: 'modeler', style: serifItalic(textTheme.displayLarge)),
+        ]),
+        style: textTheme.displayLarge,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+        children: [
+          Text('Autour de l\'étoile', style: textTheme.labelMedium),
+          const SizedBox(height: Spacing.sm),
+          Wrap(
+            spacing: Spacing.sm,
+            runSpacing: Spacing.sm,
             children: [
-              // Honest: recognition can be wrong, the student checks.
-              Text(
-                'Touche les lignes qui sont des concepts. La lecture peut se tromper : '
-                'corrige avec le crayon.',
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: Spacing.md),
-              Wrap(
-                spacing: Spacing.sm,
-                runSpacing: Spacing.sm,
-                children: [
-                  for (final line in vm.lines)
-                    InputChip(
-                      label: Text(line.text),
-                      selected: line.selected,
-                      onSelected: (_) => vm.toggle(line),
-                      deleteIcon: const Icon(Icons.edit, size: 18),
-                      deleteButtonTooltipMessage: 'Corriger « ${line.text} »',
-                      onDeleted: () => _edit(context, line),
-                    ),
-                ],
+              for (final course in vm.courses)
+                ChoiceChip(
+                  avatar: const CourseStar(size: 14),
+                  label: Text(course.name),
+                  selected: vm.courseId == course.id,
+                  showCheckmark: false,
+                  onSelected: (_) => vm.selectCourse(course.id),
+                ),
+              ChoiceChip(
+                label: const Text('Aucun cours'),
+                selected: vm.courseId == null,
+                showCheckmark: false,
+                onSelected: (_) => vm.selectCourse(null),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: Spacing.lg),
-        DropdownButtonFormField<String?>(
-          initialValue: vm.courseId,
-          decoration: const InputDecoration(labelText: 'Cours', border: OutlineInputBorder()),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('Aucun cours')),
-            for (final c in vm.courses) DropdownMenuItem(value: c.id, child: Text(c.name)),
-          ],
-          onChanged: vm.selectCourse,
-        ),
-        const SizedBox(height: Spacing.lg),
-        ClayButton(
-          label: count == 0
-              ? 'Choisis des lignes'
-              : 'Créer $count concept${count >= 2 ? 's' : ''}',
-          expand: true,
-          onPressed: count == 0 || vm.saving ? null : () => _create(context),
-        ),
-      ],
+          const SizedBox(height: Spacing.xl),
+          Text('Concepts repérés · ${vm.lines.length}', style: textTheme.labelMedium),
+          const SizedBox(height: Spacing.xs),
+          // Honest: the reading can be wrong, the student checks.
+          Text(
+            'Touche un concept pour le corriger, × pour l\'écarter.',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: Spacing.sm),
+          Wrap(
+            spacing: Spacing.sm,
+            runSpacing: Spacing.sm,
+            children: [
+              for (final line in vm.lines)
+                InputChip(
+                  // A kept concept is a white chip: navy text on it.
+                  label: Text(
+                    line.text,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: line.selected ? Brand.navy : context.palette.textMuted,
+                      decoration: line.selected ? null : TextDecoration.lineThrough,
+                    ),
+                  ),
+                  selected: line.selected,
+                  showCheckmark: false,
+                  onPressed: () => _edit(context, line),
+                  deleteButtonTooltipMessage: line.selected ? 'Écarter « ${line.text} »' : 'Garder « ${line.text} »',
+                  deleteIcon: Icon(line.selected ? Icons.close : Icons.undo, size: 16),
+                  onDeleted: () => vm.toggle(line),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 16),
+                label: const Text('Ajouter'),
+                onPressed: () => _add(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+      bottom: ClayButton(
+        label: count == 0 ? 'Choisis des concepts' : 'Modeler $count planète${count >= 2 ? 's' : ''}',
+        expand: true,
+        onPressed: count == 0 || vm.saving ? null : vm.create,
+      ),
     );
   }
 
   Future<void> _edit(BuildContext context, OcrLine line) async {
     final text = await showTextPrompt(
       context,
-      title: 'Corriger la ligne',
+      title: 'Corriger le concept',
       label: 'Texte',
       confirmLabel: 'Valider',
       initialValue: line.text,
@@ -184,20 +305,148 @@ class _Lines extends StatelessWidget {
     if (text != null) vm.edit(line, text);
   }
 
-  Future<void> _create(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
-    final courseId = vm.courseId;
-    final report = await vm.create();
-    if (report == null) return;
-    final parts = [
-      if (report.created > 0)
-        '${report.created} concept${report.created >= 2 ? 's' : ''} créé${report.created >= 2 ? 's' : ''}',
-      if (report.alreadyThere > 0)
-        '${report.alreadyThere} déjà présent${report.alreadyThere >= 2 ? 's' : ''}'
-            '${courseId != null ? ', ajouté${report.alreadyThere >= 2 ? 's' : ''} au cours' : ''}',
-    ];
-    messenger.showSnackBar(SnackBar(content: Text(parts.join(' · '))));
-    router.go(courseId != null ? Routes.skyCourse(courseId) : Routes.library);
+  Future<void> _add(BuildContext context) async {
+    final text = await showTextPrompt(
+      context,
+      title: 'Ajouter un concept',
+      label: 'Nom du concept',
+      confirmLabel: 'Ajouter',
+    );
+    if (text != null) vm.add(text);
   }
+}
+
+/// Step 3: « Une planète de plus ».
+class _Done extends StatelessWidget {
+  const _Done({required this.vm});
+
+  final OcrViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final report = vm.report!;
+    final names = vm.createdNames;
+    final total = names.length;
+    final course = vm.course;
+    final sentence = total == 1
+        ? '« ${names.first} » tourne ${course == null ? 'dans ta galaxie' : 'autour de ${course.name}'}.'
+        : '$total concepts tournent ${course == null ? 'dans ta galaxie' : 'autour de ${course.name}'}.';
+    return AppScaffold(
+      leading: HeaderLeading.none,
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.screen),
+        child: Column(
+          children: [
+            const Spacer(),
+            const _NewPlanetIllustration(),
+            const SizedBox(height: Spacing.xl),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: total == 1 ? 'Une planète ' : '$total planètes '),
+                TextSpan(text: 'de plus', style: serifItalic(textTheme.displayLarge)),
+              ]),
+              textAlign: TextAlign.center,
+              style: textTheme.displayLarge,
+            ),
+            const SizedBox(height: Spacing.sm),
+            Text(sentence, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+            const SizedBox(height: Spacing.lg),
+            Wrap(
+              spacing: Spacing.sm,
+              alignment: WrapAlignment.center,
+              children: [
+                if (report.created > 0) Chip(label: Text('${report.created} créé${report.created >= 2 ? 's' : ''}')),
+                if (report.alreadyThere > 0)
+                  Chip(
+                    label: Text('${report.alreadyThere} déjà présent${report.alreadyThere >= 2 ? 's' : ''}'
+                        '${course != null ? ', ajouté${report.alreadyThere >= 2 ? 's' : ''} au cours' : ''}'),
+                  ),
+                if (report.created > 0) const Chip(label: Text('1re révision aujourd\'hui')),
+              ],
+            ),
+            const Spacer(),
+            ClayButton(
+              label: 'Voir dans la galaxie',
+              expand: true,
+              onPressed: () => context.go(Routes.galaxy),
+            ),
+            const SizedBox(height: Spacing.md),
+            ClayButton(
+              label: 'Capturer une autre note',
+              variant: ClayButtonVariant.secondary,
+              expand: true,
+              onPressed: () => startCapture(context, CaptureChoice.camera, replace: true),
+            ),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom + Spacing.lg),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The star with a new planet arriving on its orbit (dashed trail).
+class _NewPlanetIllustration extends StatelessWidget {
+  const _NewPlanetIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 200,
+        child: CustomPaint(
+          painter: _TrailPainter(palette.orbit),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const CourseStar(size: 76),
+              Positioned(
+                right: 18,
+                top: 18,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      center: Alignment(-0.35, -0.4),
+                      colors: [Color(0xFFE4FBF4), Color(0xFF9FDCC9)],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrailPainter extends CustomPainter {
+  const _TrailPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.width * 0.42;
+    canvas.drawCircle(center, radius, Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color);
+    // A dashed arc: the path of the new planet.
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = Brand.soleil.withValues(alpha: 0.8);
+    for (var a = -pi * 0.95; a < -pi * 0.3; a += 0.18) {
+      canvas.drawArc(Rect.fromCircle(center: center, radius: radius), a, 0.09, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrailPainter oldDelegate) => oldDelegate.color != color;
 }

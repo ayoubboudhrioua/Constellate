@@ -16,7 +16,7 @@ class ImportReport {
 
 /// Turns the lines chosen on the OCR screen into concepts.
 ///
-/// The photo becomes one `photo` source; each line becomes a concept (or, if
+/// The photo (or PDF) becomes one source; each line becomes a concept (or, if
 /// that concept already exists, it is linked to the course instead: one idea =
 /// one concept), with an evidence link "this line of this photo".
 class CaptureImporter {
@@ -30,15 +30,17 @@ class CaptureImporter {
   final CourseRepository courses;
   final SourceRepository sources;
 
+  /// [sourcePath] is the kept photo (or PDF) inside the app; [sourceType] says which.
   Future<ImportReport> importLines({
     required List<String> lines,
-    required String photoPath,
+    required String sourcePath,
     required String rawText,
     String? courseId,
+    SourceType sourceType = SourceType.photo,
   }) async {
     final source = await sources.create(
-      type: SourceType.photo,
-      localPath: photoPath,
+      type: sourceType,
+      localPath: sourcePath,
       rawText: rawText,
     );
     var created = 0;

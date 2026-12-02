@@ -26,7 +26,7 @@ class OnboardingViewModel extends ChangeNotifier {
   bool get busy => _busy;
   String? get error => _error;
 
-  /// « Créer mon cours »: returns where to go next (that course's sky), or null
+  /// « Allumer l'étoile »: returns where to go next (the galaxy), or null
   /// if the name is empty.
   Future<String?> createFirstCourse(String name) async {
     if (name.trim().isEmpty) {
@@ -35,15 +35,15 @@ class OnboardingViewModel extends ChangeNotifier {
       return null;
     }
     return _run(() async {
-      final course = await _courseRepo.create(name);
-      return Routes.skyCourse(course.id);
+      await _courseRepo.create(name);
+      return Routes.galaxy; // the deck: « Premier cours » → « Galaxie »
     });
   }
 
   /// « Explorer un cours démo »: loads « Réseaux IP » and « Réseaux cellulaires ».
   Future<String?> exploreDemo() => _run(() async {
         await _demoSeeder.seed();
-        return Routes.today;
+        return Routes.galaxy;
       });
 
   Future<String?> _run(Future<String> Function() action) async {
