@@ -3,20 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/edge_type_style.dart';
 import '../domain/orbit_layout.dart';
-import '../../../core/domain/edge_type.dart';
 import '../domain/sky_models.dart';
-
-extension EdgeTypeLabel on EdgeType {
-  /// Short mono label drawn at the middle of a relation line.
-  String get label => switch (this) {
-        EdgeType.prerequisiteOf => 'PRÉREQUIS',
-        EdgeType.partOf => 'PARTIE DE',
-        EdgeType.illustrates => 'ILLUSTRE',
-        EdgeType.contrastsWith => 'CONTRASTE',
-        EdgeType.similarTo => 'SIMILAIRE',
-      };
-}
 
 /// Paints everything on the sky except the planets themselves (those are
 /// ClayPlanet widgets on top): dashed orbits, the course star, relation lines.
@@ -146,7 +135,7 @@ class SkyPainter extends CustomPainter {
 
     // Type label at the middle, on a small dark plate so it stays readable.
     final text = TextPainter(
-      text: TextSpan(text: edge.type.label, style: labelStyle),
+      text: TextSpan(text: edge.type.monoLabel, style: labelStyle),
       textDirection: TextDirection.ltr,
     )..layout();
     final middle = (start + end) / 2;

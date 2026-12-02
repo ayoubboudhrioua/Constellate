@@ -58,6 +58,8 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     (`closeStreamsSynchronously`) so no Drift timer outlives a test.
 16. **Library course tap opens that course's Sky** (`/sky/:courseId`); archived courses have no sky.
 17. **`InMemoryConceptRepository` removed**: no code used it any more once tests ran on in-memory SQLite.
+18. **Shared concept form**: `showConceptForm` (library) is opened from the Library, the Fiche and Capture.
+    Rather than an indirection layer, `CLAUDE.md` names it as the one presentation file other features may import.
 
 ## Phase A — app skeleton (plan)
 

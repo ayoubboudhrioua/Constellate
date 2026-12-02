@@ -12,6 +12,8 @@ import 'package:constellate/features/review/data/drift_review_repository.dart';
 import 'package:constellate/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'test_database.dart';
@@ -47,6 +49,10 @@ Future<AppDatabase> pumpApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
+  // French dates, as main() does.
+  Intl.defaultLocale = 'fr_FR';
+  await initializeDateFormatting('fr_FR');
+
   final db = newTestDatabase();
   // Database work before the app starts runs on the real clock (runAsync).
   if (seed != null) await tester.runAsync(() => seed(db));
@@ -72,3 +78,11 @@ Future<AppDatabase> pumpApp(
 /// The main list of the current screen (not the search field's own scrollable).
 Finder get listScrollable =>
     find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
+
+/// Scrolls the main list until [finder] is built, then brings it fully on screen
+/// (scrollUntilVisible alone can stop while the item is still below the screen).
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: listScrollable);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}

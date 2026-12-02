@@ -23,22 +23,28 @@ class PlateCard extends StatelessWidget {
     return CustomPaint(
       // foregroundPainter = drawn on top of the card.
       foregroundPainter: const _RegistrationMarksPainter(),
-      child: Container(
-        width: double.infinity,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: BlueprintColors.plate,
+      // A Material (not a plain box) so list tiles inside show their tap ripple.
+      child: Material(
+        color: BlueprintColors.plate,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: BlueprintColors.hairline, width: Sizes.hairline),
+          side: const BorderSide(color: BlueprintColors.hairline, width: Sizes.hairline),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(caption.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(height: Spacing.md),
-            child,
-          ],
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: padding,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(caption.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
+                const SizedBox(height: Spacing.md),
+                child,
+              ],
+            ),
+          ),
         ),
       ),
     );
