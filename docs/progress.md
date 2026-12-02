@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`, `feat/capture`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -88,6 +88,17 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     « Explorer un cours démo » opens Today.
 32. **Reset demo keeps the settings** (onboarding stays done, reduce motion unchanged); « Supprimer toutes mes
     données » (feature 11) also resets the onboarding.
+33. **Release build note (Phase E)**: the ML Kit plugin's Kotlin code imports the Chinese / Devanagari /
+    Japanese / Korean recognizer options, but only the Latin library is bundled; R8 will need `-dontwarn`
+    rules for those classes.
+34. **No camera permission is declared**: `image_picker` opens the phone's camera app through an intent, so
+    the app never asks for the camera permission; the camera only opens when the student taps « Photo du
+    tableau ». The gallery uses Android's photo picker (no storage permission either).
+35. **OCR lines are cleaned before display** (`cleanLines`): spaces collapsed, lines without letters and
+    duplicates dropped. ML Kit gives no per-line confidence on Android, so the screen always says the reading
+    can be wrong and offers a pencil to correct each line.
+36. **A recognized line that is already a concept is linked**, never duplicated; it still gets the photo as
+    evidence. Typed concepts get no source (the Fiche says « Ajouté à la main le … »).
 
 ## Phase A — app skeleton (plan)
 
@@ -190,7 +201,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
 - [x] 8 `feat/today` — due list ordered by priority with reasons, hero card, stats strip, empty state.
 - [x] 9 `feat/onboarding-settings` — 2-page onboarding (first course or demo), Réglages (reduce motion,
       reset demo, version, about + licences).
-- [ ] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
+- [x] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
       concepts + photo source + evidence; empty-recognition message.
 - [ ] 11 `feat/data-control` — JSON export via share sheet, « Supprimer toutes mes données ».
 
@@ -290,7 +301,25 @@ is created here for the reset and reused by feature 11.
 `lib/features/settings/presentation/settings_screen.dart`, `lib/features/settings/domain/data_control_repository.dart`,
 `lib/features/settings/data/drift_data_control_repository.dart`, `lib/core/app_info.dart`, `lib/providers.dart`,
 `test/features/onboarding/onboarding_screen_test.dart`, `test/features/settings/settings_screen_test.dart`,
-`test/core/router/app_router_test.dart`. Tests: 178 green.
+`test/core/router/app_router_test.dart`. Tests: 177 green.
 
 **Owner:** Rana Touati. **Read closely:** `_run` in `onboarding_view_model.dart` (busy / error / done, and why
 the onboarding flag is set only after the course or demo exists) and `_ReduceMotion` in `lib/app.dart`.
+
+### 10. Capture — done (`feat/capture`)
+
+**What and why.** The centre « + » now works. « Écrire un concept » opens the concept form. « Photo du
+tableau » / « Depuis la galerie » pick an image (camera app only when asked), keep a copy in the app's private
+folder, and open the OCR screen: ML Kit (Latin, on-device, offline) reads the lines, the student taps the
+ones that are concepts, corrects misread ones with the pencil, picks a course, and « Créer N concepts ». The
+photo becomes one `photo` source and each line an evidence link; existing concepts are linked, not
+duplicated. Clear messages when no text is found or the reading fails.
+
+**Files.** `lib/features/capture/domain/{text_recognition,capture_importer}.dart`,
+`lib/features/capture/data/{mlkit_text_recognition_service,app_photo_store}.dart`,
+`lib/features/capture/presentation/{capture_flow,ocr_screen,ocr_view_model}.dart`, `lib/core/router/app_router.dart`,
+`lib/providers.dart`, `test/features/capture/{capture_domain_test,ocr_screen_test}.dart`. Tests: 187 green.
+OCR itself only runs on a phone: checked in the Phase D manual checklist.
+
+**Owner:** Mohamed Amine El Ghezal. **Read closely:** `importLines` in `capture_importer.dart` (source,
+then concept-or-link, then evidence, for each line) and `startCapture` in `capture_flow.dart`.

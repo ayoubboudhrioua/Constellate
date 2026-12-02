@@ -1,0 +1,64 @@
+import '../../../core/domain/source.dart';
+import '../../library/domain/concept_editor.dart';
+import '../../library/domain/course_repository.dart';
+import 'source_repository.dart';
+
+/// What « Créer N concepts » did.
+class ImportReport {
+  const ImportReport({required this.created, required this.alreadyThere});
+
+  /// New concepts.
+  final int created;
+
+  /// Lines that matched an existing concept: linked (to the course) instead of duplicated.
+  final int alreadyThere;
+}
+
+/// Turns the lines chosen on the OCR screen into concepts.
+///
+/// The photo becomes one `photo` source; each line becomes a concept (or, if
+/// that concept already exists, it is linked to the course instead: one idea =
+/// one concept), with an evidence link "this line of this photo".
+class CaptureImporter {
+  CaptureImporter({
+    required this.editor,
+    required this.courses,
+    required this.sources,
+  });
+
+  final ConceptEditor editor;
+  final CourseRepository courses;
+  final SourceRepository sources;
+
+  Future<ImportReport> importLines({
+    required List<String> lines,
+    required String photoPath,
+    required String rawText,
+    String? courseId,
+  }) async {
+    final source = await sources.create(
+      type: SourceType.photo,
+      localPath: photoPath,
+      rawText: rawText,
+    );
+    var created = 0;
+    var alreadyThere = 0;
+    for (final line in lines) {
+      final result = await editor.add(name: line, courseId: courseId);
+      final String conceptId;
+      switch (result) {
+        case Saved(:final concept):
+          created++;
+          conceptId = concept.id;
+        case DuplicateName(:final existing):
+          alreadyThere++;
+          conceptId = existing.id;
+          if (courseId != null) await courses.link(courseId: courseId, conceptId: conceptId);
+        case InvalidName():
+          continue;
+      }
+      await sources.addEvidence(conceptId: conceptId, sourceId: source.id, excerpt: line);
+    }
+    return ImportReport(created: created, alreadyThere: alreadyThere);
+  }
+}

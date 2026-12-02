@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/capture/presentation/capture_flow.dart';
 import '../../features/capture/presentation/capture_sheet.dart';
 import '../../features/capture/presentation/ocr_screen.dart';
 import '../../features/concept_detail/presentation/concept_detail_screen.dart';
@@ -95,9 +96,9 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.tod
   );
 }
 
+/// The centre « + »: the Capture sheet, then the chosen way to add a concept.
 Future<void> _openCapture(BuildContext context) async {
   final choice = await showCaptureSheet(context);
   if (choice == null || !context.mounted) return;
-  // TODO(mvp): open the concept form / camera / gallery (Phase C, capture feature).
-  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('À venir')));
+  await startCapture(context, choice);
 }
