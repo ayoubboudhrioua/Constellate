@@ -1,15 +1,20 @@
 // The app's dark ThemeData, built only from tokens.dart.
 //
-// Fonts come from google_fonts, which downloads them at runtime (fine in Chrome).
-// Widget tests can't download, so tests use a plain theme instead of buildConstellateTheme().
-// TODO(mvp): bundle the .ttf files in assets/ so the app works offline on Android.
+// Fonts: the 4 font files are bundled in assets/fonts/ (named the way google_fonts
+// expects, e.g. Fraunces-SemiBold.ttf), and runtime fetching is turned off, so
+// the app never needs the internet and widget tests can use this real theme.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
 ThemeData buildConstellateTheme() {
+  // Never download fonts: they are all in assets/fonts/.
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   const colorScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: ClayColors.terracotta, // clay = interaction (main buttons)
@@ -109,3 +114,18 @@ TextStyle _mono(double size) => GoogleFonts.ibmPlexMono(
       letterSpacing: TypeScale.monoLetterSpacing,
       color: BlueprintColors.inkMuted,
     );
+
+/// Adds the SIL Open Font License of each bundled font to Flutter's licence page
+/// (Réglages → À propos → Licences).
+void registerFontLicenses() {
+  const fonts = {
+    'Fraunces': 'assets/fonts/OFL-Fraunces.txt',
+    'Atkinson Hyperlegible': 'assets/fonts/OFL-AtkinsonHyperlegible.txt',
+    'IBM Plex Mono': 'assets/fonts/OFL-IBMPlexMono.txt',
+  };
+  LicenseRegistry.addLicense(() async* {
+    for (final MapEntry(key: font, value: path) in fonts.entries) {
+      yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString(path));
+    }
+  });
+}

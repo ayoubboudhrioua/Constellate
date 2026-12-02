@@ -1,4 +1,4 @@
-import 'grade.dart';
+import '../../../core/domain/grade.dart';
 
 /// Everything the priority score needs to know about one due item.
 class PriorityInput {
