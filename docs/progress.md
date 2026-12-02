@@ -421,7 +421,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
 - [x] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
 - [x] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
 - [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
-- [ ] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
+- [x] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
 
 ### D2.1 Theme + screens — done (`feat/mockup-theme`, 2 Dec 2026)
 
