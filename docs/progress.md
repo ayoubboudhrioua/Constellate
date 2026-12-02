@@ -13,6 +13,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | B. Local data | `feat/database` | done, merged into `main` |
 | C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | done, merged into `main` |
 | D. Quality | `feat/quality` | in progress (STOP: manual phone checklist) |
+| D2. Mockup redesign | `feat/mockup-theme`, then `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import` | theme + screens merged; 4 features to go |
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
@@ -382,3 +383,80 @@ children are deleted first).
 **Owner:** Rana Touati (accessibility, design QA) and Ayoub (integration). **Read closely:**
 `test/accessibility_test.dart` (what the guidelines check, and why contrast is tested from the tokens) and
 `integration_test/full_loop_test.dart`.
+
+## Phase D2 — match the mockups in `desired_screenshots/` (plan)
+
+Requested by Ayoub on 2 Dec 2026 (while the Phase D phone checklist is pending). The 15 images are the
+« Objectif 4 · Design et navigation » deck; slide 4's « A + C · retenue » direction is the target.
+
+**Ayoub's decisions (2 Dec):**
+- Match the mockups' look, layouts and navigation; extra features approved: daily reminders, home-screen
+  widget, Mode Ciel (compass), PDF import. Packages approved: `flutter_local_notifications`, `timezone`,
+  `home_widget`, `sensors_plus`, `file_picker`, `pdfrx`.
+- **Honest words, no memory percentages**: the mockup planet looks (shiny / cracking / dry) carry the honest
+  states « Stable », « Fragile », « À revoir », « Nouveau », « À jour »; no « Mémoire 29 % », no forgetting
+  curve in %, « Les plus oubliées » becomes « À revoir en priorité ».
+- Tab bar: **Galaxie · Liste · [+] · Bibliothèque · Réglages** (« Lacunes » / Wikipedia stays out: TODO(post-mvp)).
+- **4 grades** in the mockup pill style: Oublié · Hésitant · Bien · Facile (scheduler unchanged).
+- **Planet = concept** (data model unchanged).
+- Not possible without the `camera` package (not approved): the custom camera screen (flash, « Tableau
+  détecté »); the phone's own camera app is used.
+
+**Design system (from slide 5):** Bleu nuit #0B3E8E, Soleil #FFD46B, Ciel #73B8EE, Rose oubli #F7B6D2,
+Glace #9CE0FF, Galaxie #05060F; Instrument Serif (titles, concept names, italic accents) + Nunito (text,
+buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan » (blue, default) and
+« Galaxie » (dark), switched in Réglages.
+
+- [x] `feat/mockup-theme`: fonts, palette, Plan / Galaxie themes (`ConstellatePalette` ThemeExtension +
+      setting), backgrounds, buttons (Soleil / light / outline), pills, cards, glossy planets with state looks,
+      sun star, tab bar; update `docs/design-brief.md` + `CLAUDE.md`
+- [x] `feat/mockup-screens` (landed on `feat/mockup-theme`, see below): Galaxie home (all courses on one map, search, « À revoir en priorité »,
+      « Aujourd'hui », long press = quick review), Liste · Aujourd'hui (hero + filters + rows), Cours · étoile,
+      Planète, Révision (progress segments, 2:00 timer, flip card, pills, « Retour en orbite » per card),
+      Onboarding (3 slides + « Passer ») + « Ton premier cours » (« Allumer l'étoile »), Capture (« Nouvelle
+      planète » sheet, « Lecture en cours… », « Vérifie avant de modeler », « Une planète de plus »),
+      Bibliothèque and Réglages restyled
+- [ ] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
+- [ ] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
+- [ ] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
+- [ ] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
+- [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
+
+### D2.1 Theme + screens — done (`feat/mockup-theme`, 2 Dec 2026)
+
+One branch instead of two: renaming the UI kit (BlueprintScaffold → AppScaffold, PlateCard → SurfaceCard,
+`git mv` so history follows) touched every screen at once, so theme and screens could not be split cleanly.
+
+**What was built, and why**
+- **Design system** (`core/theme/`): the slide-5 palette in `tokens.dart`; `palette.dart` holds the two themes
+  « Plan » and « Galaxie » as a `ThemeExtension` (`context.palette`), switched in Réglages and saved in
+  `AppSettings.appearance`. Fonts are now Instrument Serif + Nunito, bundled (OFL licences registered).
+- **UI kit** (`core/ui/`): `AppBackground` (grid or stars), `AppScaffold`, `ClayButton` (Soleil / light / outline /
+  ghost, circle), `SurfaceCard`, pastel `StatusChip`, glossy `ClayPlanet` whose finish shows the state
+  (dry = À revoir, cracks = Fragile, outline = Stable, sparkle = Nouveau), `CourseStar` (the sun).
+- **Navigation**: floating tab bar Galaxie · Liste · [+] · Bibliothèque · Réglages; new routes `/galaxie`,
+  `/liste`, `/course/:id`, `/review?courseId=`.
+- **Screens**: Galaxie (all courses on one map, `layoutGalaxy`), Cours · étoile, Liste · Aujourd'hui (hero + filters),
+  Planète (with the honest « Historique » timeline), Révision (timer, flip card, 4 pills, « Retour en orbite » after
+  each card), Onboarding (3 slides + « Ton premier cours »), Capture (« Nouvelle planète » sheet, « Lecture en
+  cours… », « Vérifie avant de modeler », « Une planète de plus »), Bibliothèque and Réglages restyled.
+- **Bugs found while matching the mockups, and fixed**:
+  - the galaxy painter never repainted once fonts loaded (`repaint: PaintingBinding.instance.systemFonts`);
+  - the floating tab bar covered the bottom of every sheet, e.g. « Enregistrer » in the concept form
+    (all sheets now open on the root navigator);
+  - planets on the map had 40 dp screen-reader targets (now ≥ 48 dp, like the finger hit test);
+  - the history timeline showed grades by colour only (each dot now has its letter O/H/B/F, and the screen reader
+    hears « Bien, le 28 novembre · … »);
+  - « 1 planètes » in the star's label.
+- **Tests**: every screen test rewritten for the new texts and flow; `test/flutter_test_config.dart` loads the
+  bundled fonts before any test (otherwise they arrived mid-frame in the first test of each file and Flutter's
+  debug text checks failed); contrast test covers both themes. `flutter analyze` clean, 241 tests green.
+
+**Files**: `lib/core/theme/*`, `lib/core/ui/*`, `lib/core/router/*`, `lib/app.dart`, every
+`lib/features/*/presentation/` screen, `lib/features/sky/domain/galaxy_layout.dart`,
+`lib/features/concept_detail/presentation/review_timeline.dart`, `assets/fonts/`, `docs/design-brief.md`,
+`CLAUDE.md`, the matching tests.
+
+**Owner:** Rana Touati (design system, UI kit, accessibility), with Ayoub (navigation). **Read closely:**
+`lib/core/theme/palette.dart`: how one `ThemeExtension` gives every widget the colours of the current theme,
+and why switching theme rebuilds the whole app (`ListenableBuilder` in `app.dart`).
