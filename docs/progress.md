@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -66,6 +66,13 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     label (« Bien, le 30 nov. »).
 21. **Screen-reader nodes merge neighbouring texts** (Flutter's default): e.g. the Fiche header reads « Planète
     de « RIP », RIP, Statut : À revoir ». Tests match a part of the label.
+22. **Course chips change the course in place** (no navigation, so no growing back stack); `/sky/:courseId`
+    is the deep link used by the Library.
+23. **Big courses**: orbits overflow outwards (the brief's "1–3 orbits" holds up to ~12 concepts per orbit on a
+    phone); planets shrink to a 44 dp minimum; the canvas starts zoomed out to fit. Smoothness on a real phone
+    is checked in Phase D (profile mode).
+24. **Sky tests turn « Réduire les animations » on**: the idle drift is an endless animation; one test checks
+    that the drift happens (and stays within 2 dp) when animations are allowed.
 
 ## Phase A — app skeleton (plan)
 
@@ -161,7 +168,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
 - [x] 5 `feat/concept-detail` — Fiche concept: planet header + annotation lines, definition, courses, sources,
       relations by type (typed picker with one-sentence explanations), history dots, next due + reason,
       « Revoir en priorité », « Réviser ce concept ».
-- [ ] 6 `feat/sky` — one constellation per course from the database, course chips, list toggle, sheet with
+- [x] 6 `feat/sky` — one constellation per course from the database, course chips, list toggle, sheet with
       « Ouvrir » / « Réviser maintenant », orbit overflow for big courses (40 concepts).
 - [ ] 7 `feat/review` — full-screen session, reveal, 4 grades with next interval, one transaction per grade,
       end summary (box moves).
@@ -208,3 +215,19 @@ tests' assertion).
 **Owner:** Mohamed Amine El Ghezal. **Read closely:** `relationGroups` and `addRelation` in
 `concept_detail_view_model.dart` — how one stored edge (from, to, type) becomes « Nécessite → Table de
 routage » on one page and « Prérequis de → OSPF » on the other.
+
+### 6. Ciel — done (`feat/sky`)
+
+**What and why.** The sky now shows real courses from the database: chips to switch course, the
+constellation (orbits by box, relations with type labels and arrowheads), the plate caption, « Recentrer »,
+and a list view with the same concepts and statuses (the accessible equivalent). Tapping a planet lifts it
+and opens a sheet with « Ouvrir » (Fiche) and « Réviser maintenant » (review of that concept). For big
+courses the pure layout pushes planets to outer orbits when an orbit is full, so 40 concepts never overlap;
+each planet is cached in its own `RepaintBoundary` so panning doesn't repaint them.
+
+**Files.** `lib/features/sky/domain/orbit_layout.dart` (overflow), `lib/features/sky/presentation/{sky_screen,sky_view_model,sky_canvas,sky_painter}.dart`
+(`sky_canvas.dart` is the snippet screen moved with `git mv`), `lib/core/router/app_router.dart`,
+`test/features/sky/{orbit_layout_test,sky_screen_test}.dart`. Tests: 147 green.
+
+**Owner:** Ayoub. **Read closely:** step 3 of `layoutOrbits` (the overflow loop) and `_onSkyTap` in
+`sky_canvas.dart` — how a finger position becomes a concept through the pure hit test.
