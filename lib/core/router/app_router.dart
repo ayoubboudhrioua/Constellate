@@ -11,6 +11,7 @@ import '../../features/review/presentation/review_session_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/sky/presentation/course_screen.dart';
 import '../../features/sky/presentation/galaxy_screen.dart';
+import '../../features/sky/presentation/sky_mode_screen.dart';
 import '../../features/today/presentation/today_screen.dart';
 import '../settings/app_settings.dart';
 import 'app_shell.dart';
@@ -92,6 +93,10 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
       GoRoute(
         path: Routes.captureOcr,
         builder: (context, state) => OcrScreen(input: state.extra as CaptureInput?),
+      ),
+      GoRoute(
+        path: Routes.skyMode,
+        builder: (context, state) => const SkyModeScreen(),
       ),
     ],
   );

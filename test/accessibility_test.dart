@@ -37,6 +37,7 @@ void main() {
     ('Réglages', Routes.settings),
     ('Fiche concept', Routes.concept(ospf)),
     ('Révision', Routes.review),
+    ('Mode Ciel', Routes.skyMode),
   ]) {
     testWidgets('$name meets the accessibility guidelines', (tester) async {
       final semantics = tester.ensureSemantics();
