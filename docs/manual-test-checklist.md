@@ -112,3 +112,15 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | H5 | Tap « Viser le plus prioritaire » while facing away | The sky turns to Réseaux IP at once |
 | H6 | Drag the sky left / right with a finger | The view turns; on a phone without compass, the message says so and the finger is the only way |
 | H7 | Compare with a compass app (or the sun) | North in Mode Ciel is roughly real north (±15°; metal and cases disturb phone compasses) |
+
+## I. Rappels (notifications)
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| I1 | Demo loaded; Réglages → « Rappel quotidien » on | Android asks for notifications (Android 13+); after « Autoriser » the line under the switch says what the reminder will say, e.g. « Table de routage : 2 min ? » |
+| I2 | Refuse the permission instead | The switch stays off; a message says how to allow it in the phone's settings |
+| I3 | Choose the time a few minutes from now (only 07:30 / 12:30 / 18:00 / 21:00 exist: change the phone's clock if needed) and today's day; close the app | The notification arrives (Android may delay it by a few minutes to save battery) |
+| I4 | Tap the notification | Constellate opens on the review session |
+| I5 | Review everything due, then look at Réglages | The line under the switch changes (next due concept, or « Rien à revoir sur les prochains jours ») |
+| I6 | Restart the phone | Reminders still arrive (they are planned again after a reboot) |
+| I7 | Switch the reminder off | No more notifications |

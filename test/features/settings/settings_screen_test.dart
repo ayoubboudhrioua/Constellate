@@ -36,6 +36,7 @@ void main() {
       );
     });
 
+    await scrollTo(tester, find.text('Réinitialiser les données de démo'));
     await tester.tap(find.text('Réinitialiser les données de démo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Réinitialiser'));

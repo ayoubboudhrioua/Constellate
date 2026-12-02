@@ -6,11 +6,16 @@ import 'app.dart';
 import 'core/database/app_database.dart';
 import 'core/database/drift_settings_store.dart';
 import 'core/settings/app_settings.dart';
+import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
+import 'features/reminders/data/local_reminder_notifier.dart';
+import 'features/reminders/domain/reminder_scheduler.dart';
+import 'features/review/data/drift_review_repository.dart';
 import 'providers.dart';
 
 /// Starts the app: prepares French dates, opens the database on the phone,
-/// loads the settings, then shows ConstellateApp. Everything is local: no network.
+/// loads the settings, starts the reminders, then shows ConstellateApp.
+/// Everything is local: no network.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Intl.defaultLocale = 'fr_FR';
@@ -20,8 +25,24 @@ Future<void> main() async {
   final db = AppDatabase();
   final settings = await AppSettings.load(DriftSettingsStore(db));
 
+  // A tapped reminder opens the review (routeRequests is read by ConstellateApp).
+  final routeRequests = ValueNotifier<String?>(null);
+  final reminders = LocalReminderNotifier(onOpen: (_) => routeRequests.value = Routes.review);
+  final openedFromReminder = await reminders.launchedFromReminder().catchError((_) => false);
+
+  // Keeps the planned reminders in step with the reviews and Réglages → Rappels.
+  final scheduler = ReminderScheduler(
+    infos: DriftReviewRepository(db).watchReviewInfos(),
+    settings: settings.reminder,
+    notifier: reminders,
+    now: DateTime.now,
+  );
+  settings.addListener(() => scheduler.updateSettings(settings.reminder));
+
   runApp(ConstellateApp(
     settings: settings,
-    providers: buildProviders(db),
+    providers: buildProviders(db, reminders: reminders),
+    initialLocation: openedFromReminder ? Routes.review : Routes.galaxy,
+    routeRequests: routeRequests,
   ));
 }

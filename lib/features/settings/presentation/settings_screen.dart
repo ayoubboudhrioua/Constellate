@@ -15,8 +15,9 @@ import '../../capture/domain/text_recognition.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
 import '../domain/data_export.dart';
+import 'reminders_card.dart';
 
-/// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), data
+/// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), reminders, data
 /// (offline, export, delete, demo), comfort (reduce motion), about.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -49,6 +50,8 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: Spacing.lg),
+          const RemindersCard(),
           const SizedBox(height: Spacing.lg),
           SurfaceCard(
             caption: 'Confort',

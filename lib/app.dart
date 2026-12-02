@@ -17,6 +17,7 @@ class ConstellateApp extends StatefulWidget {
     required this.settings,
     this.providers = const [],
     this.initialLocation = Routes.galaxy,
+    this.routeRequests,
   });
 
   final AppSettings settings;
@@ -26,6 +27,10 @@ class ConstellateApp extends StatefulWidget {
 
   /// Tests can start on any route.
   final String initialLocation;
+
+  /// Routes to open from outside the widget tree (a tapped reminder, the
+  /// home-screen widget): set a route, the app pushes it.
+  final ValueNotifier<String?>? routeRequests;
 
   @override
   State<ConstellateApp> createState() => _ConstellateAppState();
@@ -38,7 +43,21 @@ class _ConstellateAppState extends State<ConstellateApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    widget.routeRequests?.addListener(_openRequestedRoute);
+  }
+
+  void _openRequestedRoute() {
+    final route = widget.routeRequests?.value;
+    if (route == null) return;
+    widget.routeRequests!.value = null;
+    _router.push(route);
+  }
+
+  @override
   void dispose() {
+    widget.routeRequests?.removeListener(_openRequestedRoute);
     _router.dispose();
     super.dispose();
   }
