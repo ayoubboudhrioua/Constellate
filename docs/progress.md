@@ -569,7 +569,7 @@ page is rendered on a white background, why only the first pages, and where the 
 
 **What was done, and why**
 - Every screen was rendered in both themes (Plan, Galaxie) from a throw-away widget test and put side by side
-  with slides 4–11 of `desired_screenshots/`. Four differences were fixed:
+  with slides 4–11 of `desired_screenshots/`. Five differences were fixed:
   - **Révision:** the concept name in « Que sais-tu de … ? » was white on the white card (unreadable). It is now
     navy, like the rest of the question. A test checks the colour.
   - **Révision:** the card no longer fills the whole screen; as in slide 8, some sky stays between the card and
