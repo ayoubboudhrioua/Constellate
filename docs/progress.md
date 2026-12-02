@@ -16,7 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -53,6 +53,11 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     control of their data.
 13. **Merge keeps the kept concept's review history**; the duplicate's history goes with it.
 14. **Dates are stored as ISO-8601 text** (`store_date_time_values_as_text`): readable in exports.
+15. **Screen tests run the whole app** (router + real repositories on in-memory SQLite, clock frozen at
+    2 Dec 2026 10:00, phone-sized 412 × 915 view). Test databases close their streams synchronously
+    (`closeStreamsSynchronously`) so no Drift timer outlives a test.
+16. **Library course tap opens that course's Sky** (`/sky/:courseId`); archived courses have no sky.
+17. **`InMemoryConceptRepository` removed**: no code used it any more once tests ran on in-memory SQLite.
 
 ## Phase A — app skeleton (plan)
 
@@ -142,7 +147,7 @@ One branch per feature, merged `--no-ff` into `main` when analyze + tests are gr
 Screen tests run the whole app (`ConstellateApp` + router) on an in-memory database with a fixed clock
 (`test/helpers/pump_app.dart`), so they test real navigation and real SQL.
 
-- [ ] 4 `feat/library` — Bibliothèque: Cours / Concepts segments, search; courses create / rename / archive /
+- [x] 4 `feat/library` — Bibliothèque: Cours / Concepts segments, search; courses create / rename / archive /
       delete; concepts create (optionally in a course) / edit / delete / merge; link to several courses.
       `ConceptListViewModel` → `ConceptEditor` (domain, duplicate guard against the database) + `LibraryViewModel`.
 - [ ] 5 `feat/concept-detail` — Fiche concept: planet header + annotation lines, definition, courses, sources,
@@ -158,3 +163,22 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
 - [ ] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
       concepts + photo source + evidence; empty-recognition message.
 - [ ] 11 `feat/data-control` — JSON export via share sheet, « Supprimer toutes mes données ».
+
+### 4. Bibliothèque — done (`feat/library`)
+
+**What and why.** The library is the list view of everything (the accessible counterpart of the Sky).
+Segments *Cours / Concepts*, one search field. Courses: create, rename, archive, delete (the concepts stay,
+"a concept is not a resource"). Concepts: create (optionally straight into a course), edit, delete, add to
+another course, merge into another concept. The duplicate guard now asks the database (`ConceptEditor`), and
+a duplicate offers « Ouvrir » or « Ajouter à ce cours » instead of creating a second concept.
+`LibraryViewModel` listens to 4 streams and rebuilds its rows; an error stays until « Réessayer » (bug found
+by the error-state test: a later stream used to hide the error).
+
+**Files.** `lib/features/library/domain/concept_editor.dart` (moved from the snippet view model),
+`lib/features/library/presentation/{library_screen,library_view_model,concept_form_sheet}.dart`,
+`lib/core/ui/{dialogs,course_star,pickers,status_message}.dart`, `test/helpers/pump_app.dart`,
+`test/features/library/{concept_editor_test,library_screen_test}.dart`. Tests: 130 green.
+
+**Owner:** Mohamed Amine El Ghezal. **Read closely:** `ConceptEditor.add` and `_check` in
+`concept_editor.dart` (the "one idea = one concept" rule), then how `concept_form_sheet.dart` turns a
+`DuplicateName` into the two choices « Ouvrir » / « Ajouter à ce cours ».
