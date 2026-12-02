@@ -14,7 +14,6 @@ class SkyPainter extends CustomPainter {
   const SkyPainter({
     required this.placements,
     required this.edges,
-    required this.orbitRadii,
     required this.bodyRadii,
     required this.starRadius,
     required this.labelStyle,
@@ -22,7 +21,6 @@ class SkyPainter extends CustomPainter {
 
   final Map<String, PlanetPlacement> placements;
   final List<SkyEdge> edges;
-  final List<double> orbitRadii;
 
   /// Painted radius of each planet body, so lines stop at the planet's edge.
   final Map<String, double> bodyRadii;
@@ -41,15 +39,18 @@ class SkyPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Only the orbits that have planets on them are drawn.
+  /// One dashed circle per ring that has planets, at the distance of its planets
+  /// from the star (so overflow rings of big courses are drawn too).
   void _paintOrbits(Canvas canvas) {
-    final used = placements.values.map((p) => p.orbit).toSet();
+    final radiusByOrbit = <int, double>{
+      for (final p in placements.values) p.orbit: Offset(p.x, p.y).distance,
+    };
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = Sizes.hairline
       ..color = BlueprintColors.orbit;
-    for (final orbit in used) {
-      _dashedCircle(canvas, orbitRadii[orbit], paint);
+    for (final radius in radiusByOrbit.values) {
+      _dashedCircle(canvas, radius, paint);
     }
   }
 

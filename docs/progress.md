@@ -58,14 +58,14 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     (`closeStreamsSynchronously`) so no Drift timer outlives a test.
 16. **Library course tap opens that course's Sky** (`/sky/:courseId`); archived courses have no sky.
 17. **`InMemoryConceptRepository` removed**: no code used it any more once tests ran on in-memory SQLite.
+18. **Shared concept form**: `showConceptForm` (library) is opened from the Library, the Fiche and Capture.
+    Rather than an indirection layer, `CLAUDE.md` names it as the one presentation file other features may import.
 19. **Relation picker shows 8 readings, not 5 types**: from the concept on screen a directional type has two
     readings (« Prérequis de… » / « Nécessite… »); the student picks the sentence, the app stores from/to.
 20. **History letters follow the brief** (A / H / G / E); each dot also has a French tooltip and screen-reader
     label (« Bien, le 30 nov. »).
 21. **Screen-reader nodes merge neighbouring texts** (Flutter's default): e.g. the Fiche header reads « Planète
     de « RIP », RIP, Statut : À revoir ». Tests match a part of the label.
-18. **Shared concept form**: `showConceptForm` (library) is opened from the Library, the Fiche and Capture.
-    Rather than an indirection layer, `CLAUDE.md` names it as the one presentation file other features may import.
 
 ## Phase A — app skeleton (plan)
 

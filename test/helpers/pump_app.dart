@@ -36,11 +36,14 @@ Future<void> seedDemo(AppDatabase db, {DateTime? now}) => DemoSeeder(
 ///
 /// [seed] fills the database before the app starts; [overrides] replace
 /// providers (e.g. a repository that fails, to test error states).
+/// [reduceMotion] turns « Réduire les animations » on: needed on the Sky, whose
+/// idle drift never ends (pumpAndSettle would wait forever).
 Future<AppDatabase> pumpApp(
   WidgetTester tester, {
   String location = Routes.today,
   Future<void> Function(AppDatabase db)? seed,
   bool onboarded = true,
+  bool reduceMotion = false,
   AppSettings? settings,
   List<SingleChildWidget> overrides = const [],
 }) async {
@@ -60,7 +63,10 @@ Future<AppDatabase> pumpApp(
   await tester.pumpWidget(ConstellateApp(
     theme: buildConstellateTheme(),
     settings: settings ??
-        await AppSettings.load(InMemorySettingsStore({'onboardingDone': '$onboarded'})),
+        await AppSettings.load(InMemorySettingsStore({
+          'onboardingDone': '$onboarded',
+          'reduceMotion': '$reduceMotion',
+        })),
     providers: [...buildProviders(db, now: () => testNow), ...overrides],
     initialLocation: location,
   ));

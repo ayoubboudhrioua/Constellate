@@ -1,205 +1,223 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/domain/clock.dart';
+import '../../../core/domain/planet_params.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/blueprint_scaffold.dart';
-import '../../../core/domain/planet_params.dart';
-import '../../../core/ui/planet/clay_planet.dart';
-import '../../../core/ui/planet/clay_planet_painter.dart';
+import '../../../core/ui/clay_button.dart';
 import '../../../core/ui/concept_status_style.dart';
-import '../data/demo_course.dart';
-import '../domain/orbit_layout.dart';
-import '../domain/planet_hit_test.dart';
+import '../../../core/ui/course_star.dart';
+import '../../../core/ui/planet/clay_planet.dart';
+import '../../../core/ui/status_chip.dart';
+import '../../../core/ui/status_message.dart';
 import '../domain/sky_models.dart';
-import 'sky_painter.dart';
+import 'sky_canvas.dart';
+import 'sky_view_model.dart';
 
-/// Demo of the `mini_sky` snippet: the course « Réseaux IP » as a star with its
-/// concepts on orbits. Pinch / pan to explore, tap a planet to see what it is.
-class SkyScreen extends StatefulWidget {
-  const SkyScreen({super.key, this.course = demoCourse});
+/// « Ciel »: one course as a constellation. Course chips on top, the sky (or its
+/// list view) below. [courseId] comes from `/sky/:courseId`.
+class SkyScreen extends StatelessWidget {
+  const SkyScreen({super.key, this.courseId});
 
-  final SkyCourse course;
+  final String? courseId;
 
   @override
-  State<SkyScreen> createState() => _SkyScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => SkyViewModel(
+        courseId: courseId,
+        courses: context.read(),
+        relations: context.read(),
+        reviews: context.read(),
+        now: context.read<Clock>(),
+      ),
+      child: const _SkyView(),
+    );
+  }
 }
 
-/// Sizes and positions for one screen size. Recomputed only when the size changes.
-class _SkyGeometry {
-  _SkyGeometry(SkyCourse course, this.size) {
-    final shortest = size.shortestSide;
-    planetSize = (shortest * 0.17).clamp(64.0, 96.0);
-    final outer = shortest / 2 - planetSize * 0.55;
-    orbitRadii = [outer * 0.52, outer * 0.77, outer];
-    params = {for (final c in course.concepts) c.id: PlanetParams.fromId(c.id)};
-    final maxBody = planetSize / 2 * ClayPlanetPainter.bodyScale;
-    bodyRadii = {
-      for (final entry in params.entries) entry.key: maxBody * entry.value.radiusFactor,
-    };
-    // Accessibility: even a small planet gets a 48 dp touch circle.
-    hitRadius = max(maxBody, Sizes.minTapTarget / 2);
-    placements = layoutOrbits(course.concepts, orbitRadii: orbitRadii);
-  }
+class _SkyView extends StatefulWidget {
+  const _SkyView();
 
-  final Size size;
-  late final double planetSize;
-  late final List<double> orbitRadii;
-  late final Map<String, PlanetParams> params;
-  late final Map<String, double> bodyRadii;
-  late final double hitRadius;
-  late final Map<String, PlanetPlacement> placements;
-
-  Offset get center => size.center(Offset.zero);
+  @override
+  State<_SkyView> createState() => _SkyViewState();
 }
 
-class _SkyScreenState extends State<SkyScreen> {
-  final TransformationController _transform = TransformationController();
-  _SkyGeometry? _geometry;
-  String? _selectedId;
-
-  SkyCourse get _course => widget.course;
-
-  _SkyGeometry _geometryFor(Size size) {
-    if (_geometry?.size != size) _geometry = _SkyGeometry(_course, size);
-    return _geometry!;
-  }
+class _SkyViewState extends State<_SkyView> {
+  /// « Recentrer » bumps this counter; the canvas listens and recentres.
+  final ValueNotifier<int> _recenter = ValueNotifier(0);
 
   @override
   void dispose() {
-    _transform.dispose();
+    _recenter.dispose();
     super.dispose();
-  }
-
-  /// Tap anywhere on the sky: convert to star-centered coordinates, then ask
-  /// the pure hit-test which planet (if any) is under the finger.
-  void _onSkyTap(TapUpDetails details, _SkyGeometry geometry) {
-    final point = details.localPosition - geometry.center;
-    final id = hitTestPlanet(
-      geometry.placements,
-      x: point.dx,
-      y: point.dy,
-      hitRadius: geometry.hitRadius,
-    );
-    if (id != null) _select(id);
-  }
-
-  Future<void> _select(String id) async {
-    if (_selectedId != null) return; // a sheet is already open
-    setState(() => _selectedId = id); // the planet lifts
-    final concept = _course.concepts.firstWhere((c) => c.id == id);
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => _PlanetSheet(course: _course, concept: concept),
-    );
-    if (mounted) setState(() => _selectedId = null); // back on its orbit
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final edgeLabelStyle = (textTheme.labelSmall ?? const TextStyle())
-        .copyWith(color: BlueprintColors.cyan, fontSize: 9);
-
+    final vm = context.watch<SkyViewModel>();
+    final sky = vm.sky;
     return BlueprintScaffold(
-        title: 'Ciel',
-        actions: [
+      title: 'Ciel',
+      actions: [
+        if (sky != null && !vm.listMode)
           IconButton(
             tooltip: 'Recentrer',
             icon: const Icon(Icons.center_focus_strong),
-            onPressed: () => _transform.value = Matrix4.identity(),
+            onPressed: () => _recenter.value++,
           ),
-        ],
-      body: Stack(
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final geometry = _geometryFor(constraints.biggest);
-              return InteractiveViewer(
-                transformationController: _transform,
-                minScale: 0.8,
-                maxScale: 3,
-                boundaryMargin: const EdgeInsets.all(120),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (details) => _onSkyTap(details, geometry),
-                  child: SizedBox.fromSize(
-                    size: geometry.size,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: CustomPaint(
-                            painter: SkyPainter(
-                              placements: geometry.placements,
-                              edges: _course.edges,
-                              orbitRadii: geometry.orbitRadii,
-                              bodyRadii: geometry.bodyRadii,
-                              starRadius: geometry.planetSize * 0.2,
-                              labelStyle: edgeLabelStyle,
-                            ),
-                          ),
-                        ),
-                        for (final concept in _course.concepts)
-                          _buildPlanet(context, concept, geometry),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
+        if (sky != null)
+          IconButton(
+            tooltip: vm.listMode ? 'Vue ciel' : 'Vue liste',
+            icon: Icon(vm.listMode ? Icons.auto_awesome_outlined : Icons.view_list),
+            onPressed: vm.toggleListMode,
           ),
-          Positioned(
-            left: Spacing.screen,
-            bottom: Spacing.screen,
-            child: IgnorePointer(
-              child: Text(
-                'PL. ${_course.plateNumber.toString().padLeft(2, '0')} — '
-                '${_course.name.toUpperCase()} · ${_course.concepts.length} CONCEPTS',
-                style: textTheme.labelSmall,
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
+      body: _body(context, vm, sky),
     );
   }
 
-  Widget _buildPlanet(BuildContext context, SkyConcept concept, _SkyGeometry geometry) {
-    final placement = geometry.placements[concept.id]!;
-    final selected = concept.id == _selectedId;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final half = geometry.planetSize / 2;
+  Widget _body(BuildContext context, SkyViewModel vm, SkyCourse? sky) {
+    if (vm.error != null) {
+      return const StatusMessage.error(message: 'Impossible de charger le ciel.');
+    }
+    if (vm.isLoading) return const Center(child: CircularProgressIndicator());
+    if (vm.courses.isEmpty) {
+      return StatusMessage(
+        icon: Icons.auto_awesome_outlined,
+        message: 'Ton ciel est vide.\nCrée un cours dans la Bibliothèque.',
+        actionLabel: 'Ouvrir la Bibliothèque',
+        onAction: () => context.go(Routes.library),
+      );
+    }
 
-    return Positioned(
-      left: geometry.center.dx + placement.x - half,
-      top: geometry.center.dy + placement.y - half,
-      width: geometry.planetSize,
-      height: geometry.planetSize,
-      // Screen readers can't "tap at x, y", so each planet also has its own label + tap action.
-      child: Semantics(
-        label: '${concept.name}, ${concept.status.label}',
-        button: true,
-        excludeSemantics: true,
-        onTap: () => _select(concept.id),
-        // Fingers are handled by _onSkyTap on the whole sky, not by each planet.
-        child: IgnorePointer(
-          child: AnimatedScale(
-            scale: selected ? 1.08 : 1,
-            duration: reduceMotion ? Duration.zero : Motion.short,
-            curve: Motion.curve,
-            child: ClayPlanet(
-              params: geometry.params[concept.id]!,
-              status: concept.status,
-              size: geometry.planetSize,
-              lifted: selected,
-            ),
-          ),
+    return Column(
+      children: [
+        _CourseChips(vm: vm),
+        Expanded(
+          child: sky!.concepts.isEmpty
+              ? const StatusMessage(
+                  icon: Icons.public,
+                  message: 'Ce cours n\'a pas encore de concept.\nAjoute-en un avec le « + ».',
+                )
+              : vm.listMode
+                  ? _SkyList(sky: sky)
+                  : Stack(
+                      children: [
+                        Positioned.fill(
+                          child: SkyCanvas(
+                            // A new course = a new canvas (new layout, new view).
+                            key: ValueKey(vm.selectedCourse!.id),
+                            sky: sky,
+                            recenterSignal: _recenter,
+                            onPlanetSelected: (concept) => _showPlanetSheet(context, sky, concept),
+                          ),
+                        ),
+                        Positioned(
+                          left: Spacing.screen,
+                          bottom: Spacing.lg,
+                          child: IgnorePointer(
+                            child: Text(
+                              'PL. ${sky.plateNumber.toString().padLeft(2, '0')} — '
+                              '${sky.name.toUpperCase()} · ${sky.concepts.length} CONCEPTS',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
         ),
+      ],
+    );
+  }
+
+  Future<void> _showPlanetSheet(BuildContext context, SkyCourse sky, SkyConcept concept) async {
+    final choice = await showModalBottomSheet<_SheetChoice>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _PlanetSheet(course: sky, concept: concept),
+    );
+    if (!context.mounted || choice == null) return;
+    switch (choice) {
+      case _SheetChoice.open:
+        await context.push(Routes.concept(concept.id));
+      case _SheetChoice.review:
+        await context.push(Routes.reviewConcept(concept.id));
+    }
+  }
+}
+
+class _CourseChips extends StatelessWidget {
+  const _CourseChips({required this.vm});
+
+  final SkyViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = vm.selectedCourse;
+    return SizedBox(
+      height: 56,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.screen, vertical: Spacing.sm),
+        children: [
+          for (final course in vm.courses)
+            Padding(
+              padding: const EdgeInsets.only(right: Spacing.sm),
+              child: ChoiceChip(
+                avatar: CourseStar(colorIndex: course.colorIndex, size: 18),
+                label: Text(course.name),
+                selected: course.id == selected?.id,
+                onSelected: (_) => vm.select(course.id),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
+
+/// The accessible list version of the sky: same concepts, same statuses.
+class _SkyList extends StatelessWidget {
+  const _SkyList({required this.sky});
+
+  final SkyCourse sky;
+
+  @override
+  Widget build(BuildContext context) {
+    final concepts = [...sky.concepts]..sort((a, b) => a.box.compareTo(b.box));
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, Spacing.xl),
+      itemCount: concepts.length,
+      separatorBuilder: (_, _) => const SizedBox(height: Spacing.sm),
+      itemBuilder: (context, index) {
+        final concept = concepts[index];
+        return Card(
+          child: ListTile(
+            leading: ClayPlanet(params: PlanetParams.fromId(concept.id), size: 44),
+            title: Text(concept.name),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Row(
+                children: [
+                  StatusChip(status: concept.status, compact: true),
+                  const SizedBox(width: Spacing.sm),
+                  Text('BOX ${concept.box}', style: Theme.of(context).textTheme.labelSmall),
+                ],
+              ),
+            ),
+            onTap: () => context.push(Routes.concept(concept.id)),
+          ),
+        );
+      },
+    );
+  }
+}
+
+enum _SheetChoice { open, review }
 
 class _PlanetSheet extends StatelessWidget {
   const _PlanetSheet({required this.course, required this.concept});
@@ -233,9 +251,31 @@ class _PlanetSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Spacing.sm),
-            Text('BOX ${concept.box} · $relations RELATION${relations == 1 ? '' : 'S'}',
-                style: textTheme.labelMedium),
-            // TODO(mvp): « Ouvrir » and « Réviser maintenant » buttons.
+            Text(
+              'BOX ${concept.box} · $relations RELATION${relations == 1 ? '' : 'S'}',
+              style: textTheme.labelMedium,
+            ),
+            const SizedBox(height: Spacing.xl),
+            Row(
+              children: [
+                Expanded(
+                  child: ClayButton(
+                    label: 'Ouvrir',
+                    variant: ClayButtonVariant.secondary,
+                    expand: true,
+                    onPressed: () => Navigator.of(context).pop(_SheetChoice.open),
+                  ),
+                ),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: ClayButton(
+                    label: 'Réviser maintenant',
+                    expand: true,
+                    onPressed: () => Navigator.of(context).pop(_SheetChoice.review),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
