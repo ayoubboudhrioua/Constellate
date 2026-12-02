@@ -134,3 +134,13 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | J3 | Tap it again with the app open in the background | The app comes to front and opens the review |
 | J4 | Review everything due, go back to the home screen | The widget says « Rien à revoir · Ton ciel est à jour. » and « Ouvrir » |
 | J5 | Resize the widget smaller / larger | Texts stay readable (long names end with « … ») |
+
+## K. Importer un PDF
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| K1 | Put a course PDF on the phone (Downloads). « + » → « Importer » → pick it | « Lecture en cours… » shows the first page; then « Vérifie avant de modeler » with the concepts of the first pages |
+| K2 | A PDF longer than 5 pages | Under the concepts: « Seules les 5 premières pages sur N ont été lues. » |
+| K3 | « Modeler N planètes », then open one of them | « D'où vient ce concept ? » shows a PDF icon and « PDF » |
+| K4 | Import a password-protected PDF | A clear message: « Impossible d'ouvrir ce fichier (PDF protégé ou abîmé ?). » |
+| K5 | « Importer » → pick a photo instead | Same flow as « Photographier » |

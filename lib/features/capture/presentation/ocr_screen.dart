@@ -33,6 +33,7 @@ class CaptureInput {
     required this.imagePaths,
     required this.sourcePath,
     this.sourceType = SourceType.photo,
+    this.pageCount,
   });
 
   /// A photo alone.
@@ -41,6 +42,16 @@ class CaptureInput {
   final List<String> imagePaths;
   final String sourcePath;
   final SourceType sourceType;
+
+  /// For a PDF: how many pages it has (only the first ones are read).
+  final int? pageCount;
+
+  /// « Seules les 5 premières pages sur 12 ont été lues. », or null.
+  String? get partialReadNote {
+    final total = pageCount;
+    if (total == null || total <= imagePaths.length) return null;
+    return 'Seules les ${imagePaths.length} premières pages sur $total ont été lues.';
+  }
 }
 
 /// The photo / PDF flow: « Lecture en cours… » → « Vérifie avant de modeler » →
@@ -72,20 +83,23 @@ class OcrScreen extends StatelessWidget {
           sources: context.read<SourceRepository>(),
         ),
       ),
-      child: const _OcrView(),
+      child: _OcrView(note: input.partialReadNote),
     );
   }
 }
 
 class _OcrView extends StatelessWidget {
-  const _OcrView();
+  const _OcrView({this.note});
+
+  /// Said on the review step, e.g. when only a PDF's first pages were read.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OcrViewModel>();
     return switch (vm.phase) {
       OcrPhase.reading => _Reading(vm: vm),
-      OcrPhase.review => _Review(vm: vm),
+      OcrPhase.review => _Review(vm: vm, note: note),
       OcrPhase.done => _Done(vm: vm),
       OcrPhase.empty => AppScaffold(
           body: StatusMessage(
@@ -205,9 +219,10 @@ class _PhotoCard extends StatelessWidget {
 
 /// Step 2: « Vérifie avant de modeler »: the course, then the spotted concepts.
 class _Review extends StatelessWidget {
-  const _Review({required this.vm});
+  const _Review({required this.vm, this.note});
 
   final OcrViewModel vm;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +270,11 @@ class _Review extends StatelessWidget {
             'Touche un concept pour le corriger, × pour l\'écarter.',
             style: textTheme.bodySmall,
           ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Text(note!, style: textTheme.bodySmall),
+            ),
           const SizedBox(height: Spacing.sm),
           Wrap(
             spacing: Spacing.sm,

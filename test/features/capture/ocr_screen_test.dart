@@ -1,4 +1,6 @@
+import 'package:constellate/core/domain/source.dart';
 import 'package:constellate/core/router/routes.dart';
+import 'package:constellate/features/capture/domain/pdf_pages.dart';
 import 'package:constellate/features/capture/data/drift_source_repository.dart';
 import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/capture/presentation/ocr_screen.dart';
@@ -127,4 +129,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nouveau concept'), findsOneWidget);
   });
+
+  group('PDF import', () {
+    test('a PDF is recognised by its name, whatever the case', () {
+      expect(isPdfPath('/x/Cours 3.PDF'), isTrue);
+      expect(isPdfPath('/x/tableau.jpg'), isFalse);
+    });
+
+    test('says honestly when only the first pages were read', () {
+      CaptureInput pdf(int pages, int total) => CaptureInput(
+            imagePaths: [for (var i = 1; i <= pages; i++) '/tmp/page_$i.png'],
+            sourcePath: '/app/cours.pdf',
+            sourceType: SourceType.pdf,
+            pageCount: total,
+          );
+      expect(pdf(5, 12).partialReadNote, 'Seules les 5 premières pages sur 12 ont été lues.');
+      expect(pdf(3, 3).partialReadNote, isNull);
+      expect(CaptureInput.photo('/p.jpg').partialReadNote, isNull);
+    });
+
+    testWidgets('every page is read; the concepts keep the PDF as their source', (tester) async {
+      final db = await pumpApp(tester, reduceMotion: true, overrides: [
+        Provider<TextRecognitionService>.value(value: PagedRecognizer({
+          '/tmp/page_1.png': ['OSPF'],
+          '/tmp/page_2.png': ['RIP'],
+        })),
+      ]);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).push(
+        Routes.captureOcr,
+        extra: const CaptureInput(
+          imagePaths: ['/tmp/page_1.png', '/tmp/page_2.png'],
+          sourcePath: '/app/cours.pdf',
+          sourceType: SourceType.pdf,
+          pageCount: 12,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Seules les 2 premières pages sur 12 ont été lues.'), findsOneWidget);
+      expect(find.text('Modeler 2 planètes'), findsOneWidget); // one concept per page
+      await tester.tap(find.text('Modeler 2 planètes'));
+      await tester.pumpAndSettle();
+
+      await tester.runAsync(() async {
+        final rip = await DriftConceptRepository(db).findByName('RIP');
+        final source = (await DriftSourceRepository(db).getEvidence(rip!.id)).single.source;
+        expect(source.type, SourceType.pdf);
+        expect(source.localPath, '/app/cours.pdf');
+      });
+    });
+  });
+}
+
+/// Different lines for each page image.
+class PagedRecognizer implements TextRecognitionService {
+  PagedRecognizer(this.pages);
+
+  final Map<String, List<String>> pages;
+
+  @override
+  Future<List<String>> recognizeLines(String imagePath) async => pages[imagePath] ?? const [];
 }

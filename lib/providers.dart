@@ -6,6 +6,8 @@ import 'core/domain/clock.dart';
 import 'features/capture/data/app_photo_store.dart';
 import 'features/capture/data/drift_source_repository.dart';
 import 'features/capture/data/mlkit_text_recognition_service.dart';
+import 'features/capture/data/pdfrx_page_renderer.dart';
+import 'features/capture/domain/pdf_pages.dart';
 import 'features/capture/domain/source_repository.dart';
 import 'features/capture/domain/text_recognition.dart';
 import 'features/concept_detail/data/drift_relation_repository.dart';
@@ -45,6 +47,7 @@ List<SingleChildWidget> buildProviders(
       Provider<DataControlRepository>.value(value: DriftDataControlRepository(db)),
       Provider<TextRecognitionService>.value(value: MlKitTextRecognitionService()),
       Provider<PhotoStore>.value(value: AppPhotoStore()),
+      Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
       Provider<DataExporter>.value(value: SharePlusDataExporter()),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
       Provider<ReminderNotifier>.value(value: reminders ?? LocalReminderNotifier()),
