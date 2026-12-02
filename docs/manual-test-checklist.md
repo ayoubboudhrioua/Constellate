@@ -1,7 +1,8 @@
 # Manual test checklist — real Android phone
 
 What the automated tests cannot prove: the real camera, ML Kit on a real photo, airplane mode, TalkBack,
-the phone's own font size and animation settings, and smoothness on real hardware.
+the phone's own font size and animation settings, smoothness on real hardware, the compass, real
+notifications, the home-screen widget and real PDFs.
 
 Report each failing step as: **step id → what you did → what happened → screenshot** (or "OK").
 
@@ -21,38 +22,43 @@ Report each failing step as: **step id → what you did → what happened → sc
 | Id | Step | Expected |
 | --- | --- | --- |
 | A1 | Turn **airplane mode on** (Wi-Fi and mobile data off) **before** the first launch | — |
-| A2 | Open Constellate | Onboarding page 1: planet slowly orbiting a star, « Tes cours deviennent un ciel. » |
-| A3 | Look at the text | Titles in a soft serif (Fraunces), small labels in a monospace font: fonts work without internet |
-| A4 | « Suivant » | Page 2: « Crée ton premier cours », text field, two clay buttons |
+| A2 | Open Constellate | Slide 1 of 3: a planet slowly orbiting a star, « Tes cours deviennent *un ciel* », a « Passer » button at the top |
+| A3 | Look at the text | Titles in a serif font with an italic end (Instrument Serif), body text in a round sans-serif (Nunito): fonts work without internet |
+| A4 | « Suivant » twice | Slide 2 « Capture *sans taper* » (handwritten note card), slide 3 « Deux minutes, *au bon moment* » (mini review card); the dots show the page |
+| A5 | « Suivant » once more | « Ton premier cours »: a « Nom du cours » field, suggestion chips (Réseaux, Mathématiques…), « Allumer l'étoile », « Explorer un cours démo » |
 
 ## B. The whole learning loop (airplane mode still on)
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| B1 | Type « Réseaux IP », « Créer mon cours » | The Ciel tab opens on that course: « Ce cours n'a pas encore de concept… » |
-| B2 | Tap the round « + » → « Écrire un concept » | Bottom sheet « Nouveau concept » |
-| B3 | Name « OSPF », a definition, Cours « Réseaux IP », « Enregistrer » | A clay planet appears on the sky, with a sparkle (« Nouveau ») |
-| B4 | Tap the planet | It lifts; sheet with « OSPF », « Nouveau », « Ouvrir » / « Réviser maintenant » |
-| B5 | « Ouvrir » | Fiche concept: big planet, definition, course chip, « Jamais révisé. », « À revoir maintenant » |
-| B6 | Back, then the Aujourd'hui tab | « 1 concept à revoir », reason « À revoir aujourd'hui : nouveau concept, première révision » |
-| B7 | « Commencer la révision (≈ 2 min) » | Full screen (no bottom bar), « OSPF » on a light clay card |
-| B8 | « Afficher la réponse » | The card flips to the definition; 4 grade buttons with `<1 J / 1 J / 1 J / 3 J` |
-| B9 | « Bien » | « Session terminée », « BOX 1 → 2 » |
-| B10 | « Retour à Aujourd'hui » | « Rien à revoir… », « Prochaine révision : <tomorrow> », « RÉVISÉS 7J · 1 » |
-| B11 | Swipe the app away (close it), reopen | Everything is still there (course, concept, review) |
+| B1 | Type « Réseaux IP », « Allumer l'étoile » | The Galaxie tab opens with one star « Réseaux IP » and no planet yet. Bottom bar: Galaxie · Liste · « + » · Bibliothèque · Réglages |
+| B2 | Tap the round « + » in the middle of the bar | Sheet « Nouvelle planète »: « Photographier », « Importer », « Écrire », and « Lecture 100 % hors ligne, sur ton téléphone » |
+| B3 | « Écrire » → Nom « OSPF », a definition, course « Réseaux IP », « Enregistrer » | The sheet closes (the bottom bar never covers « Enregistrer »); a clay planet appears around the star with a « Nouveau » sparkle |
+| B4 | Tap the star | Course page « Étoile · cours », « Réseaux IP », 1 planète, a button « Réviser Réseaux IP · 1 min » |
+| B5 | Back, then tap the planet | Planète page: big planet, « OSPF », « Jamais révisé », the definition, the course, a « Revoir en priorité » switch, « Réviser · 2 min » at the bottom |
+| B6 | Back, long-press the planet | The review of OSPF starts directly (then close it with the ×) |
+| B7 | Liste tab | Today's date, « 1 planète à revoir », reason « À revoir aujourd'hui : nouveau concept, première révision », filter chips, « Commencer · 1 min » |
+| B8 | « Commencer · 1 min » | Full screen (no bottom bar): « OSPF · carte 1 sur 1 », « Que sais-tu de OSPF ? », a timer |
+| B9 | « Voir la réponse » | The card turns to the definition; 4 buttons « Oublié / Hésitant / Bien / Facile », each with when it comes back |
+| B10 | « Bien » | « Session terminée · 1 concept révisé », Boîte 1 → 2, « Prochaine visite », « Retour à la galaxie » |
+| B11 | « Retour à la galaxie », then Liste | « Rien à revoir », « Prochaine révision : <tomorrow> » |
+| B12 | Swipe the app away (close it), reopen | Everything is still there (course, concept, review), and no onboarding |
 
 ## C. Demo data and the rest of the app
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| C1 | Réglages → « Réinitialiser les données de démo » → confirm | « Données de démo rechargées. » |
-| C2 | Aujourd'hui | « 7 concepts à revoir », Table de routage first, then Handover; each line has a reason |
-| C3 | Ciel | Course chips; « PL. 01 — RÉSEAUX IP · 8 CONCEPTS »; halos, dashed rings, rings, sparkles; relation lines with labels and arrows |
-| C4 | Pinch, pan, « Recentrer » | Smooth; recentring brings the whole constellation back |
-| C5 | Toggle « Vue liste » | Same concepts as a list with status chips |
-| C6 | Bibliothèque → Concepts → « Métrique » menu → « Fusionner dans… » → OSPF → « Fusionner » | « « Métrique » fusionné dans « OSPF » »; OSPF's Fiche now shows Métrique's source |
-| C7 | Fiche of RIP → « Ajouter une relation » → « Ressemble à… » → a concept | New group « RESSEMBLANCES » |
-| C8 | Bibliothèque → Concepts → « Nouveau concept » → name « ospf » | « Ce concept existe déjà » with « Ouvrir « OSPF » » |
+| C1 | Réglages → « Réinitialiser les données de démo » → « Réinitialiser » | « Données de démo rechargées. » |
+| C2 | Liste | « 7 planètes à revoir », « Table de routage » first; each line has a reason and a status written in words (icon + « À revoir », « Fragile »…) |
+| C3 | Liste filter chips | Each chip shows its count; « Aucune planète dans ce filtre. » when one is empty |
+| C4 | Galaxie | Two stars (Réseaux IP, Réseaux cellulaires) with their planets; dry, faded planets for fragile ones; a chip « À revoir en priorité · 7 » that opens the review |
+| C5 | Pinch, pan, then « Recentrer » (bottom right) | Smooth; recentring brings every star back on screen |
+| C6 | Search pill « Rechercher un concept… » → « OSPF » | Opens OSPF's Planète page |
+| C7 | Réglages → Apparence → « Plan » | Light theme everywhere; « Galaxie » brings the night sky back; the choice survives a restart |
+| C8 | Bibliothèque → « Concepts » → « Métrique » menu → « Fusionner dans… » → OSPF → confirm | « « Métrique » fusionné dans « OSPF » »; OSPF's Planète page now shows Métrique's source |
+| C9 | Planète page of RIP → « Liée à » → « Relier » → « Ressemble à… » → a concept | A new chip « ressemble à … » under « Liée à » |
+| C10 | Bibliothèque → « Nouveau concept » → name « ospf » | « Ce concept existe déjà » with « Ouvrir « OSPF » » (no duplicate) |
+| C11 | Bibliothèque → « Cours » → a course menu → « Archiver » | The course leaves the Galaxie; « Désarchiver » brings it back |
 
 ## D. Camera and gallery (ML Kit works offline: airplane mode can stay on)
 
@@ -60,44 +66,45 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| D1 | « + » → « Photo du tableau » | The phone's camera app opens. **Constellate itself asks for no permission** |
-| D2 | Take the photo, confirm | « Photo du tableau » screen: the photo, « Lecture du texte… », then the lines as chips |
-| D3 | Tap 2 lines; correct one with the pencil; choose a course; « Créer 2 concepts » | Snackbar « 2 concepts créés »; the course's sky shows 2 new planets |
-| D4 | Open one of them | « D'où vient ce concept ? » shows the photo thumbnail and the line |
-| D5 | Photograph a blank wall | « Aucun texte reconnu. Essaie avec plus de lumière… » + « Reprendre une photo » |
-| D6 | « + » → « Photo du tableau », then cancel in the camera | Back to the app, no error |
-| D7 | « + » → « Depuis la galerie », pick a photo with text | Same flow as D2–D3 |
-| D8 | A line that is already a concept (e.g. « OSPF ») | « 1 déjà présent, ajouté au cours », no duplicate in the Bibliothèque |
+| D1 | « + » → « Photographier » | The phone's camera app opens. **Constellate itself asks for no permission** |
+| D2 | Take the photo, confirm | The reading screen: the photo, a progress (« Garder l'image sur le téléphone », « Lire l'écriture », « Repérer les concepts »), then « Concepts repérés · N » as chips |
+| D3 | Tap × on a wrong line, tap a line to correct it, choose a course, « Modeler 2 planètes » | A short ending (« Voir dans la galaxie », « Capturer une autre note »); the course's star has 2 new planets |
+| D4 | Open one of them | Its Planète page shows the photo as its source, with the line it came from |
+| D5 | Photograph a blank wall | « Aucun texte reconnu. Essaie avec plus de lumière, ou cadre le tableau de plus près. » + « Reprendre une photo » |
+| D6 | « + » → « Photographier », then cancel in the camera | Back to the app, no error |
+| D7 | « + » → « Importer », pick a photo with text | Same flow as D2–D3 |
+| D8 | A line that is already a concept (e.g. « OSPF ») | « 1 déjà présent… »: it is added to the course, no duplicate in the Bibliothèque |
 
 ## E. A big course (smoothness)
 
-1. Show this list on another screen (or print it) and photograph it with « Photo du tableau » into a new
-   course « Grand cours »; select every line (repeat with a second photo if needed to reach about 40):
+1. Show this list on another screen (or print it) and photograph it with « Photographier » into a new
+   course « Grand cours »; keep every line (repeat with a second photo if needed to reach about 40):
    *Adresse IP, Masque, Sous-réseau, Passerelle, Routeur, Commutateur, Concentrateur, Trame, Paquet, Segment,
    Port, Socket, TCP, UDP, IP, ICMP, ARP, DHCP, DNS, NAT, VLAN, Spanning Tree, OSPF, RIP, BGP, EIGRP, Métrique,
    Saut, TTL, MTU, Fragmentation, Checksum, Fenêtre, Handshake, Congestion, QoS, Latence, Gigue, Débit, Bande passante*
-2. With `flutter run --profile`: open the course's sky, pinch, pan, zoom in and out for 20 seconds.
+2. With `flutter run --profile`: on the Galaxie, pinch, pan, zoom in and out for 20 seconds.
 
 | Id | Expected |
 | --- | --- |
-| E1 | No planets overlap; the extra ones sit on outer rings; the view starts zoomed out to show everything |
+| E1 | No planets overlap; the extra ones sit on outer orbits; « Recentrer » shows everything |
 | E2 | Panning and zooming feel smooth (no visible stutter). Optional: in the terminal press `P` to show the performance overlay; the bars should stay mostly green |
 
 ## F. Accessibility
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| F1 | TalkBack on (*Settings → Accessibility → TalkBack*); explore Aujourd'hui | Every item is read; statuses are read as words (« Statut : Fragile ») |
-| F2 | Ciel with TalkBack: swipe through the planets, double-tap one | Each planet read as « OSPF, Nouveau »; double-tap opens its sheet |
-| F3 | Révision with TalkBack | Grade buttons read « Bien », and « Prochaine révision dans 1 jours » |
-| F4 | Phone font size at maximum (*Settings → Display → Font size*) | Screens still usable, nothing cut off in a way that hides meaning |
-| F5 | *Developer options → Remove animations* on (or Réglages → « Réduire les animations ») | Planets don't drift, onboarding planet still, review card cross-fades instead of flipping |
+| F1 | TalkBack on (*Settings → Accessibility → TalkBack*); explore Liste | Every item is read; statuses are read as words (« Fragile », « À revoir ») |
+| F2 | Galaxie with TalkBack: swipe through the stars and planets, double-tap one | Stars read as « Cours Réseaux IP, N planètes » (N = its number of concepts), planets as « OSPF, Nouveau »; double-tap opens the page |
+| F3 | Révision with TalkBack | « Voir la réponse », then the grade buttons read with their names (« Bien »…); the end reads « 1 vers 2 » for the box |
+| F4 | Bottom bar with TalkBack | « Galaxie », « Liste », « Capturer un concept », « Bibliothèque », « Réglages » |
+| F5 | Phone font size at maximum (*Settings → Display → Font size*) | Screens still usable, nothing cut off in a way that hides meaning |
+| F6 | *Developer options → Remove animations* on (or Réglages → « Réduire les animations ») | Planets don't drift, the onboarding planet is still, the review card fades instead of turning |
 
 ## G. Your data
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| G1 | Réglages → « Exporter mes données (JSON) » | Android share sheet with `constellate-export-<date>.json`; save it to Files and open it: readable JSON |
+| G1 | Réglages → Données → « Exporter mes données (JSON) » | Android share sheet with `constellate-export-<date>.json`; save it to Files and open it: readable JSON |
 | G2 | Réglages → « Supprimer toutes mes données » → « Tout supprimer » | Back to the onboarding; after « Explorer un cours démo » only the demo is there (your photos are gone too) |
 | G3 | Turn airplane mode off again | Nothing changes: the app never needed the network |
 
