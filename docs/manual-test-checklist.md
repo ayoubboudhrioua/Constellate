@@ -124,3 +124,13 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | I5 | Review everything due, then look at Réglages | The line under the switch changes (next due concept, or « Rien à revoir sur les prochains jours ») |
 | I6 | Restart the phone | Reminders still arrive (they are planned again after a reboot) |
 | I7 | Switch the reminder off | No more notifications |
+
+## J. Home-screen widget
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| J1 | Demo loaded; long-press the home screen → Widgets → Constellate → « À revoir en priorité » | A night-blue card with a sun: « À revoir en priorité », the most urgent concept in italic serif, its course, « N planètes à revoir · environ X min », a yellow « Réviser · X min » button |
+| J2 | Tap the widget (or its button), app closed | Constellate opens on the review session |
+| J3 | Tap it again with the app open in the background | The app comes to front and opens the review |
+| J4 | Review everything due, go back to the home screen | The widget says « Rien à revoir · Ton ciel est à jour. » and « Ouvrir » |
+| J5 | Resize the widget smaller / larger | Texts stay readable (long names end with « … ») |

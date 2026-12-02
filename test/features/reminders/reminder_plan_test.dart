@@ -11,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Wednesday 2 December 2026, 10:00.
 final DateTime now = DateTime(2026, 12, 2, 10);
 
-ConceptReviewInfo info(String name, {required DateTime dueAt}) => ConceptReviewInfo(
+ConceptReviewInfo info(String name, {required DateTime dueAt, List<String> courseIds = const []}) =>
+    ConceptReviewInfo(
       concept: Concept(id: name, name: name, definition: '', createdAt: now),
       reviewItemId: 'item-$name',
       prompt: name,
@@ -27,6 +28,7 @@ ConceptReviewInfo info(String name, {required DateTime dueAt}) => ConceptReviewI
       importance: 0.5,
       recentGrades: const [],
       flagged: false,
+      courseIds: courseIds,
     );
 
 const on = ReminderSettings(enabled: true, hour: 18, minute: 0);

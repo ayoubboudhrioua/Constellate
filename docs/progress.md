@@ -418,7 +418,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
       Bibliothèque and Réglages restyled
 - [x] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
 - [x] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
-- [ ] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
+- [x] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
 - [ ] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
 - [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
 - [ ] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
@@ -521,3 +521,26 @@ followed when the phone is upright or flat.
 
 **Owner:** Rana Touati (Réglages). **Read closely:** `planReminders` in `reminder_plan.dart`: why it uses
 `DateTime(y, m, d + day, h, min)` and not `+ Duration(days: day)` (daylight saving), and why a day can have no reminder.
+
+### D2.4 Home-screen widget — done (`feat/home-widget`, 2 Dec 2026)
+
+**What was built, and why**
+- **« À revoir en priorité »** (mockup slide 10, « Widgets »): a 4 × 2 resizable Android widget: sun, the most urgent
+  concept (serif italic), its course, « N planètes à revoir · environ X min », a yellow « Réviser · X min » button.
+  A tap opens the review (`constellate://review` → `ConstellateApp.routeRequests`, as for reminders).
+- **Pure Dart** (`home_widget/domain/widget_snapshot.dart`): `widgetSnapshot` picks the first concept of the same
+  queue as the review session (so the widget and the session never disagree); `HomeWidgetSync` republishes only
+  when the texts change. Honest limit: the widget shows the state of the last time the app ran (Android cannot run
+  the scheduler without the app); the « Rien à revoir » case says so plainly.
+- **Native side**: `PriorityWidgetProvider.kt` (a `HomeWidgetProvider` drawing `RemoteViews`), `priority_widget.xml`
+  layout, drawables in the mockup colours, `priority_widget_info.xml`, `strings.xml`, the receiver in the manifest.
+- **Tests**: 4 unit tests (snapshot texts, sync), an integration test that publishes through the real plugin on the
+  emulator and asks Android to redraw the provider. 282 tests green, 4/4 integration tests.
+
+**Files**: `lib/features/home_widget/**`, `lib/main.dart`, `android/app/src/main/kotlin/tn/supcom/constellate/
+PriorityWidgetProvider.kt`, `android/app/src/main/res/{layout,xml,drawable,values}/…`, `AndroidManifest.xml`, tests,
+`integration_test/home_widget_test.dart`, `docs/manual-test-checklist.md` (section J).
+
+**Owner:** Abdelaziz Addali (as for « Aujourd'hui »: the widget is Today on the home screen). **Read closely:**
+`PriorityWidgetProvider.kt`: Android widgets cannot run Flutter; they draw simple Android views from texts the app
+saved, and the tap is a `PendingIntent` that opens `MainActivity` with a link.
