@@ -26,6 +26,7 @@ Future<AppDatabase> startApp(WidgetTester tester, {required bool onboarded}) asy
   Intl.defaultLocale = 'fr_FR';
   await initializeDateFormatting('fr_FR');
   final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close); // one database per test
   final settings = await AppSettings.load(InMemorySettingsStore({
     'onboardingDone': '$onboarded',
     'reduceMotion': 'true',
