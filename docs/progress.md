@@ -11,12 +11,12 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | 0. Starting state | — | done (2 Dec 2026) |
 | A. App skeleton | `feat/app-skeleton` | done, merged into `main` |
 | B. Local data | `feat/database` | done, merged into `main` |
-| C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | in progress |
-| D. Quality | `feat/quality` | todo (STOP: manual phone checklist) |
+| C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | done, merged into `main` |
+| D. Quality | `feat/quality` | in progress (STOP: manual phone checklist) |
 | E. Release | `feat/release` | todo (STOP: keystore) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`, `feat/capture`.
+**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -99,6 +99,10 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
     can be wrong and offers a pencil to correct each line.
 36. **A recognized line that is already a concept is linked**, never duplicated; it still gets the photo as
     evidence. Typed concepts get no source (the Fiche says « Ajouté à la main le … »).
+37. **Export goes through the share sheet only**: the JSON file is written to the app's temporary folder and
+    the student chooses where it goes; nothing is sent automatically. Settings are not exported.
+38. **« Supprimer toutes mes données »** deletes every row (children first), the kept photos, and sets the
+    onboarding back to "not done", so the app looks like a fresh install. Settings rows stay (reduce motion).
 
 ## Phase A — app skeleton (plan)
 
@@ -203,7 +207,7 @@ Screen tests run the whole app (`ConstellateApp` + router) on an in-memory datab
       reset demo, version, about + licences).
 - [x] 10 `feat/capture` — « Écrire un concept », photo / gallery → ML Kit Latin OCR → lines → course →
       concepts + photo source + evidence; empty-recognition message.
-- [ ] 11 `feat/data-control` — JSON export via share sheet, « Supprimer toutes mes données ».
+- [x] 11 `feat/data-control` — JSON export via share sheet, « Supprimer toutes mes données ».
 
 ### 4. Bibliothèque — done (`feat/library`)
 
@@ -323,3 +327,20 @@ OCR itself only runs on a phone: checked in the Phase D manual checklist.
 
 **Owner:** Mohamed Amine El Ghezal. **Read closely:** `importLines` in `capture_importer.dart` (source,
 then concept-or-link, then evidence, for each line) and `startCapture` in `capture_flow.dart`.
+
+### 11. Data control — done (`feat/data-control`)
+
+**What and why.** Réglages → « Exporter mes données (JSON) » builds one readable JSON file (header: app,
+version, schema version, date; then every table) and opens the Android share sheet. « Supprimer toutes mes
+données » (destructive confirmation, suggests exporting first) deletes every row and every kept photo, then
+the router shows the onboarding again. Both rely on `DataControlRepository` (created for feature 9) and two
+small interfaces (`DataExporter`, `PhotoStore`) so tests use fakes instead of the share sheet and the disk.
+The temporary `ComingSoon` placeholder is gone: every screen is real.
+
+**Files.** `lib/features/settings/domain/data_export.dart`, `lib/features/settings/data/share_plus_data_exporter.dart`,
+`lib/features/settings/presentation/settings_screen.dart`, `lib/providers.dart`, `test/features/settings/data_control_test.dart`.
+Tests: 193 green.
+
+**Owner:** Rana Touati. **Read closely:** `_deleteAll` in `settings_screen.dart` (database, photos, then the
+onboarding flag, and how the router reacts) and `deleteAll` in `drift_data_control_repository.dart` (why
+children are deleted first).

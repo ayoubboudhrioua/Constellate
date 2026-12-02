@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_info.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/domain/clock.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/blueprint_scaffold.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/plate_card.dart';
+import '../../capture/domain/text_recognition.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
+import '../domain/data_export.dart';
 
-/// « Réglages »: comfort (reduce motion), data (demo reset), about.
+/// « Réglages »: comfort (reduce motion), data (demo reset, export, delete all), about.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -49,7 +52,23 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: const Text('Efface tout et recharge les deux cours démo.'),
                   onTap: () => _resetDemo(context),
                 ),
-                // TODO(mvp): export and delete-all (feature 11, data control).
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.ios_share),
+                  title: const Text('Exporter mes données (JSON)'),
+                  subtitle: const Text('Tous tes cours, concepts et révisions, dans un fichier que tu partages où tu veux.'),
+                  onTap: () => _export(context),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+                  title: Text(
+                    'Supprimer toutes mes données',
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                  subtitle: const Text('Efface tout de ce téléphone, photos comprises.'),
+                  onTap: () => _deleteAll(context),
+                ),
               ],
             ),
           ),
@@ -96,6 +115,47 @@ class SettingsScreen extends StatelessWidget {
     await context.read<DataControlRepository>().deleteAll();
     await seeder.seed();
     messenger.showSnackBar(const SnackBar(content: Text('Données de démo rechargées.')));
+  }
+
+  Future<void> _export(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final now = context.read<Clock>()();
+    final exporter = context.read<DataExporter>();
+    final schemaVersion = context.read<AppDatabase>().schemaVersion;
+    try {
+      final tables = await context.read<DataControlRepository>().exportAll();
+      await exporter.shareJson(
+        fileName: exportFileName(now),
+        json: buildExportJson(
+          tables,
+          exportedAt: now,
+          appVersion: appVersion,
+          schemaVersion: schemaVersion,
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("L'export n'a pas pu être créé.")));
+    }
+  }
+
+  /// Deletes everything on the phone (database rows and kept photos), then goes
+  /// back to the first-launch onboarding.
+  Future<void> _deleteAll(BuildContext context) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Supprimer toutes mes données ?',
+      message: 'Tous tes cours, concepts, photos et révisions seront effacés de ce téléphone. '
+          "Cette action est définitive. Tu peux d'abord exporter tes données.",
+      confirmLabel: 'Tout supprimer',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final settings = context.read<AppSettings>();
+    final photos = context.read<PhotoStore>();
+    await context.read<DataControlRepository>().deleteAll();
+    await photos.deleteAll();
+    // The router sees the flag change and shows the onboarding.
+    await settings.setOnboardingDone(false);
   }
 
   void _about(BuildContext context) {
