@@ -1,7 +1,7 @@
 import '../../../core/domain/concept.dart';
 
-/// Where concepts are stored. ViewModels only know this interface: the app uses
-/// DriftConceptRepository (SQLite), unit tests use InMemoryConceptRepository.
+/// Where concepts are stored. ViewModels only know this interface; the app uses
+/// DriftConceptRepository (SQLite), and tests can swap in another implementation.
 ///
 /// Methods return Futures because a real database answers asynchronously.
 /// `watch...` methods return Streams: they emit again every time the data changes,
