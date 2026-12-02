@@ -419,7 +419,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
 - [x] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
 - [x] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
 - [x] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
-- [ ] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
+- [x] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
 - [ ] Render every screen to PNG in tests and compare side by side with the mockups; fix differences
 - [ ] Rewrite `docs/manual-test-checklist.md` sections A–G for the new screens (Galaxie, Liste, Planète…) before the phone test
 
@@ -544,3 +544,23 @@ PriorityWidgetProvider.kt`, `android/app/src/main/res/{layout,xml,drawable,value
 **Owner:** Abdelaziz Addali (as for « Aujourd'hui »: the widget is Today on the home screen). **Read closely:**
 `PriorityWidgetProvider.kt`: Android widgets cannot run Flutter; they draw simple Android views from texts the app
 saved, and the tap is a `PendingIntent` that opens `MainActivity` with a link.
+
+### D2.5 Importer un PDF — done (`feat/pdf-import`, 2 Dec 2026)
+
+**What was built, and why**
+- « + » → **Importer · Image ou PDF** now opens the phone's file picker (`file_picker`, no permission needed).
+  An image goes through the photo flow. A PDF is kept in the app (it is the concepts' source, `SourceType.pdf`),
+  its **first 5 pages** are rendered as PNG on the phone (`pdfrx`, PDFium), then read by the same ML Kit OCR.
+- Honest about limits: « Seules les 5 premières pages sur 12 ont été lues. »; a protected or damaged PDF gives a
+  clear message; the Planète page shows a PDF icon for such a source (not a « broken image »).
+- `PdfPageRenderer` interface (domain) + `PdfrxPageRenderer` (data), registered in `providers.dart`.
+- **Tests:** unit + screen tests (page note, one concept per page, PDF kept as the source); an integration test
+  that writes a 3-page PDF on the emulator, renders 2 pages with PDFium and reads « OSPF » / « RIP » with ML Kit.
+  285 tests green, 5/5 integration tests.
+
+**Files**: `lib/features/capture/domain/pdf_pages.dart`, `lib/features/capture/data/pdfrx_page_renderer.dart`,
+`capture_flow.dart`, `ocr_screen.dart`, `concept_detail_screen.dart`, `lib/providers.dart`, tests,
+`integration_test/pdf_import_test.dart`, `docs/manual-test-checklist.md` (section K).
+
+**Owner:** Mohamed Amine El Ghezal (as for Capture). **Read closely:** `PdfrxPageRenderer.renderPages`: why the
+page is rendered on a white background, why only the first pages, and where the temporary PNGs go.

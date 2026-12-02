@@ -378,6 +378,12 @@ class _SourceThumbnail extends StatelessWidget {
     final path = source.localPath;
     final fallback = SizedBox.square(dimension: 40, child: Icon(Icons.notes, color: muted));
     if (source.type == SourceType.manual || path == null) return fallback;
+    if (source.type == SourceType.pdf) {
+      return Semantics(
+        label: 'PDF source',
+        child: SizedBox.square(dimension: 40, child: Icon(Icons.picture_as_pdf_outlined, color: muted)),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Image.file(

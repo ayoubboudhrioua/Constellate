@@ -1,11 +1,14 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/domain/source.dart';
 import '../../../core/router/routes.dart';
 import '../../library/presentation/concept_form_sheet.dart';
+import '../domain/pdf_pages.dart';
 import '../domain/text_recognition.dart';
 import 'capture_sheet.dart';
 import 'ocr_screen.dart';
@@ -19,9 +22,12 @@ bool get photoCaptureSupported =>
 /// What the centre « + » does once the user picked an option.
 ///
 /// - « Écrire »: the concept form.
-/// - « Photographier » / « Importer »: pick a picture, keep a copy in
-///   the app, then open the OCR screen. The camera app is only opened when the
-///   user asks for it (no permission is requested in advance).
+/// - « Photographier »: the phone's camera app, then the OCR screen.
+/// - « Importer »: an image or a PDF from the phone's files; a PDF's first pages
+///   are rendered as images first.
+///
+/// The picked file is kept in the app (it is the concept's source). No
+/// permission is requested in advance: Android's pickers need none.
 Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool replace = false}) async {
   if (choice == CaptureChoice.write) {
     await showConceptForm(context);
@@ -35,24 +41,49 @@ Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool repl
     return;
   }
   final photos = context.read<PhotoStore>();
+  final pdfs = context.read<PdfPageRenderer>();
   final router = GoRouter.of(context);
   try {
-    final picked = await ImagePicker().pickImage(
-      source: choice == CaptureChoice.camera ? ImageSource.camera : ImageSource.gallery,
-      maxWidth: 2400, // enough for text, keeps files small
-      imageQuality: 90,
-    );
-    if (picked == null) return; // the user changed their mind
-    final kept = await photos.keep(picked.path);
-    final input = CaptureInput.photo(kept);
+    final CaptureInput input;
+    if (choice == CaptureChoice.camera) {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        maxWidth: 2400, // enough for text, keeps files small
+        imageQuality: 90,
+      );
+      if (picked == null) return; // the user changed their mind
+      input = CaptureInput.photo(await photos.keep(picked.path));
+    } else {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+      );
+      final path = picked.firstOrNull?.path;
+      if (path == null) return;
+      final kept = await photos.keep(path);
+      if (isPdfPath(kept)) {
+        final pages = await pdfs.renderPages(kept);
+        if (pages.imagePaths.isEmpty) throw StateError('no page');
+        input = CaptureInput(
+          imagePaths: pages.imagePaths,
+          sourcePath: kept,
+          sourceType: SourceType.pdf,
+          pageCount: pages.pageCount,
+        );
+      } else {
+        input = CaptureInput.photo(kept);
+      }
+    }
     if (replace) {
       router.pushReplacement(Routes.captureOcr, extra: input);
     } else {
       await router.push(Routes.captureOcr, extra: input);
     }
   } catch (_) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Impossible d\'ouvrir l\'appareil photo ou la galerie.')),
-    );
+    messenger.showSnackBar(SnackBar(
+      content: Text(choice == CaptureChoice.camera
+          ? 'Impossible d\'ouvrir l\'appareil photo.'
+          : 'Impossible d\'ouvrir ce fichier (PDF protégé ou abîmé ?).'),
+    ));
   }
 }
