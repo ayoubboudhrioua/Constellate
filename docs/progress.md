@@ -416,7 +416,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
       Onboarding (3 slides + « Passer ») + « Ton premier cours » (« Allumer l'étoile »), Capture (« Nouvelle
       planète » sheet, « Lecture en cours… », « Vérifie avant de modeler », « Une planète de plus »),
       Bibliothèque and Réglages restyled
-- [ ] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
+- [x] `feat/reminders`: daily reminder (time chips, weekday chips), notification permission only when switched on
 - [x] `feat/sky-mode`: Mode Ciel with the compass (`sensors_plus`)
 - [ ] `feat/home-widget`: Android widget « À revoir en priorité » → opens the review
 - [ ] `feat/pdf-import`: « Importer · Image ou PDF », PDF pages rendered on the phone, then OCR
@@ -490,3 +490,34 @@ and why switching theme rebuilds the whole app (`ListenableBuilder` in `app.dart
 **Owner:** Ayoub (sky / galaxy, as for « Ciel »). **Read closely:** `headingFromSensors` in `compass.dart` with its tests:
 why two sensors are needed (the magnetometer alone doesn't know which way is down), and which phone axis is
 followed when the phone is upright or flat.
+
+### D2.3 Rappels — done (`feat/reminders`, 2 Dec 2026)
+
+**What was built, and why**
+- **Réglages → Rappels** (mockup slide 10): « Rappel quotidien » switch, 4 times (07:30 · 12:30 · 18:00 · 21:00),
+  days L M M J V S D. Saved in `AppSettings.reminder` (`ReminderSettings`, text « on|18:00|1,2,3,4,5 »).
+  The notification permission is asked **only** when the switch is turned on; refused → it stays off, with a message.
+- **Honest plan, pure Dart** (`reminders/domain/reminder_plan.dart`): the reminders of the next 14 days, each at an
+  exact local time. A day when nothing will be due gets **no** reminder; each one names the concept that will be the
+  most urgent then (« Table de routage : 2 min ? »). The line under the switch previews the next one.
+- **Why concrete instants, not a repeating alarm:** a repeating alarm at « 18:00 every day » needs the phone's time
+  zone *name*, which needs `flutter_timezone` (not approved). Planned instants (local → UTC) need no name, the OS
+  handles daylight saving, and they can carry the right concept each day.
+- **`ReminderScheduler`** (pure Dart, started in `main.dart`): re-plans when the reviews or the settings change, tells
+  Android only when the plan really changed, one update at a time, and never lets a plugin error break the app.
+- **`LocalReminderNotifier`** (`flutter_local_notifications` + `timezone`): inexact alarms (no special permission;
+  Android may delay a few minutes), Android receivers so reminders survive a reboot. A tapped reminder opens the
+  review: `ConstellateApp.routeRequests` (also used by the home widget next).
+- **Android build:** core library desugaring, `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED`, `compileSdk = 37` and
+  AGP 9.1.1 (the plugin and androidx.core 1.19 require them; targetSdk / minSdk unchanged).
+- **Tests:** 12 unit tests (plan, settings text, scheduler), 4 Réglages screen tests, a route-request test, and an
+  integration test that plans real reminders on the emulator and reads them back from Android. 278 tests green,
+  3/3 integration tests on the emulator.
+
+**Files**: `lib/core/settings/{reminder_settings,app_settings}.dart`, `lib/features/reminders/**`,
+`lib/features/settings/presentation/{reminders_card,settings_screen}.dart`, `lib/main.dart`, `lib/app.dart`,
+`lib/providers.dart`, `android/app/build.gradle.kts`, `android/settings.gradle.kts`, `AndroidManifest.xml`, tests,
+`integration_test/reminders_test.dart`, `docs/manual-test-checklist.md` (section I).
+
+**Owner:** Rana Touati (Réglages). **Read closely:** `planReminders` in `reminder_plan.dart`: why it uses
+`DateTime(y, m, d + day, h, min)` and not `+ Duration(days: day)` (daylight saving), and why a day can have no reminder.

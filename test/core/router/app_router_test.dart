@@ -1,6 +1,7 @@
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:constellate/features/review/presentation/review_session_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/pump_app.dart';
@@ -68,5 +69,14 @@ void main() {
   testWidgets('a deep link is redirected to the onboarding until it is done', (tester) async {
     await pumpApp(tester, onboarded: false, reduceMotion: true, location: Routes.concept('abc'));
     expect(find.byType(OnboardingScreen), findsOneWidget);
+  });
+
+  testWidgets('a tapped reminder opens the review (routeRequests)', (tester) async {
+    final requests = ValueNotifier<String?>(null);
+    await pumpApp(tester, seed: seedDemo, reduceMotion: true, routeRequests: requests);
+    requests.value = Routes.review;
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewSessionScreen), findsOneWidget);
+    expect(requests.value, isNull); // consumed: the same request is not opened twice
   });
 }

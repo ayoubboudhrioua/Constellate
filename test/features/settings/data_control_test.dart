@@ -106,6 +106,7 @@ void main() {
     final db = await pumpApp(tester, location: Routes.settings, seed: seedDemo, settings: settings,
         overrides: [Provider<PhotoStore>.value(value: photos)]);
 
+    await scrollTo(tester, find.text('Supprimer toutes mes données'));
     await tester.tap(find.text('Supprimer toutes mes données'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Cette action est définitive.'), findsOneWidget);
@@ -121,6 +122,7 @@ void main() {
 
   testWidgets('cancelling the deletion keeps everything', (tester) async {
     final db = await pumpApp(tester, location: Routes.settings, seed: seedDemo);
+    await scrollTo(tester, find.text('Supprimer toutes mes données'));
     await tester.tap(find.text('Supprimer toutes mes données'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Annuler'));

@@ -7,6 +7,8 @@ import 'package:constellate/features/concept_detail/data/drift_relation_reposito
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:constellate/features/library/data/drift_course_repository.dart';
 import 'package:constellate/features/onboarding/domain/demo_seeder.dart';
+import 'package:constellate/features/reminders/domain/reminder_notifier.dart';
+import 'package:constellate/features/reminders/domain/reminder_plan.dart';
 import 'package:constellate/features/review/data/drift_review_repository.dart';
 import 'package:constellate/features/sky/domain/heading_source.dart';
 import 'package:constellate/providers.dart';
@@ -26,6 +28,25 @@ class NoCompass implements HeadingSource {
 
   @override
   Stream<double> watchHeading() => const Stream.empty();
+}
+
+/// Notifications without the phone: records what was asked. The default in
+/// screen tests; [allow] says what the student answers to the permission.
+class FakeReminders implements ReminderNotifier {
+  FakeReminders({this.allow = true});
+
+  bool allow;
+  int permissionRequests = 0;
+  List<PlannedReminder>? planned;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return allow;
+  }
+
+  @override
+  Future<void> replaceAll(List<PlannedReminder> plan) async => planned = plan;
 }
 
 /// The fixed "now" of screen tests: Wednesday 2 December 2026, 10:00.
@@ -56,6 +77,7 @@ Future<AppDatabase> pumpApp(
   bool reduceMotion = false,
   AppSettings? settings,
   List<SingleChildWidget> overrides = const [],
+  ValueNotifier<String?>? routeRequests,
 }) async {
   // A real phone screen (412 × 915 dp), not the default 800 × 600 test window.
   tester.view.physicalSize = const Size(412, 915);
@@ -79,9 +101,11 @@ Future<AppDatabase> pumpApp(
     providers: [
       ...buildProviders(db, now: () => testNow),
       Provider<HeadingSource>.value(value: const NoCompass()),
+      Provider<ReminderNotifier>.value(value: FakeReminders()),
       ...overrides,
     ],
     initialLocation: location,
+    routeRequests: routeRequests,
   ));
   await tester.pumpAndSettle();
 

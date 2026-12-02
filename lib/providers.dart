@@ -14,6 +14,8 @@ import 'features/library/data/drift_concept_repository.dart';
 import 'features/library/data/drift_course_repository.dart';
 import 'features/library/domain/concept_repository.dart';
 import 'features/library/domain/course_repository.dart';
+import 'features/reminders/data/local_reminder_notifier.dart';
+import 'features/reminders/domain/reminder_notifier.dart';
 import 'features/review/data/drift_review_repository.dart';
 import 'features/review/domain/review_repository.dart';
 import 'features/settings/data/drift_data_control_repository.dart';
@@ -27,7 +29,12 @@ import 'features/settings/domain/data_export.dart';
 /// `context.read<ConceptRepository>()` and only ever see the interfaces.
 ///
 /// Tests call this with an in-memory database and a fake clock.
-List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now}) => [
+List<SingleChildWidget> buildProviders(
+  AppDatabase db, {
+  Clock now = DateTime.now,
+  ReminderNotifier? reminders,
+}) =>
+    [
       Provider<AppDatabase>.value(value: db),
       Provider<Clock>.value(value: now),
       Provider<ConceptRepository>.value(value: DriftConceptRepository(db)),
@@ -40,4 +47,5 @@ List<SingleChildWidget> buildProviders(AppDatabase db, {Clock now = DateTime.now
       Provider<PhotoStore>.value(value: AppPhotoStore()),
       Provider<DataExporter>.value(value: SharePlusDataExporter()),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
+      Provider<ReminderNotifier>.value(value: reminders ?? LocalReminderNotifier()),
     ];
