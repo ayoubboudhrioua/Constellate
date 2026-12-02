@@ -1,26 +1,10 @@
-import 'package:constellate/app.dart';
 import 'package:constellate/core/router/routes.dart';
-import 'package:constellate/core/settings/app_settings.dart';
 import 'package:constellate/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:constellate/features/review/presentation/review_session_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<AppSettings> settings({required bool onboarded}) =>
-    AppSettings.load(InMemorySettingsStore({'onboardingDone': '$onboarded'}));
-
-Future<void> pumpApp(
-  WidgetTester tester, {
-  bool onboarded = true,
-  String location = Routes.today,
-}) async {
-  await tester.pumpWidget(ConstellateApp(
-    theme: ThemeData.dark(),
-    settings: await settings(onboarded: onboarded),
-    initialLocation: location,
-  ));
-  await tester.pumpAndSettle();
-}
+import '../../helpers/pump_app.dart';
 
 /// The bottom bar is found through its centre « + » button.
 final Finder bottomBar = find.bySemanticsLabel('Capturer un concept');

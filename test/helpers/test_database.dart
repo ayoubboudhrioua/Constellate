@@ -6,7 +6,10 @@ import 'package:drift/native.dart';
 AppDatabase newTestDatabase() {
   // Each test opens its own database on purpose.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  return AppDatabase(NativeDatabase.memory());
+  // closeStreamsSynchronously: stop a query stream as soon as its last listener
+  // leaves, instead of one event-loop later on a Timer (widget tests fail when a
+  // timer is still pending at the end).
+  return AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 }
 
 /// Deterministic ids for tests: id-0, id-1, ...

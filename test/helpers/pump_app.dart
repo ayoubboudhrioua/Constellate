@@ -1,0 +1,74 @@
+import 'package:constellate/app.dart';
+import 'package:constellate/core/database/app_database.dart';
+import 'package:constellate/core/router/routes.dart';
+import 'package:constellate/core/settings/app_settings.dart';
+import 'package:constellate/core/theme/theme.dart';
+import 'package:constellate/features/capture/data/drift_source_repository.dart';
+import 'package:constellate/features/concept_detail/data/drift_relation_repository.dart';
+import 'package:constellate/features/library/data/drift_concept_repository.dart';
+import 'package:constellate/features/library/data/drift_course_repository.dart';
+import 'package:constellate/features/onboarding/domain/demo_seeder.dart';
+import 'package:constellate/features/review/data/drift_review_repository.dart';
+import 'package:constellate/providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/single_child_widget.dart';
+
+import 'test_database.dart';
+
+/// The fixed "now" of screen tests: Wednesday 2 December 2026, 10:00.
+final DateTime testNow = DateTime(2026, 12, 2, 10);
+
+/// Fills [db] with the two demo courses, as « Explorer un cours démo » does.
+Future<void> seedDemo(AppDatabase db, {DateTime? now}) => DemoSeeder(
+      concepts: DriftConceptRepository(db),
+      courses: DriftCourseRepository(db, now: () => now ?? testNow),
+      relations: DriftRelationRepository(db, now: () => now ?? testNow),
+      reviews: DriftReviewRepository(db),
+      sources: DriftSourceRepository(db, now: () => now ?? testNow),
+      now: () => now ?? testNow,
+    ).seed();
+
+/// Starts the whole app (real router, real theme, real repositories) on an
+/// in-memory database at [location], with the clock frozen at [testNow].
+///
+/// [seed] fills the database before the app starts; [overrides] replace
+/// providers (e.g. a repository that fails, to test error states).
+Future<AppDatabase> pumpApp(
+  WidgetTester tester, {
+  String location = Routes.today,
+  Future<void> Function(AppDatabase db)? seed,
+  bool onboarded = true,
+  AppSettings? settings,
+  List<SingleChildWidget> overrides = const [],
+}) async {
+  // A real phone screen (412 × 915 dp), not the default 800 × 600 test window.
+  tester.view.physicalSize = const Size(412, 915);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final db = newTestDatabase();
+  // Database work before the app starts runs on the real clock (runAsync).
+  if (seed != null) await tester.runAsync(() => seed(db));
+
+  await tester.pumpWidget(ConstellateApp(
+    theme: buildConstellateTheme(),
+    settings: settings ??
+        await AppSettings.load(InMemorySettingsStore({'onboardingDone': '$onboarded'})),
+    providers: [...buildProviders(db, now: () => testNow), ...overrides],
+    initialLocation: location,
+  ));
+  await tester.pumpAndSettle();
+
+  addTearDown(() async {
+    // Remove the app first so its database streams are cancelled, then close.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await db.close();
+  });
+  return db;
+}
+
+/// The main list of the current screen (not the search field's own scrollable).
+Finder get listScrollable =>
+    find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
