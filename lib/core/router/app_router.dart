@@ -57,7 +57,8 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.tod
               routes: [
                 GoRoute(
                   path: ':courseId',
-                  builder: (context, state) => const SkyScreen(),
+                  builder: (context, state) =>
+                      SkyScreen(courseId: state.pathParameters['courseId']),
                 ),
               ],
             ),
