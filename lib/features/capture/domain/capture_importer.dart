@@ -14,7 +14,8 @@ class ImportReport {
   final int alreadyThere;
 }
 
-/// Turns the lines chosen on the OCR screen into concepts.
+/// Turns the lines chosen on the OCR screen into concepts (with the definition
+/// the document gave, when it gave one: [definitions] maps a line to it).
 ///
 /// The photo (or PDF) becomes one source; each line becomes a concept (or, if
 /// that concept already exists, it is linked to the course instead: one idea =
@@ -37,6 +38,7 @@ class CaptureImporter {
     required String rawText,
     String? courseId,
     SourceType sourceType = SourceType.photo,
+    Map<String, String> definitions = const {},
   }) async {
     final source = await sources.create(
       type: sourceType,
@@ -46,7 +48,7 @@ class CaptureImporter {
     var created = 0;
     var alreadyThere = 0;
     for (final line in lines) {
-      final result = await editor.add(name: line, courseId: courseId);
+      final result = await editor.add(name: line, definition: definitions[line] ?? '', courseId: courseId);
       final String conceptId;
       switch (result) {
         case Saved(:final concept):
@@ -56,6 +58,11 @@ class CaptureImporter {
           alreadyThere++;
           conceptId = existing.id;
           if (courseId != null) await courses.link(courseId: courseId, conceptId: conceptId);
+          // An existing concept without a definition gets the one the document gives.
+          final definition = definitions[line];
+          if (existing.definition.isEmpty && definition != null) {
+            await editor.edit(existing.id, name: existing.name, definition: definition);
+          }
         case InvalidName():
           continue;
       }

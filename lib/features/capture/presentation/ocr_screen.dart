@@ -20,6 +20,7 @@ import '../../library/domain/concept_editor.dart';
 import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
+import '../domain/course_suggestion.dart';
 import '../domain/source_repository.dart';
 import '../domain/text_recognition.dart';
 import 'capture_flow.dart';
@@ -77,6 +78,7 @@ class OcrScreen extends StatelessWidget {
         sourceType: input.sourceType,
         recognizer: context.read<TextRecognitionService>(),
         courses: courses,
+        concepts: context.read<ConceptRepository>(),
         importer: CaptureImporter(
           editor: ConceptEditor(context.read<ConceptRepository>(), courses, now: context.read<Clock>()),
           courses: courses,
@@ -262,14 +264,36 @@ class _Review extends StatelessWidget {
               ),
             ],
           ),
+          if (vm.suggestedCourse != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.sm),
+              child: Row(
+                children: [
+                  Icon(Icons.auto_awesome_outlined, size: 16, color: context.palette.textMuted),
+                  const SizedBox(width: Spacing.xs),
+                  Expanded(child: Text(courseReason(vm.suggestedCourse!.name, vm.suggestion!), style: textTheme.bodySmall)),
+                ],
+              ),
+            ),
           const SizedBox(height: Spacing.xl),
-          Text('Concepts repérés · ${vm.lines.length}', style: textTheme.labelMedium),
+          Text('Concepts repérés · ${vm.likelyLines.length}', style: textTheme.labelMedium),
           const SizedBox(height: Spacing.xs),
           // Honest: the reading can be wrong, the student checks.
           Text(
-            'Touche un concept pour le corriger, × pour l\'écarter.',
+            "Touche un concept pour le corriger, × pour l'écarter.",
             style: textTheme.bodySmall,
           ),
+          if (vm.lines.any((l) => l.definition.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(top: Spacing.xs),
+              child: Row(
+                children: [
+                  Icon(Icons.notes, size: 16, color: context.palette.textMuted),
+                  const SizedBox(width: Spacing.xs),
+                  Expanded(child: Text('Définition trouvée dans le document : elle sera gardée.', style: textTheme.bodySmall)),
+                ],
+              ),
+            ),
           if (note != null)
             Padding(
               padding: const EdgeInsets.only(top: Spacing.xs),
@@ -280,23 +304,7 @@ class _Review extends StatelessWidget {
             spacing: Spacing.sm,
             runSpacing: Spacing.sm,
             children: [
-              for (final line in vm.lines)
-                InputChip(
-                  // A kept concept is a white chip: navy text on it.
-                  label: Text(
-                    line.text,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: line.selected ? Brand.navy : context.palette.textMuted,
-                      decoration: line.selected ? null : TextDecoration.lineThrough,
-                    ),
-                  ),
-                  selected: line.selected,
-                  showCheckmark: false,
-                  onPressed: () => _edit(context, line),
-                  deleteButtonTooltipMessage: line.selected ? 'Écarter « ${line.text} »' : 'Garder « ${line.text} »',
-                  deleteIcon: Icon(line.selected ? Icons.close : Icons.undo, size: 16),
-                  onDeleted: () => vm.toggle(line),
-                ),
+              for (final line in vm.likelyLines) _chip(context, line),
               ActionChip(
                 avatar: const Icon(Icons.add, size: 16),
                 label: const Text('Ajouter'),
@@ -304,6 +312,19 @@ class _Review extends StatelessWidget {
               ),
             ],
           ),
+          if (vm.maybeLines.isNotEmpty) ...[
+            const SizedBox(height: Spacing.xl),
+            Text('Peut-être aussi · ${vm.maybeLines.length}', style: textTheme.labelMedium),
+            const SizedBox(height: Spacing.xs),
+            Text('Titres et lignes moins sûres, mises de côté : touche + pour en garder une.', style: textTheme.bodySmall),
+            const SizedBox(height: Spacing.sm),
+            Wrap(
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
+              children: [for (final line in vm.maybeLines) _chip(context, line)],
+            ),
+          ],
+          const SizedBox(height: Spacing.lg),
         ],
       ),
       bottom: ClayButton(
@@ -311,6 +332,31 @@ class _Review extends StatelessWidget {
         expand: true,
         onPressed: count == 0 || vm.saving ? null : vm.create,
       ),
+    );
+  }
+
+  Widget _chip(BuildContext context, OcrLine line) {
+    final textTheme = Theme.of(context).textTheme;
+    final IconData icon = line.selected ? Icons.close : (line.likely ? Icons.undo : Icons.add);
+    return InputChip(
+      avatar: line.definition.isEmpty
+          ? null
+          : Icon(Icons.notes, size: 14, color: line.selected ? Brand.navy : null, semanticLabel: 'avec définition'),
+      // A kept concept is a white chip: navy text on it.
+      label: Text(
+        line.text,
+        style: textTheme.labelMedium?.copyWith(
+          color: line.selected ? Brand.navy : context.palette.textMuted,
+          // Struck out only when the student set aside a likely concept.
+          decoration: !line.selected && line.likely ? TextDecoration.lineThrough : null,
+        ),
+      ),
+      selected: line.selected,
+      showCheckmark: false,
+      onPressed: () => _edit(context, line),
+      deleteButtonTooltipMessage: line.selected ? 'Écarter « ${line.text} »' : 'Garder « ${line.text} »',
+      deleteIcon: Icon(icon, size: 16),
+      onDeleted: () => vm.toggle(line),
     );
   }
 
@@ -469,4 +515,13 @@ class _TrailPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrailPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// Why a course was pre-selected, in words: « 3 notions de « Réseaux IP »
+/// reconnues dans ce document. » (or the course name itself, when no concept matched).
+String courseReason(String courseName, CourseMatch match) {
+  final known = match.knownConcepts.length;
+  if (known == 0) return 'Le document parle de « $courseName » : cours choisi pour toi.';
+  return '$known notion${known >= 2 ? 's' : ''} de « $courseName » reconnue${known >= 2 ? 's' : ''} '
+      'dans ce document : cours choisi pour toi.';
 }

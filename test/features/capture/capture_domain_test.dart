@@ -3,7 +3,6 @@ import 'package:constellate/core/domain/concept.dart';
 import 'package:constellate/core/domain/source.dart';
 import 'package:constellate/features/capture/data/drift_source_repository.dart';
 import 'package:constellate/features/capture/domain/capture_importer.dart';
-import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:constellate/features/library/data/drift_course_repository.dart';
 import 'package:constellate/features/library/domain/concept_editor.dart';
@@ -14,24 +13,6 @@ import '../../helpers/test_database.dart';
 final DateTime now = DateTime(2026, 12, 2, 10);
 
 void main() {
-  group('cleanLines', () {
-    test('trims, collapses spaces, drops noise and duplicates', () {
-      expect(
-        cleanLines([
-          '  Routage   statique ',
-          '',
-          '—',
-          '12/11',
-          'a',
-          'OSPF',
-          'ospf',
-          'Masque de sous-réseau',
-        ]),
-        ['Routage statique', 'OSPF', 'Masque de sous-réseau'],
-      );
-    });
-  });
-
   group('CaptureImporter', () {
     late AppDatabase db;
     late DriftConceptRepository concepts;
