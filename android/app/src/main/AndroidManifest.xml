@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only for « Chercher sur Wikipédia », on demand. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Daily reminders (Réglages → Rappels): show notifications (asked only when
          the reminder is switched on), and plan them again after a reboot. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

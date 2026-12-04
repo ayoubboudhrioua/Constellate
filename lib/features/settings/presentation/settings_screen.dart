@@ -77,7 +77,7 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.lock_outline),
                   title: Text("Hors ligne d'abord"),
-                  subtitle: Text("Lecture et révisions sur le téléphone. Rien n'est envoyé."),
+                  subtitle: Text("Lecture et révisions sur le téléphone. Seul « Chercher sur Wikipédia » utilise internet, quand tu le demandes."),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,

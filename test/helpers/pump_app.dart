@@ -11,6 +11,7 @@ import 'package:constellate/features/reminders/domain/reminder_notifier.dart';
 import 'package:constellate/features/reminders/domain/reminder_plan.dart';
 import 'package:constellate/features/review/data/drift_review_repository.dart';
 import 'package:constellate/features/sky/domain/heading_source.dart';
+import 'package:constellate/features/wikipedia/domain/encyclopedia.dart';
 import 'package:constellate/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,17 @@ import 'test_database.dart';
 
 /// A phone without a compass: emits nothing. The default in screen tests (the
 /// real sensor plugin does not exist on the test machine).
+/// Tests never reach the real Wikipédia: by default it is « not reachable ».
+class OfflineEncyclopedia implements Encyclopedia {
+  const OfflineEncyclopedia();
+
+  @override
+  Future<WikiSummary?> summary(String term) async => throw const EncyclopediaUnavailable('test');
+
+  @override
+  Future<List<String>> related(String term, {int limit = 8}) async => throw const EncyclopediaUnavailable('test');
+}
+
 class NoCompass implements HeadingSource {
   const NoCompass();
 
@@ -101,6 +113,7 @@ Future<AppDatabase> pumpApp(
     providers: [
       ...buildProviders(db, now: () => testNow),
       Provider<HeadingSource>.value(value: const NoCompass()),
+      Provider<Encyclopedia>.value(value: const OfflineEncyclopedia()),
       Provider<ReminderNotifier>.value(value: FakeReminders()),
       ...overrides,
     ],

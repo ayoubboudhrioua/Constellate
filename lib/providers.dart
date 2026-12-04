@@ -23,6 +23,8 @@ import 'features/review/domain/review_repository.dart';
 import 'features/settings/data/drift_data_control_repository.dart';
 import 'features/sky/data/sensor_heading_source.dart';
 import 'features/sky/domain/heading_source.dart';
+import 'features/wikipedia/data/wikipedia_client.dart';
+import 'features/wikipedia/domain/encyclopedia.dart';
 import 'features/settings/data/share_plus_data_exporter.dart';
 import 'features/settings/domain/data_control_repository.dart';
 import 'features/settings/domain/data_export.dart';
@@ -50,5 +52,7 @@ List<SingleChildWidget> buildProviders(
       Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
       Provider<DataExporter>.value(value: SharePlusDataExporter()),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
+      // The only network use, on demand (« Chercher sur Wikipédia »).
+      Provider<Encyclopedia>.value(value: WikipediaClient()),
       Provider<ReminderNotifier>.value(value: reminders ?? LocalReminderNotifier()),
     ];
