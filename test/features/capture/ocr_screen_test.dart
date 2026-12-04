@@ -94,6 +94,42 @@ void main() {
     expect(find.bySemanticsLabel('Rechercher un concept'), findsOneWidget);
   });
 
+  testWidgets('a handout: noise left out, titles set aside, course recognized, definitions kept',
+      (tester) async {
+    final db = await pumpApp(tester, seed: seedDemo, reduceMotion: true, overrides: [
+      Provider<TextRecognitionService>.value(
+          value: FakeRecognizer([
+        "Sup'COM — Année universitaire 2026-2027",
+        'Chapitre 3 : La mobilité',
+        'Lundi 2 décembre 2026',
+        'Handover',
+        'Cellule',
+        "Roaming : utilisation du réseau d'un autre opérateur",
+        'Page 1/4',
+      ])),
+    ]);
+    await openOcr(tester);
+
+    // Handover and Cellule are concepts of « Réseaux cellulaires »: that course is chosen.
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Réseaux cellulaires')).selected, isTrue);
+    expect(find.text('2 notions de « Réseaux cellulaires » reconnues dans ce document : cours choisi pour toi.'),
+        findsOneWidget);
+    // School, dates and page numbers are gone; the chapter title waits aside.
+    expect(find.textContaining('Sup'), findsNothing);
+    expect(find.textContaining('Page'), findsNothing);
+    expect(find.text('Concepts repérés · 3'), findsOneWidget);
+    expect(find.text('Peut-être aussi · 1'), findsOneWidget);
+    expect(find.byTooltip('Garder « Mobilité »'), findsOneWidget);
+    expect(find.text('Modeler 3 planètes'), findsOneWidget);
+
+    await tester.tap(find.text('Modeler 3 planètes'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final roaming = await DriftConceptRepository(db).findByName('Roaming');
+      expect(roaming!.definition, "utilisation du réseau d'un autre opérateur");
+    });
+  });
+
   testWidgets('a line that is already a concept is linked, not duplicated', (tester) async {
     await pumpApp(tester, seed: seedDemo, reduceMotion: true, overrides: [
       Provider<TextRecognitionService>.value(value: FakeRecognizer(['OSPF'])),

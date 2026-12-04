@@ -2,8 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/domain/course.dart';
 import '../../../core/domain/source.dart';
+import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
+import '../domain/concept_spotter.dart';
+import '../domain/course_suggestion.dart';
 import '../domain/text_recognition.dart';
 
 /// reading (« Lecture en cours… ») → review (« Vérifie avant de modeler ») →
@@ -15,12 +18,20 @@ enum ReadingStep { keepPhoto, readText, spotConcepts }
 
 /// One spotted concept: its (editable) text and whether it will become a planet.
 class OcrLine {
-  OcrLine(this.text);
+  OcrLine(this.text, {this.definition = '', this.likely = true}) : selected = likely;
+
+  /// From the spotter: strong candidates are likely concepts, weak ones maybe.
+  OcrLine.spotted(SpottedConcept concept)
+      : this(concept.name, definition: concept.definition, likely: concept.confidence == Confidence.strong);
 
   String text;
 
-  /// Every spotted line starts selected: the student removes the wrong ones.
-  bool selected = true;
+  /// The definition written in the document (« OSPF : protocole … »), or ''.
+  final String definition;
+
+  /// Likely concepts start selected; the others (« Peut-être aussi ») start aside.
+  final bool likely;
+  bool selected;
 }
 
 /// ViewModel of the capture flow: read the image(s), let the student check and
@@ -33,9 +44,11 @@ class OcrViewModel extends ChangeNotifier {
     required TextRecognitionService recognizer,
     required CaptureImporter importer,
     required CourseRepository courses,
+    required ConceptRepository concepts,
   })  : _ocr = recognizer,
         _conceptImporter = importer,
-        _courseRepo = courses {
+        _courseRepo = courses,
+        _conceptRepo = concepts {
     _read();
   }
 
@@ -48,11 +61,13 @@ class OcrViewModel extends ChangeNotifier {
   final TextRecognitionService _ocr;
   final CaptureImporter _conceptImporter;
   final CourseRepository _courseRepo;
+  final ConceptRepository _conceptRepo;
 
   OcrPhase _phase = OcrPhase.reading;
   ReadingStep _step = ReadingStep.keepPhoto;
   List<OcrLine> _lines = [];
-  final List<String> _rawLines = [];
+  final List<List<String>> _pages = []; // lines read on each image
+  CourseMatch? _suggestion;
   List<Course> _courses = [];
   String? _courseId;
   bool _saving = false;
@@ -61,6 +76,16 @@ class OcrViewModel extends ChangeNotifier {
   OcrPhase get phase => _phase;
   ReadingStep get step => _step;
   List<OcrLine> get lines => _lines;
+
+  /// « Concepts repérés »: the likely ones; « Peut-être aussi »: the others.
+  List<OcrLine> get likelyLines => [for (final l in _lines) if (l.likely) l];
+  List<OcrLine> get maybeLines => [for (final l in _lines) if (!l.likely) l];
+
+  /// The course recognized from the document's words, pre-selected.
+  CourseMatch? get suggestion => _suggestion;
+  Course? get suggestedCourse =>
+      _suggestion == null ? null : _courses.where((c) => c.id == _suggestion!.courseId).firstOrNull;
+  String get _rawText => [for (final page in _pages) ...page].join('\n');
   List<Course> get courses => _courses;
   String? get courseId => _courseId;
   Course? get course => _courses.where((c) => c.id == _courseId).firstOrNull;
@@ -68,6 +93,10 @@ class OcrViewModel extends ChangeNotifier {
   ImportReport? get report => _report;
   int get selectedCount => _lines.where((l) => l.selected).length;
   List<String> get createdNames => [for (final l in _lines) if (l.selected) l.text];
+  Map<String, String> get _definitions => {
+        for (final l in _lines)
+          if (l.selected && l.definition.isNotEmpty) l.text: l.definition,
+      };
 
   /// 0 to 1, for the progress bar (one third per finished step).
   double get progress => switch (_phase) {
@@ -83,16 +112,39 @@ class OcrViewModel extends ChangeNotifier {
       _setStep(ReadingStep.readText);
       // 2. ML Kit reads each image, on the phone.
       for (final path in imagePaths) {
-        _rawLines.addAll(await _ocr.recognizeLines(path));
+        _pages.add(await _ocr.recognizeLines(path));
       }
       _setStep(ReadingStep.spotConcepts);
-      // 3. Lines become candidate concepts.
-      _lines = [for (final text in cleanLines(_rawLines)) OcrLine(text)];
+      // 3. Lines become candidate concepts (titles, dates, headers… are left out),
+      //    and the words of the document point to a course.
+      _lines = [
+        for (final concept in spotConcepts(_pages, courseNames: [for (final c in _courses) c.name]))
+          OcrLine.spotted(concept),
+      ];
+      _suggestion = suggestCourse(_rawText, await _vocabulary());
+      if (_suggestion != null) _courseId = _suggestion!.courseId;
       _phase = _lines.isEmpty ? OcrPhase.empty : OcrPhase.review;
     } catch (_) {
       _phase = OcrPhase.error;
     }
     notifyListeners();
+  }
+
+  /// Each course with the names of its concepts, for [suggestCourse].
+  Future<List<CourseVocabulary>> _vocabulary() async {
+    final names = {for (final c in await _conceptRepo.getAll()) c.id: c.name};
+    final links = await _courseRepo.getLinks();
+    return [
+      for (final course in _courses)
+        CourseVocabulary(
+          id: course.id,
+          name: course.name,
+          conceptNames: [
+            for (final link in links)
+              if (link.courseId == course.id && names[link.conceptId] != null) names[link.conceptId]!,
+          ],
+        ),
+    ];
   }
 
   void _setStep(ReadingStep step) {
@@ -141,7 +193,8 @@ class OcrViewModel extends ChangeNotifier {
         lines: chosen,
         sourcePath: sourcePath,
         sourceType: sourceType,
-        rawText: _rawLines.join('\n'),
+        rawText: _rawText,
+        definitions: _definitions,
         courseId: _courseId,
       );
       _phase = OcrPhase.done;
