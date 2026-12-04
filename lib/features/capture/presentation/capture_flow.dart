@@ -23,8 +23,9 @@ bool get photoCaptureSupported =>
 ///
 /// - « Écrire »: the concept form.
 /// - « Photographier »: the phone's camera app, then the OCR screen.
-/// - « Importer »: an image or a PDF from the phone's files; a PDF's first pages
-///   are rendered as images first.
+/// - « Importer »: one or several images or PDFs from the phone's files. One
+///   file goes to the OCR screen (a PDF's first pages are rendered first);
+///   several go to « Import intelligent », which sorts them.
 ///
 /// The picked file is kept in the app (it is the concept's source). No
 /// permission is requested in advance: Android's pickers need none.
@@ -58,9 +59,15 @@ Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool repl
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
       );
-      final path = picked.firstOrNull?.path;
-      if (path == null) return;
-      final kept = await photos.keep(path);
+      final paths = [for (final file in picked) if (file.path != null) file.path!];
+      if (paths.isEmpty) return;
+      if (paths.length > 1) {
+        // Personal photos are not copied: only the chosen files are kept.
+        await router.push(Routes.captureBatch, extra: paths);
+        await forgetPickedCopies();
+        return;
+      }
+      final kept = await photos.keep(paths.single);
       if (isPdfPath(kept)) {
         final pages = await pdfs.renderPages(kept);
         if (pages.imagePaths.isEmpty) throw StateError('no page');
@@ -85,5 +92,15 @@ Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool repl
           ? 'Impossible d\'ouvrir l\'appareil photo.'
           : 'Impossible d\'ouvrir ce fichier (PDF protégé ou abîmé ?).'),
     ));
+  }
+}
+
+/// The file picker copies the picked files into the app's cache; once sorted,
+/// those copies (personal photos included) are deleted.
+Future<void> forgetPickedCopies() async {
+  try {
+    await FilePicker.clearTemporaryFiles();
+  } catch (_) {
+    // Nothing to clean on this platform.
   }
 }

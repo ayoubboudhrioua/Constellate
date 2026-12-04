@@ -70,7 +70,7 @@ class _CaptureSheet extends StatelessWidget {
               choice: CaptureChoice.import,
               icon: Icons.image_outlined,
               title: 'Importer',
-              subtitle: 'Image ou PDF de la galerie',
+              subtitle: 'Images ou PDF : plusieurs à la fois, triés pour toi',
             ),
             const _Option(
               choice: CaptureChoice.write,

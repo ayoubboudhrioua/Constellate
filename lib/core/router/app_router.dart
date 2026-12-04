@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/capture/presentation/batch_import_screen.dart';
 import '../../features/capture/presentation/capture_flow.dart';
 import '../../features/capture/presentation/capture_sheet.dart';
 import '../../features/capture/presentation/ocr_screen.dart';
@@ -93,6 +94,10 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
       GoRoute(
         path: Routes.captureOcr,
         builder: (context, state) => OcrScreen(input: state.extra as CaptureInput?),
+      ),
+      GoRoute(
+        path: Routes.captureBatch,
+        builder: (context, state) => BatchImportScreen(paths: state.extra as List<String>? ?? const []),
       ),
       GoRoute(
         path: Routes.skyMode,

@@ -12,6 +12,7 @@ abstract final class Routes {
   // Full-screen routes (no tab bar).
   static const String review = '/review';
   static const String captureOcr = '/capture/ocr';
+  static const String captureBatch = '/capture/batch'; // « Import intelligent »
   static const String skyMode = '/mode-ciel';
 
   /// « Cours · étoile »: one course and its planets.
