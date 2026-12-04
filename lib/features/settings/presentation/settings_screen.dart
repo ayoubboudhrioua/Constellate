@@ -30,8 +30,9 @@ class SettingsScreen extends StatelessWidget {
       caption: 'Ton espace, ton rythme',
       title: 'Réglages',
       body: ListView(
-        // Bottom padding: room for the floating tab bar.
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, Spacing.sm, Spacing.screen, 120),
+        // Bottom padding: room for the floating tab bar (and the phone's navigation bar).
+        padding: EdgeInsets.fromLTRB(
+            Spacing.screen, Spacing.sm, Spacing.screen, MediaQuery.paddingOf(context).bottom + Spacing.xl),
         children: [
           SurfaceCard(
             caption: 'Apparence',

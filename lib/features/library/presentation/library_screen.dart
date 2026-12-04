@@ -49,14 +49,10 @@ class _LibraryView extends StatelessWidget {
     return AppScaffold(
       caption: 'Tous tes cours, tous tes concepts',
       title: 'Bibliothèque',
-      // Lifted above the floating tab bar.
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
-        child: ClayButton(
-          label: onCourses ? 'Nouveau cours' : 'Nouveau concept',
-          icon: Icons.add,
-          onPressed: () => onCourses ? _createCourse(context) : showConceptForm(context),
-        ),
+      floatingActionButton: ClayButton(
+        label: onCourses ? 'Nouveau cours' : 'Nouveau concept',
+        icon: Icons.add,
+        onPressed: () => onCourses ? _createCourse(context) : showConceptForm(context),
       ),
       body: Column(
         children: [
@@ -117,7 +113,7 @@ class _LibraryView extends StatelessWidget {
       }
       final rows = vm.courseRows;
       if (rows.isEmpty) return _NoMatch(query: vm.query);
-      return _list([for (final row in rows) _CourseTile(row: row)]);
+      return _list(context, [for (final row in rows) _CourseTile(row: row)]);
     }
 
     if (!vm.hasConcepts) {
@@ -128,12 +124,14 @@ class _LibraryView extends StatelessWidget {
     }
     final rows = vm.conceptRows;
     if (rows.isEmpty) return _NoMatch(query: vm.query);
-    return _list([for (final row in rows) _ConceptTile(row: row)]);
+    return _list(context, [for (final row in rows) _ConceptTile(row: row)]);
   }
 
   /// Bottom padding leaves room for the floating button.
-  Widget _list(List<Widget> tiles) => ListView.separated(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, 160),
+  // Bottom padding: the tab bar (and the phone's navigation bar), then room
+  // for the « Nouveau … » button.
+  Widget _list(BuildContext context, List<Widget> tiles) => ListView.separated(
+        padding: EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, MediaQuery.paddingOf(context).bottom + 88),
         itemCount: tiles.length,
         separatorBuilder: (_, _) => const SizedBox(height: Spacing.sm),
         itemBuilder: (_, index) => tiles[index],

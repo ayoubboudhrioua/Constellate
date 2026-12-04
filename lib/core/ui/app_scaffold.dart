@@ -95,7 +95,14 @@ class AppScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: floatingActionButton,
+      // Lifted above whatever covers the bottom of the screen: the floating tab
+      // bar on a tab, Android's own navigation bar (3 buttons or gesture pill).
+      floatingActionButton: floatingActionButton == null
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+              child: floatingActionButton,
+            ),
       body: AppBackground(
         child: SafeArea(
           bottom: false,

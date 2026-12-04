@@ -82,7 +82,8 @@ class _GalaxyViewState extends State<_GalaxyView> {
   Widget build(BuildContext context) {
     final vm = context.watch<GalaxyViewModel>();
     final textTheme = Theme.of(context).textTheme;
-    final bottomInset = MediaQuery.paddingOf(context).bottom + 84; // above the tab bar
+    // Just above the floating tab bar (paddingOf = the space it covers).
+    final bottomInset = MediaQuery.paddingOf(context).bottom + Spacing.md;
 
     Widget body;
     if (vm.error != null) {
