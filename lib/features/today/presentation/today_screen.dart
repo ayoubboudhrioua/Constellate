@@ -69,8 +69,8 @@ class _TodayView extends StatelessWidget {
   Widget _content(BuildContext context, TodayViewModel vm) {
     final items = vm.visibleItems;
     return ListView(
-      // Bottom padding: room for the floating tab bar.
-      padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, 110),
+      // Bottom padding: room for the floating tab bar (and the phone's navigation bar).
+      padding: EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, MediaQuery.paddingOf(context).bottom + Spacing.xl),
       children: [
         _Hero(vm: vm),
         const SizedBox(height: Spacing.lg),

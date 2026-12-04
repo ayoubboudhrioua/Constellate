@@ -68,7 +68,9 @@ class _SessionView extends StatelessWidget {
     return AppScaffold(
       leading: HeaderLeading.none,
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, Spacing.lg),
+        // Full screen: keep the buttons above Android's navigation bar.
+        padding: EdgeInsets.fromLTRB(
+            Spacing.screen, 0, Spacing.screen, Spacing.lg + MediaQuery.paddingOf(context).bottom),
         child: switch (vm.phase) {
           SessionPhase.loading => const Center(child: CircularProgressIndicator()),
           SessionPhase.error => StatusMessage.error(
