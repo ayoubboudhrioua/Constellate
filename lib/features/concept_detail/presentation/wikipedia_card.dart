@@ -91,6 +91,17 @@ class _WikipediaPanel extends StatelessWidget {
             searchButton('Réessayer'),
           ],
         ),
+      WikiState.busy => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Wikipédia est très sollicité en ce moment : réessaie dans une minute.',
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: Spacing.md),
+            searchButton('Réessayer'),
+          ],
+        ),
       WikiState.nothingFound => Text(
           'Wikipédia n\'a pas d\'article pour « ${concept.name} ».',
           style: textTheme.bodyMedium,

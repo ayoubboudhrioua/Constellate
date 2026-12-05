@@ -10,12 +10,19 @@ import '../domain/encyclopedia.dart';
 /// Only the searched term is sent: no account, no identifier, no personal data.
 /// The User-Agent names the app, as Wikimedia asks of automated clients.
 class WikipediaClient implements Encyclopedia {
-  WikipediaClient({HttpClient? http, this.languages = const ['fr', 'en'], this.timeout = const Duration(seconds: 8)})
-      : _http = http ?? HttpClient();
+  WikipediaClient({
+    HttpClient? http,
+    this.languages = const ['fr', 'en'],
+    this.timeout = const Duration(seconds: 8),
+    this.retryDelay = const Duration(seconds: 1),
+  }) : _http = http ?? HttpClient();
 
   final HttpClient _http;
   final List<String> languages;
   final Duration timeout;
+
+  /// When Wikipédia asks to slow down, the client waits this long and tries once more.
+  final Duration retryDelay;
 
   static const userAgent = 'Constellate/1.0 (student project; Flutter app)';
 
@@ -48,7 +55,18 @@ class WikipediaClient implements Encyclopedia {
     return const [];
   }
 
+  /// One polite retry when Wikipédia is busy, then [EncyclopediaUnavailable.busy].
   Future<Object?> _getJson(String language, String path, [Map<String, String>? query]) async {
+    try {
+      return await _getJsonOnce(language, path, query);
+    } on EncyclopediaUnavailable catch (e) {
+      if (!e.busy) rethrow;
+      await Future<void>.delayed(retryDelay);
+      return _getJsonOnce(language, path, query);
+    }
+  }
+
+  Future<Object?> _getJsonOnce(String language, String path, Map<String, String>? query) async {
     final uri = Uri.https('$language.wikipedia.org', path, query);
     try {
       final request = await _http.getUrl(uri).timeout(timeout);
@@ -58,6 +76,9 @@ class WikipediaClient implements Encyclopedia {
       final response = await request.close().timeout(timeout);
       final body = await response.transform(utf8.decoder).join().timeout(timeout);
       if (response.statusCode == HttpStatus.notFound) return null;
+      if (response.statusCode == HttpStatus.tooManyRequests || response.statusCode == HttpStatus.serviceUnavailable) {
+        throw const EncyclopediaUnavailable.busy();
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw EncyclopediaUnavailable('HTTP ${response.statusCode}');
       }

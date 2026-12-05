@@ -65,7 +65,10 @@ void main() {
     await scrollTo(tester, find.text('Revoir en priorité'));
     await tester.tap(find.text('Revoir en priorité'));
     await tester.pumpAndSettle();
-    expect(find.text('En retard de 2 jours : tu as demandé à le revoir'), findsOneWidget);
+    // The reason is in « Historique », at the top: scroll back up to it.
+    final reason = find.text('En retard de 2 jours : tu as demandé à le revoir');
+    await tester.scrollUntilVisible(reason, -200, scrollable: listScrollable);
+    expect(reason, findsOneWidget);
   });
 
   testWidgets('« Réviser · 2 min » opens a session for this concept', (tester) async {

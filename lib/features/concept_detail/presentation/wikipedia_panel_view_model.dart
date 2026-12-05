@@ -5,8 +5,9 @@ import '../../library/domain/concept_editor.dart';
 import '../../library/domain/concept_repository.dart';
 import '../../wikipedia/domain/encyclopedia.dart';
 
-/// idle (« Chercher sur Wikipédia ») → loading → found / nothingFound / offline.
-enum WikiState { idle, loading, found, nothingFound, offline }
+/// idle (« Chercher sur Wikipédia ») → loading → found / nothingFound /
+/// offline (no connection) / busy (Wikipédia asks to come back later).
+enum WikiState { idle, loading, found, nothingFound, offline, busy }
 
 /// ViewModel of the Wikipédia card on the Planète page. Nothing is sent before
 /// the student taps « Chercher sur Wikipédia ».
@@ -54,8 +55,8 @@ class WikipediaPanelViewModel extends ChangeNotifier {
       final existing = [for (final c in await _concepts.getAll()) c.name];
       _neighbours = newNeighbours(titles, conceptName: concept.name, existingNames: [...existing, summary.title]);
       _set(WikiState.found);
-    } on EncyclopediaUnavailable {
-      _set(WikiState.offline);
+    } on EncyclopediaUnavailable catch (e) {
+      _set(e.busy ? WikiState.busy : WikiState.offline);
     }
   }
 

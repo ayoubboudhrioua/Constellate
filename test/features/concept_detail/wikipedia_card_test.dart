@@ -108,4 +108,21 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('Wikipédia busy (too many requests): it says so, not « check your connection »', (tester) async {
+    await pumpApp(tester, location: Routes.concept(ospf), seed: seedDemo, overrides: [
+      Provider<Encyclopedia>.value(value: BusyEncyclopedia()),
+    ]);
+    await openWikipedia(tester);
+    await scrollTo(tester, find.text('Réessayer'));
+    expect(find.text('Wikipédia est très sollicité en ce moment : réessaie dans une minute.'), findsOneWidget);
+  });
+}
+
+class BusyEncyclopedia implements Encyclopedia {
+  @override
+  Future<WikiSummary?> summary(String term) async => throw const EncyclopediaUnavailable.busy();
+
+  @override
+  Future<List<String>> related(String term, {int limit = 8}) async => throw const EncyclopediaUnavailable.busy();
 }

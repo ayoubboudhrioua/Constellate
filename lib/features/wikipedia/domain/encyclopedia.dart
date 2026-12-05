@@ -27,11 +27,16 @@ class WikiSummary {
   String shortDefinition({int maxLength = 280}) => shortenText(extract, maxLength: maxLength);
 }
 
-/// The encyclopedia could not be reached (no network, timeout, server error).
+/// The encyclopedia could not be reached (no network, timeout, server error),
+/// or it asked to slow down ([busy]: too many requests).
 class EncyclopediaUnavailable implements Exception {
-  const EncyclopediaUnavailable([this.reason = '']);
+  const EncyclopediaUnavailable([this.reason = '']) : busy = false;
+
+  /// Wikipédia answered « too many requests » (HTTP 429) or « overloaded » (503).
+  const EncyclopediaUnavailable.busy() : reason = 'busy', busy = true;
 
   final String reason;
+  final bool busy;
 
   @override
   String toString() => 'EncyclopediaUnavailable($reason)';
