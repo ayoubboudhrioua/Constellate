@@ -25,6 +25,7 @@ import '../domain/relation_repository.dart';
 import 'concept_detail_view_model.dart';
 import 'relation_picker.dart';
 import 'review_timeline.dart';
+import 'wikipedia_card.dart';
 
 /// « Planète »: one concept — its planet, when it was last reviewed and where
 /// it comes from, its history, the concepts it is linked to, its definition and
@@ -107,6 +108,8 @@ class _ConceptDetailView extends StatelessWidget {
           _LinkedTo(vm: vm),
           const SizedBox(height: Spacing.lg),
           _DefinitionCard(vm: vm),
+          const SizedBox(height: Spacing.lg),
+          WikipediaCard(key: ValueKey(concept.id), concept: concept, course: firstCourse),
           const SizedBox(height: Spacing.lg),
           _SourcesCard(vm: vm),
           const SizedBox(height: Spacing.lg),

@@ -587,3 +587,47 @@ their tests.
 
 **Owner:** Rana Touati (design system). **Read closely:** `GalaxyPainter._paintNames`: how the label side is
 chosen from the planet's position relative to its star.
+
+## D3. After the first phone test (4 Dec 2026, Samsung Galaxy A26)
+
+Ayoub's critiques (`docs/phone-results.md`): buttons hidden behind the phone's navigation bar; the OCR
+proposes everything (titles, dates…); an idea: sort documents automatically and file them in the right
+galaxy; Wikipédia was missing. Each became one branch.
+
+### D3.1 Buttons above the navigation bar — done (`fix/system-nav-bar`)
+- On phones with the ◁ ○ □ bar, « Nouveau … » (Bibliothèque) hid under the floating tab bar and the
+  review buttons under the system bar. Bottom spacing now comes from `MediaQuery.paddingOf(context)`
+  (inside a tab: exactly what the tab bar covers) instead of fixed numbers; `AppScaffold` lifts any FAB.
+- Files: `app_scaffold.dart`, `library_screen.dart`, `review_session_screen.dart`, `settings_screen.dart`,
+  `today_screen.dart`, `galaxy_screen.dart`; test `test/core/router/system_nav_bar_test.dart` (fakes a 48 dp bar).
+- Owner: Rana Touati. **Read closely:** why `paddingOf` is 124 dp inside a tab on such a phone (68 bar +
+  8 margin + 48 system bar), because the shell's `Scaffold(extendBody: true)` adds the tab bar to it.
+
+### D3.2 Smarter OCR — done (`feat/smarter-ocr`)
+- `concept_spotter.dart` (pure Dart, rules, unit-tested) leaves out titles, dates, times, page numbers,
+  links, school / teacher lines, headers and footers repeated on several pages, questions, long sentences.
+  « Terme : définition » and « Le X est … » keep the definition (even on two lines). Chapter titles and
+  lowercase lines are « Peut-être aussi », not pre-selected.
+- `course_suggestion.dart`: 2 points per course-name word found, 1 per known concept found; a tie means no
+  guess. The OCR screen pre-selects that course and says why.
+- Owner: Mohamed Amine El Ghezal. **Read closely:** `spotLine`, the order of the rules (noise → heading →
+  « term : definition » → « X est … » → short name).
+
+### D3.3 « Import intelligent » — done (`feat/smart-import`)
+- « Importer » accepts several files. `document_sorter.dart` says « course material » (concepts found, enough
+  text, or a known course) or « personal » (little text, chat words). The batch screen shows each verdict
+  and course; personal photos start switched off and are **never copied** into the app; the picker's
+  temporary copies are cleared afterwards.
+- Not done on purpose: scanning the whole gallery by itself (needs a new package and access to every photo).
+- Owner: Mohamed Amine El Ghezal. **Read closely:** `BatchImportViewModel.create`: only included files are
+  copied (`PhotoStore.keep`), after the student's check.
+
+### D3.4 Wikipédia — done (`feat/wikipedia`)
+- `features/wikipedia/`: `Encyclopedia` interface (domain), `WikipediaClient` (data, `dart:io`, no new
+  package): French then English, summary + « morelike » neighbours. Parsing is separate and tested on real
+  answers. Busy (HTTP 429/503) → one retry after 1 s, then an honest « très sollicité » message.
+- Planète page: card « Wikipédia », only on tap; « Utiliser comme définition » (asks before replacing);
+  « Notions voisines » = the mockup's « Lacunes »: + adds to the concept's course, × hides.
+- INTERNET permission added to the main manifest (the release APK had none). `CLAUDE.md` scope updated.
+- Owner: Abdelaziz Addali. **Read closely:** `WikipediaClient._getJson`: which errors become « offline »,
+  which become « busy », and why only the term is sent (User-Agent names the app, nothing personal).
