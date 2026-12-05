@@ -26,10 +26,15 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 11. Data control (JSON export, delete all data)
 12. Added 2 Dec 2026 to match the mockups (`desired_screenshots/`): daily reminders (local notifications),
     Mode Ciel (compass), home-screen widget « À revoir en priorité », PDF import (pages rendered, then OCR)
+13. Added 4 Dec 2026 after the phone test: a rule-based concept spotter for the OCR (no titles, dates,
+    headers…), « Import intelligent » (several files sorted: course material vs personal photo, filed in
+    the course their words point to), and Wikipédia on the Planète page — on demand only, the one
+    network use (`dart:io`, no extra package); the concept name is the only thing sent.
 
 ### Out of scope (do NOT build)
-Accounts, backend, sync, AI, Wikipedia (« Lacunes »), memory percentages / forgetting curves, iOS build,
-Arabic OCR, a custom camera screen (needs the `camera` package, not approved).
+Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /
+forgetting curves, iOS build, Arabic OCR, a custom camera screen (needs the `camera` package, not approved),
+scanning the whole gallery on its own (needs a new package and access to every photo: ask first).
 Leave a `// TODO(post-mvp):` comment where one would plug in, nothing more.
 
 ## Tech stack (fixed — do not swap without asking)

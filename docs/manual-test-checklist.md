@@ -67,7 +67,7 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | Id | Step | Expected |
 | --- | --- | --- |
 | D1 | « + » → « Photographier » | The phone's camera app opens. **Constellate itself asks for no permission** |
-| D2 | Take the photo, confirm | The reading screen: the photo, a progress (« Garder l'image sur le téléphone », « Lire l'écriture », « Repérer les concepts »), then « Concepts repérés · N » as chips |
+| D2 | Take the photo, confirm | The reading screen: the photo, a progress (« Garder l'image sur le téléphone », « Lire l'écriture », « Repérer les concepts »), then « Concepts repérés · N » as chips: only the notions, no title, date or teacher name |
 | D3 | Tap × on a wrong line, tap a line to correct it, choose a course, « Modeler 2 planètes » | A short ending (« Voir dans la galaxie », « Capturer une autre note »); the course's star has 2 new planets |
 | D4 | Open one of them | Its Planète page shows the photo as its source, with the line it came from |
 | D5 | Photograph a blank wall | « Aucun texte reconnu. Essaie avec plus de lumière, ou cadre le tableau de plus près. » + « Reprendre une photo » |
@@ -151,3 +151,37 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | K3 | « Modeler N planètes », then open one of them | « D'où vient ce concept ? » shows a PDF icon and « PDF » |
 | K4 | Import a password-protected PDF | A clear message: « Impossible d'ouvrir ce fichier (PDF protégé ou abîmé ?). » |
 | K5 | « Importer » → pick a photo instead | Same flow as « Photographier » |
+
+## L. Smarter reading and « Import intelligent »
+
+Prepare: a real course handout (photo or PDF) with a title, a date, the teacher's name and page numbers;
+2 personal photos (a selfie, a chat screenshot).
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| L1 | Demo loaded; « + » → « Photographier » the handout | Title, date, school, teacher, page numbers and questions are **not** proposed; chapter titles wait under « Peut-être aussi » (not selected) |
+| L2 | Same screen, a line « Terme : définition » on the handout | Its chip has a small note icon; after « Modeler », the planet's page shows that definition |
+| L3 | The handout is about a demo course (e.g. OSPF, Table de routage) | That course is already selected, with « N notions de « Réseaux IP » reconnues dans ce document » |
+| L4 | « + » → « Importer » → pick the handout **and** the 2 personal photos | « Trie tes documents »: the handout is « Document de cours » with its course, the 2 others « Photo personnelle », switched off |
+| L5 | « Modeler N planètes » | « N planètes de plus »; « 2 mis de côté, rien n'en a été gardé » |
+| L6 | Switch a personal photo on by hand before modelling | It is imported too (its course can be chosen) |
+
+## M. Wikipédia (needs the internet: airplane mode **off**)
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| M1 | Planète page of OSPF → card « Wikipédia » | « Le nom du concept est envoyé à Wikipédia ; rien d'autre. » and « Chercher sur Wikipédia »; nothing is loaded before the tap |
+| M2 | « Chercher sur Wikipédia » | « Open Shortest Path First », a short summary, « Source : Wikipédia, CC BY-SA » |
+| M3 | « Remplacer ma définition » → « Remplacer » | The Définition card shows the summary; the card says « C'est ta définition. » |
+| M4 | « Notions voisines » → + on one | « « … » ajouté à « Réseaux IP ». »; a new planet in that course, with its summary as definition |
+| M5 | × on another neighbour | It disappears |
+| M6 | Airplane mode **on**, then « Chercher sur Wikipédia » on another concept | « Wikipédia n'est pas joignable : vérifie ta connexion… » and « Réessayer »; the rest of the app still works |
+
+## N. Phones with the 3-button navigation bar (◁ ○ □)
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| N1 | *Settings → Display → Navigation bar → Buttons* | — |
+| N2 | Bibliothèque | « Nouveau cours » / « Nouveau concept » sits fully above the tab bar |
+| N3 | Révision: « Voir la réponse », then the 4 grades | All above the ◁ ○ □ bar, fully tappable |
+| N4 | Liste, Réglages: scroll to the bottom | The last item is fully visible above the tab bar |
