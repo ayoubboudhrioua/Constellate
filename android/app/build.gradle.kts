@@ -60,6 +60,11 @@ android {
         release {
             // Never the debug key: without android/key.properties a release build stops (see below).
             signingConfig = signingConfigs.getByName("release")
+            // Keep rules for R8: ML Kit's unused language recognizers, Gson for notifications.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
