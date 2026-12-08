@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'core/database/app_database.dart';
@@ -8,12 +11,14 @@ import 'core/database/drift_settings_store.dart';
 import 'core/settings/app_settings.dart';
 import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
+import 'features/capture/data/pdfrx_page_renderer.dart';
 import 'features/home_widget/data/android_home_widget_publisher.dart';
 import 'features/home_widget/domain/widget_snapshot.dart';
 import 'features/library/data/drift_course_repository.dart';
 import 'features/reminders/data/local_reminder_notifier.dart';
 import 'features/reminders/domain/reminder_scheduler.dart';
 import 'features/review/data/drift_review_repository.dart';
+import 'features/settings/data/share_plus_data_exporter.dart';
 import 'providers.dart';
 
 /// Starts the app: prepares French dates, opens the database on the phone,
@@ -26,6 +31,7 @@ Future<void> main() async {
   await initializeDateFormatting('fr_FR');
   registerFontLicenses();
 
+  unawaited(_deleteTemporaryCopies());
   final db = AppDatabase();
   final settings = await AppSettings.load(DriftSettingsStore(db));
 
@@ -59,4 +65,16 @@ Future<void> main() async {
     initialLocation: openedFromReminder || openedFromWidget ? Routes.review : Routes.galaxy,
     routeRequests: routeRequests,
   ));
+}
+
+/// Temporary copies left by the previous run go: a JSON export (all the study
+/// data) and the page images of a PDF reading that was cut short.
+Future<void> _deleteTemporaryCopies() async {
+  try {
+    final temporaryFolder = await getTemporaryDirectory();
+    await SharePlusDataExporter.deleteOldExports(temporaryFolder);
+    await PdfrxPageRenderer.deleteLeftovers(temporaryFolder);
+  } catch (_) {
+    // Best effort: whatever is missed is tried again at the next start.
+  }
 }
