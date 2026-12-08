@@ -5,13 +5,28 @@ import 'source_repository.dart';
 
 /// What « Créer N concepts » did.
 class ImportReport {
-  const ImportReport({required this.created, required this.alreadyThere});
+  const ImportReport({
+    required this.created,
+    required this.alreadyThere,
+    this.sourceId,
+    this.createdConceptIds = const [],
+    this.linkedConceptIds = const [],
+  });
 
   /// New concepts.
   final int created;
 
   /// Lines that matched an existing concept: linked (to the course) instead of duplicated.
   final int alreadyThere;
+
+  /// The source made for the photo (or PDF).
+  final String? sourceId;
+
+  /// The concepts this import created (for « Retirer » in « Photos de cours automatiques »).
+  final List<String> createdConceptIds;
+
+  /// Existing concepts this import linked to the course; they were not in it before.
+  final List<String> linkedConceptIds;
 }
 
 /// Turns the lines chosen on the OCR screen into concepts (with the definition
@@ -47,6 +62,12 @@ class CaptureImporter {
     );
     var created = 0;
     var alreadyThere = 0;
+    final createdIds = <String>[];
+    final linkedIds = <String>[];
+    // What was already in the course, so « Retirer » only unlinks what this import linked.
+    final inCourseBefore = courseId == null
+        ? const <String>{}
+        : {for (final link in await courses.getLinks()) if (link.courseId == courseId) link.conceptId};
     for (final line in lines) {
       final result = await editor.add(name: line, definition: definitions[line] ?? '', courseId: courseId);
       final String conceptId;
@@ -54,10 +75,17 @@ class CaptureImporter {
         case Saved(:final concept):
           created++;
           conceptId = concept.id;
+          createdIds.add(concept.id);
         case DuplicateName(:final existing):
           alreadyThere++;
           conceptId = existing.id;
-          if (courseId != null) await courses.link(courseId: courseId, conceptId: conceptId);
+          if (courseId != null) {
+            final newLink = !inCourseBefore.contains(conceptId) &&
+                !createdIds.contains(conceptId) &&
+                !linkedIds.contains(conceptId);
+            await courses.link(courseId: courseId, conceptId: conceptId);
+            if (newLink) linkedIds.add(conceptId);
+          }
           // An existing concept without a definition gets the one the document gives.
           final definition = definitions[line];
           if (existing.definition.isEmpty && definition != null) {
@@ -68,6 +96,12 @@ class CaptureImporter {
       }
       await sources.addEvidence(conceptId: conceptId, sourceId: source.id, excerpt: line);
     }
-    return ImportReport(created: created, alreadyThere: alreadyThere);
+    return ImportReport(
+      created: created,
+      alreadyThere: alreadyThere,
+      sourceId: source.id,
+      createdConceptIds: createdIds,
+      linkedConceptIds: linkedIds,
+    );
   }
 }
