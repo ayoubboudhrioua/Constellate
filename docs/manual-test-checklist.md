@@ -198,7 +198,7 @@ Needs the keystore and `android/key.properties` (see `docs/security.md` §2), th
 | O3 | Uninstall the old Constellate (long-press the icon → Uninstall), then `adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` | Installs; the app starts on the onboarding (the old data is gone: that is why O1 comes first) |
 | O4 | « Explorer un cours démo » → Liste → « Commencer » → answer one card | The review works; the Liste updates |
 | O5 | Long-press the home screen → Widgets → Constellate → « À revoir en priorité » | The widget is in the list and shows the most urgent concept |
-| O6 | Tap the widget, app closed, then again with the app in the background | Both times the app opens on the review (never « Page Not Found ») |
+| O6 | Tap the widget, app closed, then again with the app in the background, then once more after `adb shell am kill tn.supcom.constellate` (app in the background) | Every time the app opens on the review (never « Page Not Found », never the Galaxie) |
 | O7 | Réglages → « Rappel quotidien » on, at the next possible time; restart the phone | The reminder still arrives after the reboot |
 | O8 | Airplane mode off; Planète page of OSPF → « Chercher sur Wikipédia » | The summary and « Source : Wikipédia, CC BY-SA » appear |
 | O9 | Install the next release APK over this one (same key) | It updates in place: the data is still there |
