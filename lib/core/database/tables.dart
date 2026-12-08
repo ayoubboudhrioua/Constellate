@@ -4,7 +4,7 @@ import '../domain/edge_type.dart';
 import '../domain/grade.dart';
 import '../domain/source.dart';
 
-// The 9 tables of the CLAUDE.md data model, plus `app_settings`.
+// The 9 tables of the CLAUDE.md data model, plus `app_settings` and `gallery_items`.
 //
 // Drift turns each class into a SQLite table (class `CourseConcepts` → table
 // `course_concepts`, getter `createdAt` → column `created_at`) and generates a
@@ -182,4 +182,36 @@ class AppSettingsEntries extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// « Photos de cours automatiques »: every gallery photo the watcher looked at,
+/// so none is read twice. Added in schema version 2.
+///
+/// For a photo judged personal only the gallery id, the verdict and the reason
+/// are kept: never a copy, never its text. `pending_json` (the suggested notions
+/// and the text read) exists only while a course-looking photo waits in
+/// « À vérifier ». Verdicts are stored by name (`GalleryVerdict` in
+/// `features/gallery_watch/domain/gallery_item.dart`).
+@DataClassName('GalleryItemRow')
+class GalleryItems extends Table {
+  /// The gallery's own id (MediaStore id on Android).
+  TextColumn get assetId => text()();
+  DateTimeColumn get seenAt => dateTime()();
+  TextColumn get verdict => text()();
+  BoolColumn get isScreenshot => boolean().withDefault(const Constant(false))();
+  TextColumn get reason => text().withDefault(const Constant(''))();
+
+  /// The course it was filed in, or suggested for.
+  TextColumn get courseId => text().nullable().references(Courses, #id, onDelete: KeyAction.setNull)();
+
+  /// The source the import created (« Retirer » deletes it).
+  TextColumn get sourceId => text().nullable().references(Sources, #id, onDelete: KeyAction.setNull)();
+  TextColumn get pendingJson => text().nullable()();
+
+  /// JSON lists of concept ids, for « Retirer »: created by the import, and linked by it to the course.
+  TextColumn get createdConceptIds => text().nullable()();
+  TextColumn get linkedConceptIds => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {assetId};
 }

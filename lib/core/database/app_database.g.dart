@@ -3427,6 +3427,659 @@ class AppSettingsEntriesCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $GalleryItemsTable extends GalleryItems
+    with TableInfo<$GalleryItemsTable, GalleryItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GalleryItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _assetIdMeta = const VerificationMeta(
+    'assetId',
+  );
+  @override
+  late final GeneratedColumn<String> assetId = GeneratedColumn<String>(
+    'asset_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seenAtMeta = const VerificationMeta('seenAt');
+  @override
+  late final GeneratedColumn<DateTime> seenAt = GeneratedColumn<DateTime>(
+    'seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verdictMeta = const VerificationMeta(
+    'verdict',
+  );
+  @override
+  late final GeneratedColumn<String> verdict = GeneratedColumn<String>(
+    'verdict',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isScreenshotMeta = const VerificationMeta(
+    'isScreenshot',
+  );
+  @override
+  late final GeneratedColumn<bool> isScreenshot = GeneratedColumn<bool>(
+    'is_screenshot',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_screenshot" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _courseIdMeta = const VerificationMeta(
+    'courseId',
+  );
+  @override
+  late final GeneratedColumn<String> courseId = GeneratedColumn<String>(
+    'course_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES courses (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sources (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _pendingJsonMeta = const VerificationMeta(
+    'pendingJson',
+  );
+  @override
+  late final GeneratedColumn<String> pendingJson = GeneratedColumn<String>(
+    'pending_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdConceptIdsMeta = const VerificationMeta(
+    'createdConceptIds',
+  );
+  @override
+  late final GeneratedColumn<String> createdConceptIds =
+      GeneratedColumn<String>(
+        'created_concept_ids',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _linkedConceptIdsMeta = const VerificationMeta(
+    'linkedConceptIds',
+  );
+  @override
+  late final GeneratedColumn<String> linkedConceptIds = GeneratedColumn<String>(
+    'linked_concept_ids',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    assetId,
+    seenAt,
+    verdict,
+    isScreenshot,
+    reason,
+    courseId,
+    sourceId,
+    pendingJson,
+    createdConceptIds,
+    linkedConceptIds,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'gallery_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GalleryItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('asset_id')) {
+      context.handle(
+        _assetIdMeta,
+        assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_assetIdMeta);
+    }
+    if (data.containsKey('seen_at')) {
+      context.handle(
+        _seenAtMeta,
+        seenAt.isAcceptableOrUnknown(data['seen_at']!, _seenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seenAtMeta);
+    }
+    if (data.containsKey('verdict')) {
+      context.handle(
+        _verdictMeta,
+        verdict.isAcceptableOrUnknown(data['verdict']!, _verdictMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_verdictMeta);
+    }
+    if (data.containsKey('is_screenshot')) {
+      context.handle(
+        _isScreenshotMeta,
+        isScreenshot.isAcceptableOrUnknown(
+          data['is_screenshot']!,
+          _isScreenshotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('course_id')) {
+      context.handle(
+        _courseIdMeta,
+        courseId.isAcceptableOrUnknown(data['course_id']!, _courseIdMeta),
+      );
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    }
+    if (data.containsKey('pending_json')) {
+      context.handle(
+        _pendingJsonMeta,
+        pendingJson.isAcceptableOrUnknown(
+          data['pending_json']!,
+          _pendingJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_concept_ids')) {
+      context.handle(
+        _createdConceptIdsMeta,
+        createdConceptIds.isAcceptableOrUnknown(
+          data['created_concept_ids']!,
+          _createdConceptIdsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_concept_ids')) {
+      context.handle(
+        _linkedConceptIdsMeta,
+        linkedConceptIds.isAcceptableOrUnknown(
+          data['linked_concept_ids']!,
+          _linkedConceptIdsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {assetId};
+  @override
+  GalleryItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GalleryItemRow(
+      assetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}asset_id'],
+      )!,
+      seenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}seen_at'],
+      )!,
+      verdict: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verdict'],
+      )!,
+      isScreenshot: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_screenshot'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      )!,
+      courseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}course_id'],
+      ),
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      ),
+      pendingJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pending_json'],
+      ),
+      createdConceptIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_concept_ids'],
+      ),
+      linkedConceptIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_concept_ids'],
+      ),
+    );
+  }
+
+  @override
+  $GalleryItemsTable createAlias(String alias) {
+    return $GalleryItemsTable(attachedDatabase, alias);
+  }
+}
+
+class GalleryItemRow extends DataClass implements Insertable<GalleryItemRow> {
+  /// The gallery's own id (MediaStore id on Android).
+  final String assetId;
+  final DateTime seenAt;
+  final String verdict;
+  final bool isScreenshot;
+  final String reason;
+
+  /// The course it was filed in, or suggested for.
+  final String? courseId;
+
+  /// The source the import created (« Retirer » deletes it).
+  final String? sourceId;
+  final String? pendingJson;
+
+  /// JSON lists of concept ids, for « Retirer »: created by the import, and linked by it to the course.
+  final String? createdConceptIds;
+  final String? linkedConceptIds;
+  const GalleryItemRow({
+    required this.assetId,
+    required this.seenAt,
+    required this.verdict,
+    required this.isScreenshot,
+    required this.reason,
+    this.courseId,
+    this.sourceId,
+    this.pendingJson,
+    this.createdConceptIds,
+    this.linkedConceptIds,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['asset_id'] = Variable<String>(assetId);
+    map['seen_at'] = Variable<DateTime>(seenAt);
+    map['verdict'] = Variable<String>(verdict);
+    map['is_screenshot'] = Variable<bool>(isScreenshot);
+    map['reason'] = Variable<String>(reason);
+    if (!nullToAbsent || courseId != null) {
+      map['course_id'] = Variable<String>(courseId);
+    }
+    if (!nullToAbsent || sourceId != null) {
+      map['source_id'] = Variable<String>(sourceId);
+    }
+    if (!nullToAbsent || pendingJson != null) {
+      map['pending_json'] = Variable<String>(pendingJson);
+    }
+    if (!nullToAbsent || createdConceptIds != null) {
+      map['created_concept_ids'] = Variable<String>(createdConceptIds);
+    }
+    if (!nullToAbsent || linkedConceptIds != null) {
+      map['linked_concept_ids'] = Variable<String>(linkedConceptIds);
+    }
+    return map;
+  }
+
+  GalleryItemsCompanion toCompanion(bool nullToAbsent) {
+    return GalleryItemsCompanion(
+      assetId: Value(assetId),
+      seenAt: Value(seenAt),
+      verdict: Value(verdict),
+      isScreenshot: Value(isScreenshot),
+      reason: Value(reason),
+      courseId: courseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(courseId),
+      sourceId: sourceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceId),
+      pendingJson: pendingJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pendingJson),
+      createdConceptIds: createdConceptIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdConceptIds),
+      linkedConceptIds: linkedConceptIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedConceptIds),
+    );
+  }
+
+  factory GalleryItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GalleryItemRow(
+      assetId: serializer.fromJson<String>(json['assetId']),
+      seenAt: serializer.fromJson<DateTime>(json['seenAt']),
+      verdict: serializer.fromJson<String>(json['verdict']),
+      isScreenshot: serializer.fromJson<bool>(json['isScreenshot']),
+      reason: serializer.fromJson<String>(json['reason']),
+      courseId: serializer.fromJson<String?>(json['courseId']),
+      sourceId: serializer.fromJson<String?>(json['sourceId']),
+      pendingJson: serializer.fromJson<String?>(json['pendingJson']),
+      createdConceptIds: serializer.fromJson<String?>(
+        json['createdConceptIds'],
+      ),
+      linkedConceptIds: serializer.fromJson<String?>(json['linkedConceptIds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'assetId': serializer.toJson<String>(assetId),
+      'seenAt': serializer.toJson<DateTime>(seenAt),
+      'verdict': serializer.toJson<String>(verdict),
+      'isScreenshot': serializer.toJson<bool>(isScreenshot),
+      'reason': serializer.toJson<String>(reason),
+      'courseId': serializer.toJson<String?>(courseId),
+      'sourceId': serializer.toJson<String?>(sourceId),
+      'pendingJson': serializer.toJson<String?>(pendingJson),
+      'createdConceptIds': serializer.toJson<String?>(createdConceptIds),
+      'linkedConceptIds': serializer.toJson<String?>(linkedConceptIds),
+    };
+  }
+
+  GalleryItemRow copyWith({
+    String? assetId,
+    DateTime? seenAt,
+    String? verdict,
+    bool? isScreenshot,
+    String? reason,
+    Value<String?> courseId = const Value.absent(),
+    Value<String?> sourceId = const Value.absent(),
+    Value<String?> pendingJson = const Value.absent(),
+    Value<String?> createdConceptIds = const Value.absent(),
+    Value<String?> linkedConceptIds = const Value.absent(),
+  }) => GalleryItemRow(
+    assetId: assetId ?? this.assetId,
+    seenAt: seenAt ?? this.seenAt,
+    verdict: verdict ?? this.verdict,
+    isScreenshot: isScreenshot ?? this.isScreenshot,
+    reason: reason ?? this.reason,
+    courseId: courseId.present ? courseId.value : this.courseId,
+    sourceId: sourceId.present ? sourceId.value : this.sourceId,
+    pendingJson: pendingJson.present ? pendingJson.value : this.pendingJson,
+    createdConceptIds: createdConceptIds.present
+        ? createdConceptIds.value
+        : this.createdConceptIds,
+    linkedConceptIds: linkedConceptIds.present
+        ? linkedConceptIds.value
+        : this.linkedConceptIds,
+  );
+  GalleryItemRow copyWithCompanion(GalleryItemsCompanion data) {
+    return GalleryItemRow(
+      assetId: data.assetId.present ? data.assetId.value : this.assetId,
+      seenAt: data.seenAt.present ? data.seenAt.value : this.seenAt,
+      verdict: data.verdict.present ? data.verdict.value : this.verdict,
+      isScreenshot: data.isScreenshot.present
+          ? data.isScreenshot.value
+          : this.isScreenshot,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      courseId: data.courseId.present ? data.courseId.value : this.courseId,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      pendingJson: data.pendingJson.present
+          ? data.pendingJson.value
+          : this.pendingJson,
+      createdConceptIds: data.createdConceptIds.present
+          ? data.createdConceptIds.value
+          : this.createdConceptIds,
+      linkedConceptIds: data.linkedConceptIds.present
+          ? data.linkedConceptIds.value
+          : this.linkedConceptIds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GalleryItemRow(')
+          ..write('assetId: $assetId, ')
+          ..write('seenAt: $seenAt, ')
+          ..write('verdict: $verdict, ')
+          ..write('isScreenshot: $isScreenshot, ')
+          ..write('reason: $reason, ')
+          ..write('courseId: $courseId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('pendingJson: $pendingJson, ')
+          ..write('createdConceptIds: $createdConceptIds, ')
+          ..write('linkedConceptIds: $linkedConceptIds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    assetId,
+    seenAt,
+    verdict,
+    isScreenshot,
+    reason,
+    courseId,
+    sourceId,
+    pendingJson,
+    createdConceptIds,
+    linkedConceptIds,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GalleryItemRow &&
+          other.assetId == this.assetId &&
+          other.seenAt == this.seenAt &&
+          other.verdict == this.verdict &&
+          other.isScreenshot == this.isScreenshot &&
+          other.reason == this.reason &&
+          other.courseId == this.courseId &&
+          other.sourceId == this.sourceId &&
+          other.pendingJson == this.pendingJson &&
+          other.createdConceptIds == this.createdConceptIds &&
+          other.linkedConceptIds == this.linkedConceptIds);
+}
+
+class GalleryItemsCompanion extends UpdateCompanion<GalleryItemRow> {
+  final Value<String> assetId;
+  final Value<DateTime> seenAt;
+  final Value<String> verdict;
+  final Value<bool> isScreenshot;
+  final Value<String> reason;
+  final Value<String?> courseId;
+  final Value<String?> sourceId;
+  final Value<String?> pendingJson;
+  final Value<String?> createdConceptIds;
+  final Value<String?> linkedConceptIds;
+  final Value<int> rowid;
+  const GalleryItemsCompanion({
+    this.assetId = const Value.absent(),
+    this.seenAt = const Value.absent(),
+    this.verdict = const Value.absent(),
+    this.isScreenshot = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.courseId = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.pendingJson = const Value.absent(),
+    this.createdConceptIds = const Value.absent(),
+    this.linkedConceptIds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GalleryItemsCompanion.insert({
+    required String assetId,
+    required DateTime seenAt,
+    required String verdict,
+    this.isScreenshot = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.courseId = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.pendingJson = const Value.absent(),
+    this.createdConceptIds = const Value.absent(),
+    this.linkedConceptIds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : assetId = Value(assetId),
+       seenAt = Value(seenAt),
+       verdict = Value(verdict);
+  static Insertable<GalleryItemRow> custom({
+    Expression<String>? assetId,
+    Expression<DateTime>? seenAt,
+    Expression<String>? verdict,
+    Expression<bool>? isScreenshot,
+    Expression<String>? reason,
+    Expression<String>? courseId,
+    Expression<String>? sourceId,
+    Expression<String>? pendingJson,
+    Expression<String>? createdConceptIds,
+    Expression<String>? linkedConceptIds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (assetId != null) 'asset_id': assetId,
+      if (seenAt != null) 'seen_at': seenAt,
+      if (verdict != null) 'verdict': verdict,
+      if (isScreenshot != null) 'is_screenshot': isScreenshot,
+      if (reason != null) 'reason': reason,
+      if (courseId != null) 'course_id': courseId,
+      if (sourceId != null) 'source_id': sourceId,
+      if (pendingJson != null) 'pending_json': pendingJson,
+      if (createdConceptIds != null) 'created_concept_ids': createdConceptIds,
+      if (linkedConceptIds != null) 'linked_concept_ids': linkedConceptIds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GalleryItemsCompanion copyWith({
+    Value<String>? assetId,
+    Value<DateTime>? seenAt,
+    Value<String>? verdict,
+    Value<bool>? isScreenshot,
+    Value<String>? reason,
+    Value<String?>? courseId,
+    Value<String?>? sourceId,
+    Value<String?>? pendingJson,
+    Value<String?>? createdConceptIds,
+    Value<String?>? linkedConceptIds,
+    Value<int>? rowid,
+  }) {
+    return GalleryItemsCompanion(
+      assetId: assetId ?? this.assetId,
+      seenAt: seenAt ?? this.seenAt,
+      verdict: verdict ?? this.verdict,
+      isScreenshot: isScreenshot ?? this.isScreenshot,
+      reason: reason ?? this.reason,
+      courseId: courseId ?? this.courseId,
+      sourceId: sourceId ?? this.sourceId,
+      pendingJson: pendingJson ?? this.pendingJson,
+      createdConceptIds: createdConceptIds ?? this.createdConceptIds,
+      linkedConceptIds: linkedConceptIds ?? this.linkedConceptIds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (assetId.present) {
+      map['asset_id'] = Variable<String>(assetId.value);
+    }
+    if (seenAt.present) {
+      map['seen_at'] = Variable<DateTime>(seenAt.value);
+    }
+    if (verdict.present) {
+      map['verdict'] = Variable<String>(verdict.value);
+    }
+    if (isScreenshot.present) {
+      map['is_screenshot'] = Variable<bool>(isScreenshot.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (courseId.present) {
+      map['course_id'] = Variable<String>(courseId.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (pendingJson.present) {
+      map['pending_json'] = Variable<String>(pendingJson.value);
+    }
+    if (createdConceptIds.present) {
+      map['created_concept_ids'] = Variable<String>(createdConceptIds.value);
+    }
+    if (linkedConceptIds.present) {
+      map['linked_concept_ids'] = Variable<String>(linkedConceptIds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GalleryItemsCompanion(')
+          ..write('assetId: $assetId, ')
+          ..write('seenAt: $seenAt, ')
+          ..write('verdict: $verdict, ')
+          ..write('isScreenshot: $isScreenshot, ')
+          ..write('reason: $reason, ')
+          ..write('courseId: $courseId, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('pendingJson: $pendingJson, ')
+          ..write('createdConceptIds: $createdConceptIds, ')
+          ..write('linkedConceptIds: $linkedConceptIds, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3445,6 +4098,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ScheduleStatesTable scheduleStates = $ScheduleStatesTable(this);
   late final $AppSettingsEntriesTable appSettingsEntries =
       $AppSettingsEntriesTable(this);
+  late final $GalleryItemsTable galleryItems = $GalleryItemsTable(this);
   late final Index idxCourseConceptsConcept = Index(
     'idx_course_concepts_concept',
     'CREATE INDEX idx_course_concepts_concept ON course_concepts (concept_id)',
@@ -3489,6 +4143,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     conceptEdges,
     scheduleStates,
     appSettingsEntries,
+    galleryItems,
     idxCourseConceptsConcept,
     idxEvidenceLinksConcept,
     idxEvidenceLinksSource,
@@ -3526,6 +4181,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('evidence_links', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'courses',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('gallery_items', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sources',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('gallery_items', kind: UpdateKind.update)],
     ),
   ]);
   @override
@@ -5041,6 +5710,24 @@ final class $$CoursesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$GalleryItemsTable, List<GalleryItemRow>>
+  _galleryItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.galleryItems,
+    aliasName: 'courses__id__gallery_items__course_id',
+  );
+
+  $$GalleryItemsTableProcessedTableManager get galleryItemsRefs {
+    final manager = $$GalleryItemsTableTableManager(
+      $_db,
+      $_db.galleryItems,
+    ).filter((f) => f.courseId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_galleryItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CoursesTableFilterComposer
@@ -5093,6 +5780,31 @@ class $$CoursesTableFilterComposer
           }) => $$CourseConceptsTableFilterComposer(
             $db: $db,
             $table: $db.courseConcepts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> galleryItemsRefs(
+    Expression<bool> Function($$GalleryItemsTableFilterComposer f) f,
+  ) {
+    final $$GalleryItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.galleryItems,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GalleryItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.galleryItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5188,6 +5900,31 @@ class $$CoursesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> galleryItemsRefs<T extends Object>(
+    Expression<T> Function($$GalleryItemsTableAnnotationComposer a) f,
+  ) {
+    final $$GalleryItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.galleryItems,
+      getReferencedColumn: (t) => t.courseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GalleryItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.galleryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CoursesTableTableManager
@@ -5203,7 +5940,10 @@ class $$CoursesTableTableManager
           $$CoursesTableUpdateCompanionBuilder,
           (CourseRow, $$CoursesTableReferences),
           CourseRow,
-          PrefetchHooks Function({bool courseConceptsRefs})
+          PrefetchHooks Function({
+            bool courseConceptsRefs,
+            bool galleryItemsRefs,
+          })
         > {
   $$CoursesTableTableManager(_$AppDatabase db, $CoursesTable table)
     : super(
@@ -5256,38 +5996,61 @@ class $$CoursesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({courseConceptsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (courseConceptsRefs) db.courseConcepts,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (courseConceptsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      CourseRow,
-                      $CoursesTable,
-                      CourseConceptRow,
-                      $CourseConceptsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$CoursesTableReferences
-                          ._courseConceptsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$CoursesTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).courseConceptsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'course_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({courseConceptsRefs = false, galleryItemsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (courseConceptsRefs) db.courseConcepts,
+                    if (galleryItemsRefs) db.galleryItems,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (courseConceptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CourseRow,
+                          $CoursesTable,
+                          CourseConceptRow,
+                          $CourseConceptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CoursesTableReferences
+                              ._courseConceptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CoursesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).courseConceptsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'course_id',
+                          typedResults: items,
+                        ),
+                      if (galleryItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CourseRow,
+                          $CoursesTable,
+                          GalleryItemRow,
+                          $GalleryItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CoursesTableReferences
+                              ._galleryItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CoursesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).galleryItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'course_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5304,7 +6067,7 @@ typedef $$CoursesTableProcessedTableManager =
       $$CoursesTableUpdateCompanionBuilder,
       (CourseRow, $$CoursesTableReferences),
       CourseRow,
-      PrefetchHooks Function({bool courseConceptsRefs})
+      PrefetchHooks Function({bool courseConceptsRefs, bool galleryItemsRefs})
     >;
 typedef $$CourseConceptsTableCreateCompanionBuilder =
     CourseConceptsCompanion Function({
@@ -5714,6 +6477,24 @@ final class $$SourcesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$GalleryItemsTable, List<GalleryItemRow>>
+  _galleryItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.galleryItems,
+    aliasName: 'sources__id__gallery_items__source_id',
+  );
+
+  $$GalleryItemsTableProcessedTableManager get galleryItemsRefs {
+    final manager = $$GalleryItemsTableTableManager(
+      $_db,
+      $_db.galleryItems,
+    ).filter((f) => f.sourceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_galleryItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$SourcesTableFilterComposer
@@ -5767,6 +6548,31 @@ class $$SourcesTableFilterComposer
           }) => $$EvidenceLinksTableFilterComposer(
             $db: $db,
             $table: $db.evidenceLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> galleryItemsRefs(
+    Expression<bool> Function($$GalleryItemsTableFilterComposer f) f,
+  ) {
+    final $$GalleryItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.galleryItems,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GalleryItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.galleryItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5860,6 +6666,31 @@ class $$SourcesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> galleryItemsRefs<T extends Object>(
+    Expression<T> Function($$GalleryItemsTableAnnotationComposer a) f,
+  ) {
+    final $$GalleryItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.galleryItems,
+      getReferencedColumn: (t) => t.sourceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GalleryItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.galleryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SourcesTableTableManager
@@ -5875,7 +6706,10 @@ class $$SourcesTableTableManager
           $$SourcesTableUpdateCompanionBuilder,
           (SourceRow, $$SourcesTableReferences),
           SourceRow,
-          PrefetchHooks Function({bool evidenceLinksRefs})
+          PrefetchHooks Function({
+            bool evidenceLinksRefs,
+            bool galleryItemsRefs,
+          })
         > {
   $$SourcesTableTableManager(_$AppDatabase db, $SourcesTable table)
     : super(
@@ -5928,38 +6762,61 @@ class $$SourcesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({evidenceLinksRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (evidenceLinksRefs) db.evidenceLinks,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (evidenceLinksRefs)
-                    await $_getPrefetchedDataByColumns<
-                      SourceRow,
-                      $SourcesTable,
-                      EvidenceLinkRow,
-                      $EvidenceLinksTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SourcesTableReferences
-                          ._evidenceLinksRefsTable(db),
-                      managerFromTypedResult: (p0) => $$SourcesTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).evidenceLinksRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'source_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({evidenceLinksRefs = false, galleryItemsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (evidenceLinksRefs) db.evidenceLinks,
+                    if (galleryItemsRefs) db.galleryItems,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (evidenceLinksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SourceRow,
+                          $SourcesTable,
+                          EvidenceLinkRow,
+                          $EvidenceLinksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SourcesTableReferences
+                              ._evidenceLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).evidenceLinksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'source_id',
+                          typedResults: items,
+                        ),
+                      if (galleryItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SourceRow,
+                          $SourcesTable,
+                          GalleryItemRow,
+                          $GalleryItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SourcesTableReferences
+                              ._galleryItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SourcesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).galleryItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'source_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5976,7 +6833,7 @@ typedef $$SourcesTableProcessedTableManager =
       $$SourcesTableUpdateCompanionBuilder,
       (SourceRow, $$SourcesTableReferences),
       SourceRow,
-      PrefetchHooks Function({bool evidenceLinksRefs})
+      PrefetchHooks Function({bool evidenceLinksRefs, bool galleryItemsRefs})
     >;
 typedef $$EvidenceLinksTableCreateCompanionBuilder =
     EvidenceLinksCompanion Function({
@@ -7286,6 +8143,508 @@ typedef $$AppSettingsEntriesTableProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $$GalleryItemsTableCreateCompanionBuilder =
+    GalleryItemsCompanion Function({
+      required String assetId,
+      required DateTime seenAt,
+      required String verdict,
+      Value<bool> isScreenshot,
+      Value<String> reason,
+      Value<String?> courseId,
+      Value<String?> sourceId,
+      Value<String?> pendingJson,
+      Value<String?> createdConceptIds,
+      Value<String?> linkedConceptIds,
+      Value<int> rowid,
+    });
+typedef $$GalleryItemsTableUpdateCompanionBuilder =
+    GalleryItemsCompanion Function({
+      Value<String> assetId,
+      Value<DateTime> seenAt,
+      Value<String> verdict,
+      Value<bool> isScreenshot,
+      Value<String> reason,
+      Value<String?> courseId,
+      Value<String?> sourceId,
+      Value<String?> pendingJson,
+      Value<String?> createdConceptIds,
+      Value<String?> linkedConceptIds,
+      Value<int> rowid,
+    });
+
+final class $$GalleryItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $GalleryItemsTable, GalleryItemRow> {
+  $$GalleryItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CoursesTable _courseIdTable(_$AppDatabase db) =>
+      db.courses.createAlias('gallery_items__course_id__courses__id');
+
+  $$CoursesTableProcessedTableManager? get courseId {
+    final $_column = $_itemColumn<String>('course_id');
+    if ($_column == null) return null;
+    final manager = $$CoursesTableTableManager(
+      $_db,
+      $_db.courses,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_courseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SourcesTable _sourceIdTable(_$AppDatabase db) =>
+      db.sources.createAlias('gallery_items__source_id__sources__id');
+
+  $$SourcesTableProcessedTableManager? get sourceId {
+    final $_column = $_itemColumn<String>('source_id');
+    if ($_column == null) return null;
+    final manager = $$SourcesTableTableManager(
+      $_db,
+      $_db.sources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GalleryItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $GalleryItemsTable> {
+  $$GalleryItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get assetId => $composableBuilder(
+    column: $table.assetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isScreenshot => $composableBuilder(
+    column: $table.isScreenshot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pendingJson => $composableBuilder(
+    column: $table.pendingJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdConceptIds => $composableBuilder(
+    column: $table.createdConceptIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedConceptIds => $composableBuilder(
+    column: $table.linkedConceptIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CoursesTableFilterComposer get courseId {
+    final $$CoursesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableFilterComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SourcesTableFilterComposer get sourceId {
+    final $$SourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GalleryItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GalleryItemsTable> {
+  $$GalleryItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get assetId => $composableBuilder(
+    column: $table.assetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isScreenshot => $composableBuilder(
+    column: $table.isScreenshot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pendingJson => $composableBuilder(
+    column: $table.pendingJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdConceptIds => $composableBuilder(
+    column: $table.createdConceptIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedConceptIds => $composableBuilder(
+    column: $table.linkedConceptIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CoursesTableOrderingComposer get courseId {
+    final $$CoursesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableOrderingComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SourcesTableOrderingComposer get sourceId {
+    final $$SourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GalleryItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GalleryItemsTable> {
+  $$GalleryItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get assetId =>
+      $composableBuilder(column: $table.assetId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get seenAt =>
+      $composableBuilder(column: $table.seenAt, builder: (column) => column);
+
+  GeneratedColumn<String> get verdict =>
+      $composableBuilder(column: $table.verdict, builder: (column) => column);
+
+  GeneratedColumn<bool> get isScreenshot => $composableBuilder(
+    column: $table.isScreenshot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get pendingJson => $composableBuilder(
+    column: $table.pendingJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdConceptIds => $composableBuilder(
+    column: $table.createdConceptIds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedConceptIds => $composableBuilder(
+    column: $table.linkedConceptIds,
+    builder: (column) => column,
+  );
+
+  $$CoursesTableAnnotationComposer get courseId {
+    final $$CoursesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.courseId,
+      referencedTable: $db.courses,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CoursesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.courses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SourcesTableAnnotationComposer get sourceId {
+    final $$SourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GalleryItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GalleryItemsTable,
+          GalleryItemRow,
+          $$GalleryItemsTableFilterComposer,
+          $$GalleryItemsTableOrderingComposer,
+          $$GalleryItemsTableAnnotationComposer,
+          $$GalleryItemsTableCreateCompanionBuilder,
+          $$GalleryItemsTableUpdateCompanionBuilder,
+          (GalleryItemRow, $$GalleryItemsTableReferences),
+          GalleryItemRow,
+          PrefetchHooks Function({bool courseId, bool sourceId})
+        > {
+  $$GalleryItemsTableTableManager(_$AppDatabase db, $GalleryItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GalleryItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GalleryItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GalleryItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> assetId = const Value.absent(),
+                Value<DateTime> seenAt = const Value.absent(),
+                Value<String> verdict = const Value.absent(),
+                Value<bool> isScreenshot = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<String?> courseId = const Value.absent(),
+                Value<String?> sourceId = const Value.absent(),
+                Value<String?> pendingJson = const Value.absent(),
+                Value<String?> createdConceptIds = const Value.absent(),
+                Value<String?> linkedConceptIds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GalleryItemsCompanion(
+                assetId: assetId,
+                seenAt: seenAt,
+                verdict: verdict,
+                isScreenshot: isScreenshot,
+                reason: reason,
+                courseId: courseId,
+                sourceId: sourceId,
+                pendingJson: pendingJson,
+                createdConceptIds: createdConceptIds,
+                linkedConceptIds: linkedConceptIds,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String assetId,
+                required DateTime seenAt,
+                required String verdict,
+                Value<bool> isScreenshot = const Value.absent(),
+                Value<String> reason = const Value.absent(),
+                Value<String?> courseId = const Value.absent(),
+                Value<String?> sourceId = const Value.absent(),
+                Value<String?> pendingJson = const Value.absent(),
+                Value<String?> createdConceptIds = const Value.absent(),
+                Value<String?> linkedConceptIds = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GalleryItemsCompanion.insert(
+                assetId: assetId,
+                seenAt: seenAt,
+                verdict: verdict,
+                isScreenshot: isScreenshot,
+                reason: reason,
+                courseId: courseId,
+                sourceId: sourceId,
+                pendingJson: pendingJson,
+                createdConceptIds: createdConceptIds,
+                linkedConceptIds: linkedConceptIds,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GalleryItemsTable, GalleryItemRow>(table),
+                  $$GalleryItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({courseId = false, sourceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (courseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.courseId,
+                        referencedTable: $$GalleryItemsTableReferences
+                            ._courseIdTable(db),
+                        referencedColumn: $$GalleryItemsTableReferences
+                            ._courseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (sourceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sourceId,
+                        referencedTable: $$GalleryItemsTableReferences
+                            ._sourceIdTable(db),
+                        referencedColumn: $$GalleryItemsTableReferences
+                            ._sourceIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GalleryItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GalleryItemsTable,
+      GalleryItemRow,
+      $$GalleryItemsTableFilterComposer,
+      $$GalleryItemsTableOrderingComposer,
+      $$GalleryItemsTableAnnotationComposer,
+      $$GalleryItemsTableCreateCompanionBuilder,
+      $$GalleryItemsTableUpdateCompanionBuilder,
+      (GalleryItemRow, $$GalleryItemsTableReferences),
+      GalleryItemRow,
+      PrefetchHooks Function({bool courseId, bool sourceId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7310,4 +8669,6 @@ class $AppDatabaseManager {
       $$ScheduleStatesTableTableManager(_db, _db.scheduleStates);
   $$AppSettingsEntriesTableTableManager get appSettingsEntries =>
       $$AppSettingsEntriesTableTableManager(_db, _db.appSettingsEntries);
+  $$GalleryItemsTableTableManager get galleryItems =>
+      $$GalleryItemsTableTableManager(_db, _db.galleryItems);
 }
