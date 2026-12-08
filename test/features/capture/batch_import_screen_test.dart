@@ -1,4 +1,5 @@
 import 'package:constellate/core/router/routes.dart';
+import 'package:constellate/features/capture/domain/pdf_pages.dart';
 import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/capture/presentation/batch_import_screen.dart';
 import 'package:constellate/features/capture/presentation/batch_import_view_model.dart';
@@ -9,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/pump_app.dart';
+import 'ocr_screen_test.dart' show RecordingPdfRenderer;
 
 /// Stands in for ML Kit: each picked file has its own text.
 class TextPerFile implements TextRecognitionService {
@@ -77,6 +79,28 @@ void main() {
       final roaming = await DriftConceptRepository(db).findByName('Roaming');
       expect(roaming!.definition, "utilisation du réseau d'un autre opérateur");
     });
+  });
+
+  testWidgets('a PDF is read page by page, then its rendered pages are deleted', (tester) async {
+    final pdfs = RecordingPdfRenderer();
+    await pumpApp(tester, reduceMotion: true, overrides: [
+      Provider<PhotoStore>.value(value: RecordingPhotoStore()),
+      Provider<PdfPageRenderer>.value(value: pdfs),
+      Provider<TextRecognitionService>.value(
+        value: TextPerFile({
+          '/tmp/pdf_pages_1/page_1.png': ['Entropie', 'Enthalpie libre de Gibbs'],
+          '/tmp/pdf_pages_1/page_2.png': ['Premier principe'],
+        }),
+      ),
+    ]);
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push(Routes.captureBatch, extra: ['/picked/cours.pdf']);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Illisible'), findsNothing); // its pages were read
+    expect(pdfs.discarded, [
+      ['/tmp/pdf_pages_1/page_1.png', '/tmp/pdf_pages_1/page_2.png'],
+    ]);
   });
 
   testWidgets('a personal photo can be switched on by hand', (tester) async {

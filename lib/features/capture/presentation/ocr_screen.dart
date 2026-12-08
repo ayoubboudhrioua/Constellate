@@ -21,6 +21,7 @@ import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
 import '../domain/course_suggestion.dart';
+import '../domain/pdf_pages.dart';
 import '../domain/source_repository.dart';
 import '../domain/text_recognition.dart';
 import 'capture_flow.dart';
@@ -71,11 +72,14 @@ class OcrScreen extends StatelessWidget {
       );
     }
     final courses = context.read<CourseRepository>();
+    final pdfs = context.read<PdfPageRenderer>();
     return ChangeNotifierProvider(
       create: (context) => OcrViewModel(
         imagePaths: input.imagePaths,
         sourcePath: input.sourcePath,
         sourceType: input.sourceType,
+        // A PDF's pages were rendered only for this reading.
+        discardImages: input.sourceType == SourceType.pdf ? () => pdfs.discardPages(input.imagePaths) : null,
         recognizer: context.read<TextRecognitionService>(),
         courses: courses,
         concepts: context.read<ConceptRepository>(),

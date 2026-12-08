@@ -6,6 +6,10 @@ abstract interface class PdfPageRenderer {
   /// honestly when only the first pages were read. Throws if the PDF cannot be
   /// opened (damaged, or protected by a password).
   Future<({List<String> imagePaths, int pageCount})> renderPages(String pdfPath, {int maxPages});
+
+  /// Deletes page images made by [renderPages], once the OCR has read them.
+  /// The PDF itself (the concept's source) is kept. Paths it did not make are left alone.
+  Future<void> discardPages(List<String> imagePaths);
 }
 
 /// How many pages of a PDF are read: enough for a course handout, and the

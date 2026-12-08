@@ -224,7 +224,43 @@ void main() {
         expect(source.localPath, '/app/cours.pdf');
       });
     });
+
+    testWidgets('when the screen closes, the rendered pages are deleted; a photo is kept', (tester) async {
+      final pdfs = RecordingPdfRenderer();
+      await pumpApp(tester, reduceMotion: true, overrides: [
+        Provider<TextRecognitionService>.value(value: FakeRecognizer(['OSPF'])),
+        Provider<PdfPageRenderer>.value(value: pdfs),
+      ]);
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+
+      router.push(Routes.captureOcr, extra: CaptureInput.photo(photo));
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(pdfs.discarded, isEmpty); // the photo is the concept's source
+
+      const pages = ['/tmp/pdf_pages_1/page_1.png', '/tmp/pdf_pages_1/page_2.png'];
+      router.push(Routes.captureOcr,
+          extra: const CaptureInput(imagePaths: pages, sourcePath: '/app/cours.pdf', sourceType: SourceType.pdf));
+      await tester.pumpAndSettle();
+      expect(pdfs.discarded, isEmpty); // still needed while the screen is open
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(pdfs.discarded, [pages]);
+    });
   });
+}
+
+/// Records which page images were discarded.
+class RecordingPdfRenderer implements PdfPageRenderer {
+  final discarded = <List<String>>[];
+
+  @override
+  Future<({List<String> imagePaths, int pageCount})> renderPages(String pdfPath, {int maxPages = maxPdfPages}) async =>
+      (imagePaths: ['/tmp/pdf_pages_1/page_1.png', '/tmp/pdf_pages_1/page_2.png'], pageCount: 2);
+
+  @override
+  Future<void> discardPages(List<String> imagePaths) async => discarded.add(imagePaths);
 }
 
 /// Different lines for each page image.
