@@ -102,8 +102,17 @@ class BatchImportViewModel extends ChangeNotifier {
       final vocabulary = await _vocabulary();
       for (final path in paths) {
         try {
-          final images = isPdfPath(path) ? (await _pdfs.renderPages(path)).imagePaths : [path];
-          final pages = [for (final image in images) await _ocr.recognizeLines(image)];
+          final List<List<String>> pages;
+          if (isPdfPath(path)) {
+            final images = (await _pdfs.renderPages(path)).imagePaths;
+            try {
+              pages = [for (final image in images) await _ocr.recognizeLines(image)];
+            } finally {
+              await _pdfs.discardPages(images); // the rendered pages were only for the reading
+            }
+          } else {
+            pages = [await _ocr.recognizeLines(path)];
+          }
           final item = BatchItem(path: path, sorted: sortDocument(pages, courses: vocabulary));
           _pages[item] = pages;
           _items.add(item);

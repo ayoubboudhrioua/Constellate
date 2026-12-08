@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (git-ignored) and fill it in. Never commit the real one.
+# storeFile is the absolute path of the keystore, outside the repo. Use forward slashes on Windows.
+storeFile=C:/Users/<you>/keys/constellate-release.jks
+storePassword=<keystore password>
+keyAlias=constellate
+keyPassword=<key password>

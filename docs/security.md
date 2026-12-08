@@ -1,0 +1,137 @@
+# Constellate — security review (MobSF) and release signing
+
+On 6 Dec 2026 MobSF scanned our release APK (`app-arm64-v8a-release.apk`): score 51/100, grade B,
+2 high and 12 medium findings. The Objectif 6 deck presented a correction plan; branch
+`feat/release-security` (Phase E in `progress.md`) puts it in the code. This file is what we defend at
+the soutenance: every finding, our verdict, and what changed.
+
+Verdicts: **fixed** (we changed our code or configuration) · **library code** (the flagged code is in
+Flutter, androidx, Google Play services or a plugin, not ours; we checked that our own code does not do it,
+or that a system permission protects it) · **false positive** (MobSF matched a pattern that is not what it
+looks like).
+
+## 1. Findings
+
+| # | MobSF finding | Severity | Verdict | What we did / why | Files |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Application signed with debug certificate | high | fixed | Release builds are signed with our own upload key, read from `android/key.properties` (git-ignored). Without that file a release build **stops** with « android/key.properties missing — see docs/security.md »; it never falls back to the debug key. Debug and profile builds, `flutter test` and integration tests still work without the key. | `android/app/build.gradle.kts`, `android/key.properties.example` |
+| 2 | App can be installed on a vulnerable, unpatched Android version (minSdk 24) | high | fixed | `minSdk = 29` (Android 10): Android 7–9 no longer get security patches. targetSdk (Flutter's) and compileSdk 37 unchanged. | `android/app/build.gradle.kts` |
+| 3 | `android:allowBackup` flag is missing | medium | fixed | `allowBackup="false"`. On Android 12+ that flag does not stop device-to-device transfer, so `dataExtractionRules` also excludes `root`, `file`, `database`, `sharedpref` and `external` from both cloud backup and device transfer. The student's way to move their data is the JSON export (Réglages → Données → « Exporter mes données (JSON) »). | `AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` |
+| 4 | Broadcast receiver `PriorityWidgetProvider` is exported | medium | fixed | `exported="false"`: its broadcasts come from the system (`APPWIDGET_UPDATE`) and from the app itself. Checked on the emulator: still in the widget picker, still shows the data, a tap opens the review; `integration_test/home_widget_test.dart` passes. | `AndroidManifest.xml` |
+| 5 | Service `androidx.glance.appwidget.GlanceRemoteViewsService` is exported | medium | library code | Added by Glance (used by `home_widget`). Protected by `android.permission.BIND_REMOTEVIEWS`, which only the system holds. | — |
+| 6 | Service `androidx.work…SystemJobService` is exported | medium | library code | Added by WorkManager. Protected by `android.permission.BIND_JOB_SERVICE` (system only). | — |
+| 7 | Receiver `androidx.work…DiagnosticsReceiver` is exported | medium | library code | Added by WorkManager. Protected by `android.permission.DUMP` (system / adb only). | — |
+| 8 | Receiver `androidx.profileinstaller.ProfileInstallReceiver` is exported | medium | library code | Added by androidx ProfileInstaller. Protected by `android.permission.DUMP`. | — |
+| 9 | Activity with a `taskAffinity` set (Glance `InvisibleActionTrampolineActivity`) | medium | library code | Glance sets it on its own **non-exported** trampoline. Our `MainActivity` keeps `taskAffinity=""` (Flutter's default), which is the protection against task hijacking. | — |
+| 10 | The app logs information | medium | fixed (our code) + library code | Our only log (how many reminders were planned) now runs in debug builds only (`kDebugMode`). No concept name, OCR text or file path was ever logged. The remaining `Log.*` calls are in Flutter and the plugins. | `lib/features/reminders/data/local_reminder_notifier.dart` |
+| 11 | The app creates temporary files | medium | fixed (our code) + library code | Our temporary files no longer stay: JSON exports are deleted before a new export and at app start (not right after `share()`: the receiving app may still be reading it); a PDF's rendered pages (`pdf_pages_*`) are deleted when the OCR screen closes (saved, cancelled, error, retake), after each PDF in Import intelligent, and at app start if a reading was cut short; the file picker's copy is deleted after a single import too. Unit tests use a real temp folder. The flagged `createTempFile` calls are in the plugins (image_picker, share_plus). | `share_plus_data_exporter.dart`, `pdfrx_page_renderer.dart`, `ocr_view_model.dart`, `ocr_screen.dart`, `batch_import_view_model.dart`, `capture_flow.dart`, `main.dart` |
+| 12 | App uses SQLite and executes raw SQL queries (SQL injection risk) | medium | library code | Our only custom SQL is constant: `SELECT 1` (a change trigger in `drift_review_repository.dart`) and `PRAGMA foreign_keys = ON` (`app_database.dart`). Every other query is built by Drift with bound parameters; no user text is ever put into SQL. The flagged classes are in sqlite3 / Drift / androidx. | — |
+| 13 | App can read/write external storage | medium | library code | We only write app-private storage from `path_provider`: documents (`photos/`, the kept sources), the cache (temporary files above) and the database. No storage permission is requested. The flagged code is in path_provider / file_picker / image_picker. | — |
+| 14 | App copies data to the clipboard | medium | library code | Our code never uses `Clipboard`. The flagged code is Flutter's text-field copy/paste. | — |
+| — | Hardcoded secrets | — | false positive | The matched strings are ML Kit symbol names, not keys. We have no API key, account or backend. | — |
+| — | The app reads SMS | — | false positive | There is no `READ_SMS` / `RECEIVE_SMS` permission in the merged manifest, so the app cannot read SMS; the match is in library code. | — |
+| — | « Malware » permissions | — | false positive | `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `VIBRATE`, `WAKE_LOCK`, `FOREGROUND_SERVICE` are **normal** permissions used by the daily reminders (re-planned after a reboot) and WorkManager; `INTERNET` / `ACCESS_NETWORK_STATE` are for Wikipédia, on demand only. | — |
+| — | APKiD: « DexGuard » detected | — | false positive | We don't use DexGuard. R8 (Android's standard shrinker, `--obfuscate` for Dart) produces the same renaming pattern APKiD looks for. | — |
+| — | Native libraries (`.so`): no stack canary, no FORTIFY, RUNPATH set | watch | library code | See section 3: every `.so` is prebuilt upstream; we can only take newer versions. `sqlite3` was upgraded (SQLite 3.54.0, now built with control-flow guards). | `pubspec.lock` |
+
+The MobSF report itself is not in the repo. This table follows the findings named in the deck and in the
+Phase E task. If the report shows a row that is not here, add it in the same format.
+
+### Also hardened (not a MobSF finding)
+
+- **Cleartext HTTP off**: `android:usesCleartextTraffic="false"`. The only network call, Wikipédia
+  (`lib/features/wikipedia/data/wikipedia_client.dart`), builds every URL with `Uri.https`.
+- **Flutter deep links off** (`flutter_deeplinking_enabled = false` on `MainActivity`). Since Flutter 3.27
+  they are on by default. Flutter pushed the widget's `constellate://review` to go_router, which showed
+  « Page Not Found »; and since `MainActivity` must stay exported, any app could open any of our routes with
+  an intent. Widget and reminder taps reach `/review` through `home_widget` and the notification callback.
+
+### Known, not changed in this phase
+
+- **ML Kit metrics.** The text recognizer runs on the phone and never sends the image or its text. Google's
+  ML Kit documentation (Terms & Privacy) says the APIs may send usage and performance metrics to Google (`com.google.android.datatransport`
+  is in the merged manifest). That is library behaviour; we say « the reading happens on the phone », not
+  « the app never touches the network ».
+- **Camera photo in the cache.** `image_picker` writes the photo it takes to the app's cache; we keep our
+  own copy in `photos/`. The cache copy stays until Android clears the cache (or the student does, in Android's app settings) (app-private,
+  never shared). A follow-up could delete it right after `PhotoStore.keep`.
+
+## 2. Release signing
+
+The release key is **ours** and lives **outside the repo**. Ayoub creates it once; nobody else needs the
+password. Losing it means the next release can't update the installed app (a new install, data lost
+unless exported), so back up the `.jks` file and its password somewhere safe.
+
+### Create the keystore (once, PowerShell)
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\keys" | Out-Null
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v `
+  -keystore "$env:USERPROFILE\keys\constellate-release.jks" `
+  -keyalg RSA -keysize 2048 -validity 10000 -alias constellate
+```
+
+keytool asks for a keystore password, then a name (e.g. « Constellate, Sup'COM »). Use your own name or
+the team's, never « Android Debug ».
+
+### Point the build at it
+
+Copy `android/key.properties.example` to `android/key.properties` (git-ignored, like `*.jks` and
+`*.keystore`) and fill it in; forward slashes on Windows:
+
+```properties
+storeFile=C:/Users/<you>/keys/constellate-release.jks
+storePassword=<keystore password>
+keyAlias=constellate
+keyPassword=<key password>
+```
+
+### Build, check, install
+
+```powershell
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs `
+  build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+```
+
+- The certificate subject must be yours, **not** `CN=Android Debug`.
+- Keep `build/symbols` (git-ignored): it is needed to read an obfuscated crash stack trace
+  (`flutter symbolize`).
+- R8 rules are in `android/app/proguard-rules.pro`: `-dontwarn` for the ML Kit Chinese / Devanagari /
+  Japanese / Korean recognizers we don't ship (from R8's `missing_rules.txt`), and Gson's `TypeToken` kept,
+  because `flutter_local_notifications` stores scheduled reminders with Gson and they fail in release
+  builds only without it.
+
+### Installing on a phone that has the old app
+
+The phone has the **debug-signed** APK. Android refuses to update an app with a different signature, so
+the release APK can only be installed after **uninstalling the old app, which deletes its data**:
+
+1. In the old app: Réglages → Données → **« Exporter mes données (JSON) »** (keep the file somewhere safe).
+2. Uninstall Constellate.
+3. `adb install build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (or copy the APK to the phone).
+
+From then on, every release signed with the same key updates in place and keeps the data.
+
+## 3. Native libraries
+
+The release APK ships prebuilt `.so` files: `libflutter.so` and `libapp.so` (Flutter engine and our
+compiled Dart), `libsqlite3.so` (package `sqlite3`, used by Drift), `libpdfium.so` and
+`libpdfrx_pdfium_gate.so` (`pdfrx`), `libmlkit_google_ocr_pipeline.so` (ML Kit), `libdartjni.so` (`jni`).
+They are built upstream; we can't add compiler flags (stack protector, FORTIFY) to them. What we can do is
+take newer versions:
+
+- `sqlite3` 3.5.2 → **3.9.3** (SQLite 3.53.4 → 3.54.0; upstream now applies control-flow guards to the
+  prebuilt libraries on every target). Its build-time helpers moved with it (`hooks`, `meta`,
+  `native_toolchain_c`, `record_use` 0.6 → 1.1; none of them is in the APK).
+- `pdfrx` stays at **3.0.0**: 3.0.1 and later need Dart ≥ 3.14, and our Flutter 3.47.9 ships Dart 3.13.7.
+  It moves with the next Flutter upgrade.
+- Major upgrades available, not done (Ayoub's call): `cupertino_icons` 1 → 2 (unused on Android),
+  `pdfrx_engine` 0.9 → 0.10 (needs the newer `pdfrx`), `cross_file` 0.3 → 0.4 (pulled by plugins).
+
+## 4. What a new MobSF scan should show
+
+- Gone: the two highs (debug certificate, minSdk), « allowBackup missing », « PriorityWidgetProvider
+  exported ».
+- Still listed, explained above: the androidx components protected by system permissions, the library-code
+  warnings (logs, temp files, raw SQL, storage, clipboard), the false positives, and the native `.so` notes.

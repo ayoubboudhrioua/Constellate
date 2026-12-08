@@ -72,6 +72,7 @@ class LocalReminderNotifier implements ReminderNotifier {
         payload: reviewPayload,
       );
     }
-    debugPrint('Constellate: ${plan.length} rappel(s) planifié(s)');
+    // Debug builds only: a release build writes nothing to the system log.
+    if (kDebugMode) debugPrint('Constellate: ${plan.length} rappel(s) planifié(s)');
   }
 }

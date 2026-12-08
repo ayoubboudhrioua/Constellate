@@ -5,10 +5,16 @@
          the reminder is switched on), and plan them again after a reboot. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- No backups: the study data stays on this phone (allowBackup), and on Android 12+
+         device-to-device transfers are excluded too (dataExtractionRules).
+         HTTPS only: the one network call (Wikipédia) never falls back to plain HTTP. -->
     <application
         android:label="constellate"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -26,6 +32,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- No Flutter deep links: the widget and reminder taps reach /review through
+                 home_widget and the notification callback (routeRequests). Left on, Flutter
+                 pushed the widget's constellate://review to go_router (« Page Not Found »),
+                 and any other app could open any of our routes with an intent. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -42,9 +56,10 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-        <!-- Home-screen widget « À revoir en priorité » (lib/features/home_widget/). -->
+        <!-- Home-screen widget « À revoir en priorité » (lib/features/home_widget/).
+             Not exported: its broadcasts come from the system and from the app itself. -->
         <receiver android:name=".PriorityWidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/priority_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>

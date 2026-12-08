@@ -45,6 +45,7 @@ class OcrViewModel extends ChangeNotifier {
     required CaptureImporter importer,
     required CourseRepository courses,
     required ConceptRepository concepts,
+    this.discardImages,
   })  : _ocr = recognizer,
         _conceptImporter = importer,
         _courseRepo = courses,
@@ -58,6 +59,10 @@ class OcrViewModel extends ChangeNotifier {
   /// The kept photo or PDF, saved as the concepts' source.
   final String sourcePath;
   final SourceType sourceType;
+
+  /// Deletes [imagePaths] when the screen closes, if they are temporary (a
+  /// PDF's rendered pages). A photo is the source itself: it is kept.
+  final Future<void> Function()? discardImages;
   final TextRecognitionService _ocr;
   final CaptureImporter _conceptImporter;
   final CourseRepository _courseRepo;
@@ -72,6 +77,7 @@ class OcrViewModel extends ChangeNotifier {
   String? _courseId;
   bool _saving = false;
   ImportReport? _report;
+  bool _disposed = false;
 
   OcrPhase get phase => _phase;
   ReadingStep get step => _step;
@@ -203,5 +209,19 @@ class OcrViewModel extends ChangeNotifier {
       _saving = false;
       notifyListeners();
     }
+  }
+
+  /// The screen closed (saved, cancelled, error or « Reprendre une photo »):
+  /// the temporary page images go. A reading still running then ends quietly.
+  @override
+  void dispose() {
+    _disposed = true;
+    discardImages?.call();
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
   }
 }
