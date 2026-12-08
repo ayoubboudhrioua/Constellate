@@ -30,11 +30,17 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
     headers…), « Import intelligent » (several files sorted: course material vs personal photo, filed in
     the course their words point to), and Wikipédia on the Planète page — on demand only, the one
     network use (`dart:io`, no extra package); the concept name is the only thing sent.
+14. Added 8 Dec 2026: « Photos de cours automatiques » (`photo_manager`). Opt-in, off by default, the permission
+    asked only when switched on (images only; Android 14 « photos choisies » works). While the app is open, new
+    photos are pre-filtered (album, size, date), read by ML Kit on the phone, then filed by rules
+    (`gallery_watch/domain/auto_import_policy.dart`): added on their own, « À vérifier », or ignored. A personal
+    photo is never copied and its text never kept: only its gallery id and the verdict. Undo with « Retirer ».
 
 ### Out of scope (do NOT build)
 Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /
 forgetting curves, iOS build, Arabic OCR, a custom camera screen (needs the `camera` package, not approved),
-scanning the whole gallery on its own (needs a new package and access to every photo: ask first).
+reading the gallery while the app is closed (needs `workmanager`, not approved), reading photos from before
+the switch-on beyond « Analyser aussi les 7 derniers jours ».
 Leave a `// TODO(post-mvp):` comment where one would plug in, nothing more.
 
 ## Tech stack (fixed — do not swap without asking)
@@ -42,7 +48,8 @@ Leave a `// TODO(post-mvp):` comment where one would plug in, nothing more.
 - State: `provider` + MVVM (`ChangeNotifier` ViewModels). No Riverpod/Bloc/GetX.
 - Packages: `provider`, `uuid`, `crypto`, `google_fonts` (fonts bundled in `assets/fonts/`, runtime fetching off),
   `intl`, `go_router`, `drift` + `drift_flutter`, `google_mlkit_text_recognition`, `image_picker`, `path_provider`,
-  `share_plus`, `flutter_local_notifications`, `timezone`, `home_widget`, `sensors_plus`, `file_picker`, `pdfrx`;
+  `share_plus`, `flutter_local_notifications`, `timezone`, `home_widget`, `sensors_plus`, `file_picker`, `pdfrx`,
+  `photo_manager` (gallery watch only);
   dev: `drift_dev`, `build_runner`, `integration_test`, `flutter_launcher_icons`.
   Ask before adding any other package.
 - IDs: UUID v4 strings (`uuid` package).
@@ -60,10 +67,10 @@ lib/
                             # CourseStar, planet/ (ClayPlanet painter + widget)
     domain/                 # shared pure-Dart entities: Concept, Course, EdgeType, ConceptStatus, PlanetParams
     router/                 # go_router config + the shell with the bottom bar
-    settings/               # AppSettings (onboarding done, reduce motion)
+    settings/               # AppSettings (onboarding done, reduce motion, reminders, gallery watch)
     database/               # Drift tables, AppDatabase, migrations
   features/<feature>/       # library, concept_detail, sky (Galaxie + Cours), review, today (Liste), onboarding,
-                            # settings, capture
+                            # settings, capture, gallery_watch (« Photos de cours automatiques »)
     domain/                 # pure Dart logic + repository interfaces (no Flutter imports)
     data/                   # Drift implementations of the repositories
     presentation/           # screens, widgets, ChangeNotifier view models
@@ -92,10 +99,13 @@ sources; never create duplicate concepts for the same idea — offer to merge/li
 | review_items | id, conceptId, prompt, answer |
 | review_events | id, reviewItemId, grade (again/hard/good/easy = « Oublié / Hésitant / Bien / Facile »), reviewedAt — **append-only, never update/delete** |
 | schedule_state | reviewItemId (PK), box (1–5), dueAt, lastReviewedAt, lapses, algoVersion |
+| gallery_items | assetId (PK, the gallery's id), seenAt, verdict, reason, isScreenshot, courseId?, sourceId?, pendingJson?, created/linked concept ids — the watcher's memory; not exported, cleared by « Tout supprimer » |
 
 Edge types (enum): `prerequisiteOf`, `partOf`, `illustrates`, `contrastsWith`, `similarTo`.
 `similarTo` must never be shown or treated as a prerequisite. Use foreign keys; cascade only course_concepts and
-evidence_links on concept delete. Start at `schemaVersion = 1` in the first MVP build.
+evidence_links on concept delete. Started at `schemaVersion = 1`; now **2** (`gallery_items`, 8 Dec 2026). Each
+new version: `dart run drift_dev make-migrations`, a `stepByStep` step in `onUpgrade`, and its migration test
+(`test/drift/constellate/`).
 
 ## Scheduler (deterministic, algoVersion = "leitner-v1")
 - Boxes and intervals: box1 = 0 d (same day), box2 = 1 d, box3 = 3 d, box4 = 7 d, box5 = 14 d.

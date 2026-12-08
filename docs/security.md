@@ -26,7 +26,7 @@ looks like).
 | 10 | The app logs information | medium | fixed (our code) + library code | Our only log (how many reminders were planned) now runs in debug builds only (`kDebugMode`). No concept name, OCR text or file path was ever logged. The remaining `Log.*` calls are in Flutter and the plugins. | `lib/features/reminders/data/local_reminder_notifier.dart` |
 | 11 | The app creates temporary files | medium | fixed (our code) + library code | Our temporary files no longer stay: JSON exports are deleted before a new export and at app start (not right after `share()`: the receiving app may still be reading it); a PDF's rendered pages (`pdf_pages_*`) are deleted when the OCR screen closes (saved, cancelled, error, retake), after each PDF in Import intelligent, and at app start if a reading was cut short; the file picker's copy is deleted after a single import too. Unit tests use a real temp folder. The flagged `createTempFile` calls are in the plugins (image_picker, share_plus). | `share_plus_data_exporter.dart`, `pdfrx_page_renderer.dart`, `ocr_view_model.dart`, `ocr_screen.dart`, `batch_import_view_model.dart`, `capture_flow.dart`, `main.dart` |
 | 12 | App uses SQLite and executes raw SQL queries (SQL injection risk) | medium | library code | Our only custom SQL is constant: `SELECT 1` (a change trigger in `drift_review_repository.dart`) and `PRAGMA foreign_keys = ON` (`app_database.dart`). Every other query is built by Drift with bound parameters; no user text is ever put into SQL. The flagged classes are in sqlite3 / Drift / androidx. | — |
-| 13 | App can read/write external storage | medium | library code | We only write app-private storage from `path_provider`: documents (`photos/`, the kept sources), the cache (temporary files above) and the database. No storage permission is requested. The flagged code is in path_provider / file_picker / image_picker. | — |
+| 13 | App can read/write external storage | medium | library code | We only write app-private storage from `path_provider`: documents (`photos/`, the kept sources), the cache (temporary files above) and the database. The only storage permission is the gallery's, images only and asked on demand (section 5). The flagged code is in path_provider / file_picker / image_picker. | — |
 | 14 | App copies data to the clipboard | medium | library code | Our code never uses `Clipboard`. The flagged code is Flutter's text-field copy/paste. | — |
 | — | Hardcoded secrets | — | false positive | The matched strings are ML Kit symbol names, not keys. We have no API key, account or backend. | — |
 | — | The app reads SMS | — | false positive | There is no `READ_SMS` / `RECEIVE_SMS` permission in the merged manifest, so the app cannot read SMS; the match is in library code. | — |
@@ -156,3 +156,40 @@ take newer versions:
   exported ».
 - Still listed, explained above: the androidx components protected by system permissions, the library-code
   warnings (logs, temp files, raw SQL, storage, clipboard), the false positives, and the native `.so` notes.
+- New since 8 Dec 2026 (`feat/gallery-watch`): `READ_MEDIA_IMAGES` and `READ_MEDIA_VISUAL_USER_SELECTED` are
+  « dangerous » permissions; expected, explained in section 5.
+
+## 5. Gallery access (« Photos de cours automatiques », 8 Dec 2026, `feat/gallery-watch`)
+
+**Permissions.** `READ_MEDIA_IMAGES` (Android 13+) and `READ_MEDIA_VISUAL_USER_SELECTED` (Android 14+, so
+« Seulement les photos choisies » works) in `android/app/src/main/AndroidManifest.xml`. `photo_manager`'s own
+manifest adds `READ_EXTERNAL_STORAGE` with `maxSdkVersion="32"` (Android 10 – 12). No video, no audio, no
+`ACCESS_MEDIA_LOCATION` (we ask with `mediaLocation: false`: the photos' GPS position is never read).
+`photo_manager`'s README says video is also needed on Android 13+; its native code (3.12.0) asks only for
+images when the request type is images (read in its source; the dialog itself is checklist P on a phone).
+
+**When.** Only when the student turns the switch on in Réglages. Refused → the switch stays off and the card
+says how to allow it in Android's settings. The feature is off by default and « Tout supprimer » turns it off.
+
+**What is read, what is kept.**
+- The gallery is queried while the app is open (start, resume, a change, « Analyser maintenant »), at most 15
+  photos per scan, only photos added after the switch-on (or the last 7 days, on demand).
+- A photo is read in place by ML Kit (on the phone). On Android 10 only, `photo_manager` hands a temporary copy
+  in the app's cache (`pm_…`); `clearFileCache()` deletes those after each scan and at app start (`main.dart`).
+- **Personal photo** (ignored): nothing copied, the text read is dropped; `gallery_items` keeps the gallery id,
+  the verdict and a fixed French reason (« Peu de texte : photo personnelle ? »), so it is not read twice.
+  « Oublier les photos ignorées » deletes those rows.
+- **Course photo added**: copied to `photos/` like a Capture photo, the text kept with its source.
+- **« À vérifier »**: the text read and the spotted notions wait in `gallery_items.pendingJson` until the
+  student decides; « Mettre de côté » clears them.
+- Logs: none. No path, OCR text or concept name is printed. `gallery_items` is left out of the JSON export
+  (bookkeeping, and gallery ids mean nothing on another phone).
+- Not while the app is closed: that needs `workmanager` (not approved; `TODO(post-mvp)` in
+  `gallery_watch_service.dart`).
+
+**Google Play (if the app is ever published there).** Since 2024, Google Play's *Photo and Video Permissions*
+policy lets an app hold `READ_MEDIA_IMAGES` only if broad photo access is part of its core use, and it must be
+declared in the Play Console (*App content → Photo and video permissions*), explaining why the system photo
+picker is not enough. Our case: watching **new** photos to file course material needs ongoing access, which
+the picker cannot give. Google may still refuse: then the fallback is to remove the two permissions and keep
+« Importer » (the picker, no permission). Our deliverable is a signed APK, so this is not blocking today.

@@ -202,3 +202,27 @@ Needs the keystore and `android/key.properties` (see `docs/security.md` §2), th
 | O7 | Réglages → « Rappel quotidien » on, at the next possible time; restart the phone | The reminder still arrives after the reboot |
 | O8 | Airplane mode off; Planète page of OSPF → « Chercher sur Wikipédia » | The summary and « Source : Wikipédia, CC BY-SA » appear |
 | O9 | Install the next release APK over this one (same key) | It updates in place: the data is still there |
+
+## P. Photos de cours automatiques (gallery watch)
+
+On a phone with a camera, the demo loaded (« Réseaux IP »). For P4 – P8 the mode is « Automatique ».
+Write on a sheet or a board, in big letters, for example: « Table de routage : liste des routes connues »,
+« OSPF : protocole à état de liens », « BGP : protocole entre systèmes autonomes ».
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| P1 | Fresh install, open the app, look around | No photo permission is asked; Réglages → « Photos de cours automatiques » is **off** |
+| P2 | Turn it on → Android's dialog → « Ne pas autoriser » | The switch stays off; a message says to allow it in the phone's settings, with « Réglages » |
+| P3 | Turn it on again → Android 14+: « Sélectionner des photos » → pick one photo | The card says « Seulement les photos que tu as choisies. » and offers « Choisir d'autres photos » |
+| P4 | Android settings → Constellate → Photos → « Toujours tout autoriser »; back in the app | The card says « Accès aux photos autorisé. » |
+| P5 | Leave the app, photograph the sheet with the phone's camera, come back to Constellate (Galaxie or Liste) | Within a few seconds: « 1 photo de cours ajoutée »; BGP is a new planet of « Réseaux IP » |
+| P6 | Take a selfie and a photo of a landscape, come back | No banner; « Voir les photos repérées » lists them under « N photos ignorées » only |
+| P7 | Screenshot a chat conversation (WhatsApp, Messenger…), come back | No banner; it is under « N photos ignorées » (e.g. « Capture d'une conversation. ») |
+| P8 | Banner → « Retirer » on the sheet's photo → confirm | BGP disappears; « Table de routage » and OSPF stay (they were there before); the photo is still in the gallery |
+| P9 | Mode « Me demander à chaque fois », photograph the sheet again, come back | « 1 photo à vérifier »; in the inbox, pick « Réseaux IP », « Modeler N planètes » → the planets appear |
+| P10 | With the app open on Liste, take a photo of the sheet (multitasking / split screen) | About 2 s after the photo, the banner appears without leaving the app |
+| P11 | Take 20 photos of the sheet, open the app | 15 are read; Réglages says « D'autres photos attendent » and « Analyser maintenant » reads the rest |
+| P12 | Ignored photo → « Voir quand même » → « Lire quand même » | It moves to « À vérifier » with what was found (or « Aucune notion trouvée ») |
+| P13 | Réglages → « Oublier les photos ignorées » | « N photos oubliées. »; they are not read again |
+| P14 | Android 10 phone only: after a scan, `adb shell run-as tn.supcom.constellate ls cache` (debug build) | No `pm_…` copies left |
+| P15 | Réglages → « Supprimer toutes mes données » | Back to the onboarding; « Photos de cours automatiques » is off again |
