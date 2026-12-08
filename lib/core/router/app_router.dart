@@ -6,6 +6,8 @@ import '../../features/capture/presentation/capture_flow.dart';
 import '../../features/capture/presentation/capture_sheet.dart';
 import '../../features/capture/presentation/ocr_screen.dart';
 import '../../features/concept_detail/presentation/concept_detail_screen.dart';
+import '../../features/gallery_watch/presentation/gallery_inbox_screen.dart';
+import '../../features/gallery_watch/presentation/gallery_watch_host.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/review/presentation/review_session_screen.dart';
@@ -46,6 +48,8 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
         builder: (context, state, navigationShell) => AppShell(
           navigationShell: navigationShell,
           onCapture: () => _openCapture(context),
+          // « Photos de cours automatiques »: scans on start / resume, banner on Galaxie and Liste.
+          overlay: GalleryWatchHost(showBanner: navigationShell.currentIndex <= 1),
         ),
         // Galaxie · Liste · [+] · Bibliothèque · Réglages
         branches: [
@@ -94,6 +98,10 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
       GoRoute(
         path: Routes.captureOcr,
         builder: (context, state) => OcrScreen(input: state.extra as CaptureInput?),
+      ),
+      GoRoute(
+        path: Routes.captureGallery,
+        builder: (context, state) => const GalleryInboxScreen(),
       ),
       GoRoute(
         path: Routes.captureBatch,

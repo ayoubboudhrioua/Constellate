@@ -4,6 +4,7 @@ import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/core/settings/app_settings.dart';
 import 'package:constellate/features/capture/data/drift_source_repository.dart';
 import 'package:constellate/features/concept_detail/data/drift_relation_repository.dart';
+import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/gallery_watch/domain/gallery_source.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:constellate/features/library/data/drift_course_repository.dart';
@@ -85,6 +86,7 @@ Future<void> seedDemo(AppDatabase db, {DateTime? now}) => DemoSeeder(
 /// idle drift never ends (pumpAndSettle would wait forever).
 /// [gallery] is the phone's gallery: a [FakeGallerySource] by default, and
 /// « Photos de cours automatiques » stays off unless [settings] turn it on.
+/// [recognizer] replaces ML Kit for the gallery watcher (and Capture).
 Future<AppDatabase> pumpApp(
   WidgetTester tester, {
   String location = Routes.galaxy,
@@ -95,6 +97,7 @@ Future<AppDatabase> pumpApp(
   List<SingleChildWidget> overrides = const [],
   ValueNotifier<String?>? routeRequests,
   GallerySource? gallery,
+  TextRecognitionService? recognizer,
 }) async {
   // A real phone screen (412 × 915 dp), not the default 800 × 600 test window.
   tester.view.physicalSize = const Size(412, 915);
@@ -116,7 +119,7 @@ Future<AppDatabase> pumpApp(
           'reduceMotion': '$reduceMotion',
         })),
     providers: [
-      ...buildProviders(db, now: () => testNow, gallery: gallery ?? FakeGallerySource()),
+      ...buildProviders(db, now: () => testNow, gallery: gallery ?? FakeGallerySource(), recognizer: recognizer),
       Provider<HeadingSource>.value(value: const NoCompass()),
       Provider<Encyclopedia>.value(value: const OfflineEncyclopedia()),
       Provider<ReminderNotifier>.value(value: FakeReminders()),

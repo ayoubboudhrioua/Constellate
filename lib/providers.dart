@@ -50,11 +50,12 @@ List<SingleChildWidget> buildProviders(
   Clock now = DateTime.now,
   ReminderNotifier? reminders,
   GallerySource? gallery,
+  TextRecognitionService? recognizer,
 }) {
   final concepts = DriftConceptRepository(db);
   final courses = DriftCourseRepository(db, now: now);
   final sources = DriftSourceRepository(db, now: now);
-  final recognizer = MlKitTextRecognitionService();
+  final ocr = recognizer ?? MlKitTextRecognitionService();
   final photos = AppPhotoStore();
   final gallerySource = gallery ?? const PhotoManagerGallerySource();
   return [
@@ -66,7 +67,7 @@ List<SingleChildWidget> buildProviders(
       Provider<SourceRepository>.value(value: sources),
       Provider<ReviewRepository>.value(value: DriftReviewRepository(db)),
       Provider<DataControlRepository>.value(value: DriftDataControlRepository(db)),
-      Provider<TextRecognitionService>.value(value: recognizer),
+      Provider<TextRecognitionService>.value(value: ocr),
       Provider<PhotoStore>.value(value: photos),
       Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
       Provider<DataExporter>.value(value: SharePlusDataExporter()),
@@ -85,7 +86,7 @@ List<SingleChildWidget> buildProviders(
             repository: repository,
             scanner: GalleryScanner(
               source: gallerySource,
-              recognizer: recognizer,
+              recognizer: ocr,
               repository: repository,
               photos: photos,
               importer: CaptureImporter(

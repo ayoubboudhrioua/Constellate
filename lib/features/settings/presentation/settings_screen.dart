@@ -15,10 +15,12 @@ import '../../capture/domain/text_recognition.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
 import '../domain/data_export.dart';
+import 'gallery_watch_card.dart';
 import 'reminders_card.dart';
 
-/// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), reminders, data
-/// (offline, export, delete, demo), comfort (reduce motion), about.
+/// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), reminders,
+/// comfort (reduce motion), « Photos de cours automatiques », data
+/// (offline, export, delete, demo), about.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -67,6 +69,8 @@ class SettingsScreen extends StatelessWidget {
               onChanged: settings.setReduceMotion,
             ),
           ),
+          const SizedBox(height: Spacing.lg),
+          const GalleryWatchCard(),
           const SizedBox(height: Spacing.lg),
           SurfaceCard(
             caption: 'Données',

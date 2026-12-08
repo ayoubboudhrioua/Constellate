@@ -14,12 +14,16 @@ class AppShell extends StatelessWidget {
     super.key,
     required this.navigationShell,
     required this.onCapture,
+    this.overlay,
   });
 
   final StatefulNavigationShell navigationShell;
 
   /// Called by the yellow « + » (opens « Nouvelle planète »).
   final VoidCallback onCapture;
+
+  /// Drawn above the tabs, under the bar (a `Positioned`): the gallery watcher's banner.
+  final Widget? overlay;
 
   void _goToTab(int index) => navigationShell.goBranch(
         index,
@@ -31,7 +35,9 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true, // the screens run under the floating bar
-      body: navigationShell,
+      body: overlay == null
+          ? navigationShell
+          : Stack(fit: StackFit.expand, children: [navigationShell, overlay!]),
       bottomNavigationBar: _TabBar(
         currentIndex: navigationShell.currentIndex,
         onTab: _goToTab,
