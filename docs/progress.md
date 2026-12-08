@@ -631,3 +631,16 @@ galaxy; Wikipédia was missing. Each became one branch.
 - INTERNET permission added to the main manifest (the release APK had none). `CLAUDE.md` scope updated.
 - Owner: Abdelaziz Addali. **Read closely:** `WikipediaClient._getJson`: which errors become « offline »,
   which become « busy », and why only the term is sent (User-Agent names the app, nothing personal).
+
+## Phase E — release & security (plan, 8 Dec 2026, `feat/release-security`)
+
+MobSF scanned the release APK on 6 Dec 2026 (`app-arm64-v8a-release.apk`: score 51/100, grade B, 2 high,
+12 medium). The Objectif 6 deck presented a correction plan; this phase puts it in the code.
+
+**Baseline before any change** (`main` at `cbf1a55`): `flutter analyze` → no issues; `flutter test` → 325 tests,
+all green.
+
+Plan, in order: 1. release signing with our own key · 2. minSdk 29 · 3. no backups (incl. device transfer) ·
+4. widget receiver not exported · 5. logs, temporary files, SQL / storage / network checks · 6. native library
+upgrades (no major jump) · 7. obfuscated split-per-ABI release build (needs Ayoub's keystore) · 8. `docs/security.md`.
+
