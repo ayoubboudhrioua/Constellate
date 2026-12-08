@@ -16,6 +16,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | D2. Mockup redesign | `feat/mockup-theme`, `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import`, `fix/mockup-details` | done, merged into `main` |
 | D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
 | E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
+| G. Photos de cours automatiques | `feat/gallery-watch` | in progress |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
@@ -704,3 +705,29 @@ What and why: the last step of the MobSF plan, once Ayoub had made the keystore 
   this file, `manual-test-checklist.md` (O6).
 - Owner: Ayoub Boudhrioua. **Read closely:** `MainActivity.onNewIntent`: why Android hands the tap there and not to
   `getIntent()`, and why `setIntent` must come before `super.onNewIntent`.
+
+## Phase G — « Photos de cours automatiques » (plan, 8 Dec 2026, `feat/gallery-watch`)
+
+Ayoub asks for what D3.3 left out on purpose, and approves its one new package (`photo_manager`): Constellate
+notices new photos in the gallery, decides by rules whether each one is course material, files it in the right
+course, and stays away from personal photos. Off by default; the permission is asked only when switched on.
+
+Baseline before the branch: `flutter analyze` no issues, 334 tests green, 5/5 integration tests on the emulator.
+
+Plan, in order (one commit each):
+1. `photo_manager` + manifest (images only: `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`; the plugin
+   already declares `READ_EXTERNAL_STORAGE` up to API 32).
+2. Pure rules (`gallery_watch/domain/`): albums list, pre-filter (no pixel read), auto-import policy on top of the
+   unchanged `sortDocument`, undo plan, settings value (`core/settings/gallery_watch_settings.dart`).
+3. Drift: `gallery_items` table, `schemaVersion` 1 → 2, `make-migrations` and its generated test.
+4. `ImportReport` gains the source id and the created / linked concept ids (old fields kept); repository; the
+   scan service (one scan at a time, 15 photos at most, cancel between photos, idempotent).
+5. `photo_manager` source (data): permission, oldest-first queries, file in place, thumbnails, change notify.
+6. Screens: Réglages card, banner (Galaxie, Liste) and lifecycle hooks in the shell, inbox `/capture/gallery`.
+7. Integration test on the emulator (a PNG drawn with `dart:ui`, saved to the gallery, scanned).
+8. Docs (`CLAUDE.md` scope + packages, this file, checklist P, `security.md`).
+
+Where it lives, and why: the screens of Galaxie, Liste and Réglages may not import another feature's
+`presentation/`, so the watcher is a pure-Dart service in `gallery_watch/domain/` (streams, no Flutter), the
+Réglages card sits in `settings/presentation/`, and the banner + lifecycle hooks enter through the shell
+(`core/router/`, the one place allowed to put features together).
