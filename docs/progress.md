@@ -16,10 +16,11 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | D2. Mockup redesign | `feat/mockup-theme`, `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import`, `fix/mockup-details` | done, merged into `main` |
 | D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
 | E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
+| G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
-push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`.
+push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `feat/gallery-watch`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -704,3 +705,98 @@ What and why: the last step of the MobSF plan, once Ayoub had made the keystore 
   this file, `manual-test-checklist.md` (O6).
 - Owner: Ayoub Boudhrioua. **Read closely:** `MainActivity.onNewIntent`: why Android hands the tap there and not to
   `getIntent()`, and why `setIntent` must come before `super.onNewIntent`.
+
+## Phase G — « Photos de cours automatiques » (plan, 8 Dec 2026, `feat/gallery-watch`)
+
+Ayoub asks for what D3.3 left out on purpose, and approves its one new package (`photo_manager`): Constellate
+notices new photos in the gallery, decides by rules whether each one is course material, files it in the right
+course, and stays away from personal photos. Off by default; the permission is asked only when switched on.
+
+Baseline before the branch: `flutter analyze` no issues, 334 tests green, 5/5 integration tests on the emulator.
+
+Plan, in order (one commit each):
+1. `photo_manager` + manifest (images only: `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`; the plugin
+   already declares `READ_EXTERNAL_STORAGE` up to API 32).
+2. Pure rules (`gallery_watch/domain/`): albums list, pre-filter (no pixel read), auto-import policy on top of the
+   unchanged `sortDocument`, undo plan, settings value (`core/settings/gallery_watch_settings.dart`).
+3. Drift: `gallery_items` table, `schemaVersion` 1 → 2, `make-migrations` and its generated test.
+4. `ImportReport` gains the source id and the created / linked concept ids (old fields kept); repository; the
+   scan service (one scan at a time, 15 photos at most, cancel between photos, idempotent).
+5. `photo_manager` source (data): permission, oldest-first queries, file in place, thumbnails, change notify.
+6. Screens: Réglages card, banner (Galaxie, Liste) and lifecycle hooks in the shell, inbox `/capture/gallery`.
+7. Integration test on the emulator (a PNG drawn with `dart:ui`, saved to the gallery, scanned).
+8. Docs (`CLAUDE.md` scope + packages, this file, checklist P, `security.md`).
+
+Where it lives, and why: the screens of Galaxie, Liste and Réglages may not import another feature's
+`presentation/`, so the watcher is a pure-Dart service in `gallery_watch/domain/` (streams, no Flutter), the
+Réglages card sits in `settings/presentation/`, and the banner + lifecycle hooks enter through the shell
+(`core/router/`, the one place allowed to put features together).
+
+### Phase G — done (8 Dec 2026, `feat/gallery-watch`)
+
+What, in plain words: when « Photos de cours automatiques » is on, Constellate looks at the new photos of the
+gallery each time it is opened (and 2 s after a new photo while it is open). Each photo goes through three
+steps: a pre-filter that reads no pixel (album, size, date), ML Kit on the phone, then rules that decide
+« add it », « ask », or « ignore ». A course photo becomes planets in the course its words point to; a banner
+on Galaxie and Liste says so, and « Retirer » undoes it. A personal photo is never copied, its text never kept.
+
+Thresholds chosen (each one is a named constant, with its reason in a comment):
+
+| rule | value | file |
+| --- | --- | --- |
+| short side of the photo | ≥ 600 px (unknown size: read anyway) | `gallery_prefilter.dart` |
+| photos per scan | 15 at most, oldest first | `gallery_scanner.dart` |
+| « Analyser aussi les 7 derniers jours » | 7 days | `gallery_scanner.dart` |
+| wait after a gallery change | 2 s | `gallery_watch_host.dart` |
+| « almost no text » | < 25 letters (same as Import intelligent) | `document_sorter.dart` |
+| course « clearly » recognized | score ≥ 2 (a word of its name, or 2 of its concepts) | `auto_import_policy.dart` |
+| notions to add without asking | 2 (photo), 3 (screenshot) | `auto_import_policy.dart` |
+| chat words that make a screenshot a conversation | 2 | `auto_import_policy.dart` |
+
+Decisions:
+- Albums read by default: Appareil photo and Captures d'écran. Off by default: WhatsApp, Telegram, Messenger,
+  Instagram, Snapchat, Facebook, TikTok, X, Téléchargements, and « Autres albums » (any album not named).
+- The switch-on date is the start (`watchFrom`): no silent back-scan. With Android 14 « photos choisies », the
+  chosen photos are read whatever their date (the student picked them on purpose).
+- « À vérifier » keeps the text read and the notions found (`pendingJson`) until the student decides; « Mettre
+  de côté » clears them. Ignored photos keep only id, verdict and a fixed reason.
+- « Retirer » deletes the planets the photo created, unless already reviewed or also from another source;
+  it unlinks the ones it only linked. It does not undo a definition the photo filled into an existing concept.
+- « Oublier les photos ignorées » also restarts the watch from now (otherwise they would be read again).
+  « Tout supprimer » turns the feature off; « Réinitialiser les données de démo » restarts it from now.
+- The JSON export leaves `gallery_items` out (bookkeeping; gallery ids mean nothing on another phone).
+- Not while the app is closed (needs `workmanager`, not approved): `TODO(post-mvp)` in `gallery_watch_service.dart`;
+  the card says « Constellate regarde tes nouvelles photos quand tu l'ouvres. »
+- `photo_manager`'s README says video permission is also needed on Android 13+; its native code (3.12.0) asks
+  only for images. Android 10 temporary copies (`pm_…`) are cleared after each scan and at app start.
+- Folder rules: the watcher is a pure-Dart service (`gallery_watch/domain/`); the Réglages card is in
+  `settings/presentation/` (it imports only `gallery_watch/domain/`); the banner and the lifecycle hooks enter
+  through the shell (`AppShell.overlay`, set in `core/router/app_router.dart`).
+- The Réglages card sits after « Confort », so the existing sections keep their place.
+
+One existing test changed, on purpose: `test/core/database/app_database_test.dart` asserted `schemaVersion == 1`;
+the spec asks for « schema current + 1 », so it now asserts 2. No other existing test was touched. Behaviour of
+`sortDocument`, `spotConcepts` and `suggestCourse` is unchanged (`countLetters` / `countChatWords` were only
+made public).
+
+Results: `flutter analyze` no issues; **438 tests green** (334 before the branch); migration tests 1 → 2
+(schema and data integrity) green; **6/6 integration tests** on the emulator (`Medium_Phone_API_37.0`), the new
+one drawing a board PNG with `dart:ui`, saving it to `DCIM/Camera`, and checking that the start scan files it
+in « Réseaux IP », then that « Retirer » removes the new planet. Not yet on a real phone: checklist §P.
+
+Files: `pubspec.yaml`, `AndroidManifest.xml`; `lib/core/settings/gallery_watch_settings.dart`, `app_settings.dart`;
+`lib/core/database/` (`tables.dart`, `app_database.dart`, generated `.g.dart` and `.steps.dart`),
+`drift_schemas/`; `lib/features/gallery_watch/` (domain: `gallery_albums`, `gallery_asset`, `gallery_prefilter`,
+`auto_import_policy`, `gallery_item`, `undo_plan`, `gallery_source`, `gallery_repository`, `course_vocabulary`,
+`gallery_scanner`, `gallery_watch_service`; data: `drift_gallery_repository`, `photo_manager_gallery_source`;
+presentation: `gallery_watch_host`, `gallery_inbox_screen`, `gallery_inbox_view_model`);
+`lib/features/settings/presentation/gallery_watch_card.dart`, `settings_screen.dart`; `settings/data` + `domain`
+(delete all, export); `capture/domain/capture_importer.dart` (`ImportReport` ids), `document_sorter.dart`;
+`lib/core/router/` (route, shell overlay); `lib/providers.dart`, `lib/main.dart`; tests under
+`test/features/gallery_watch/`, `test/features/settings/`, `test/drift/`, `test/helpers/`,
+`integration_test/gallery_watch_test.dart`; docs `CLAUDE.md`, `security.md` (§5), checklist §P, this file.
+
+Owner: **Mohamed Amine El Ghezal**. **Read closely:** `lib/features/gallery_watch/domain/auto_import_policy.dart`
+— the order of the rules (the first that applies wins: a chat screenshot is ignored *before* its course words
+are counted, because `sortDocument` calls any text with a course word « course »), and why a screenshot needs
+3 notions instead of 2 (chats, memes and posts are screenshots too; a real slide has several notions anyway).

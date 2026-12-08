@@ -12,6 +12,7 @@ import 'core/settings/app_settings.dart';
 import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
 import 'features/capture/data/pdfrx_page_renderer.dart';
+import 'features/gallery_watch/data/photo_manager_gallery_source.dart';
 import 'features/home_widget/data/android_home_widget_publisher.dart';
 import 'features/home_widget/domain/widget_snapshot.dart';
 import 'features/library/data/drift_course_repository.dart';
@@ -68,12 +69,14 @@ Future<void> main() async {
 }
 
 /// Temporary copies left by the previous run go: a JSON export (all the study
-/// data) and the page images of a PDF reading that was cut short.
+/// data), the page images of a PDF reading that was cut short, and the copies
+/// the gallery plugin makes to read a photo on Android 10.
 Future<void> _deleteTemporaryCopies() async {
   try {
     final temporaryFolder = await getTemporaryDirectory();
     await SharePlusDataExporter.deleteOldExports(temporaryFolder);
     await PdfrxPageRenderer.deleteLeftovers(temporaryFolder);
+    await const PhotoManagerGallerySource().clearCache();
   } catch (_) {
     // Best effort: whatever is missed is tried again at the next start.
   }

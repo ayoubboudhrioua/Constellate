@@ -28,8 +28,8 @@ void main() {
             ReviewItemsCompanion.insert(id: id, conceptId: conceptId, prompt: 'p', answer: 'a'),
           );
 
-  test('schema version is 1 and foreign keys are enforced', () async {
-    expect(db.schemaVersion, 1);
+  test('schema version is 2 (gallery_items) and foreign keys are enforced', () async {
+    expect(db.schemaVersion, 2);
     final row = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(row.data.values.single, 1);
   });

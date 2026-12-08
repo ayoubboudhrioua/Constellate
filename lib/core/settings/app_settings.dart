@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../theme/palette.dart';
+import 'gallery_watch_settings.dart';
 import 'reminder_settings.dart';
 
 /// Where settings are saved. The app uses the Drift `app_settings` table;
@@ -33,12 +34,14 @@ class AppSettings extends ChangeNotifier {
         _appearance = values[_appearanceKey] == Appearance.galaxie.name
             ? Appearance.galaxie
             : Appearance.plan,
-        _reminder = ReminderSettings.decode(values[_reminderKey]);
+        _reminder = ReminderSettings.decode(values[_reminderKey]),
+        _galleryWatch = GalleryWatchSettings.decode(values[_galleryWatchKey]);
 
   static const _onboardingKey = 'onboardingDone';
   static const _reduceMotionKey = 'reduceMotion';
   static const _appearanceKey = 'appearance';
   static const _reminderKey = 'reminder';
+  static const _galleryWatchKey = 'galleryWatch';
 
   static Future<AppSettings> load(SettingsStore store) async =>
       AppSettings._(store, await store.readAll());
@@ -48,6 +51,7 @@ class AppSettings extends ChangeNotifier {
   bool _reduceMotion;
   Appearance _appearance;
   ReminderSettings _reminder;
+  GalleryWatchSettings _galleryWatch;
 
   /// False on first launch: the router then shows the onboarding.
   bool get onboardingDone => _onboardingDone;
@@ -60,6 +64,15 @@ class AppSettings extends ChangeNotifier {
 
   /// Réglages → Rappels.
   ReminderSettings get reminder => _reminder;
+
+  /// Réglages → « Photos de cours automatiques » (off by default).
+  GalleryWatchSettings get galleryWatch => _galleryWatch;
+
+  Future<void> setGalleryWatch(GalleryWatchSettings value) async {
+    _galleryWatch = value;
+    notifyListeners();
+    await _store.write(_galleryWatchKey, value.encode());
+  }
 
   Future<void> setReminder(ReminderSettings value) async {
     _reminder = value;
