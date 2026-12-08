@@ -1,6 +1,6 @@
 # Constellate — design brief (UI/UX)
 
-Source of truth: the « Objectif 4 · Design et navigation » deck in `desired_screenshots/`, direction
+Source of truth: the « Objectif 4 · Design et navigation » deck (not kept in the repo), direction
 **« A + C · retenue »** (slide 4). This brief replaces the first « cyanotype + clay » brief (2 Dec 2026).
 
 ## The idea in one line
