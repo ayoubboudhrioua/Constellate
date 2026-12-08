@@ -185,3 +185,20 @@ Prepare: a real course handout (photo or PDF) with a title, a date, the teacher'
 | N2 | Bibliothèque | « Nouveau cours » / « Nouveau concept » sits fully above the tab bar |
 | N3 | Révision: « Voir la réponse », then the 4 grades | All above the ◁ ○ □ bar, fully tappable |
 | N4 | Liste, Réglages: scroll to the bottom | The last item is fully visible above the tab bar |
+
+## O. Release APK (signed with our own key)
+
+Needs the keystore and `android/key.properties` (see `docs/security.md` §2), then on the computer:
+`flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`.
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| O1 | In the old (debug) app: Réglages → Données → « Exporter mes données (JSON) » → save the file (Drive, Files…) | The JSON file is saved outside the app |
+| O2 | `apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` | The certificate is ours, **not** `CN=Android Debug` |
+| O3 | Uninstall the old Constellate (long-press the icon → Uninstall), then `adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` | Installs; the app starts on the onboarding (the old data is gone: that is why O1 comes first) |
+| O4 | « Explorer un cours démo » → Liste → « Commencer » → answer one card | The review works; the Liste updates |
+| O5 | Long-press the home screen → Widgets → Constellate → « À revoir en priorité » | The widget is in the list and shows the most urgent concept |
+| O6 | Tap the widget, app closed, then again with the app in the background | Both times the app opens on the review (never « Page Not Found ») |
+| O7 | Réglages → « Rappel quotidien » on, at the next possible time; restart the phone | The reminder still arrives after the reboot |
+| O8 | Airplane mode off; Planète page of OSPF → « Chercher sur Wikipédia » | The summary and « Source : Wikipédia, CC BY-SA » appear |
+| O9 | Install the next release APK over this one (same key) | It updates in place: the data is still there |

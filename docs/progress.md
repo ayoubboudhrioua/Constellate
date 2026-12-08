@@ -13,11 +13,13 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | B. Local data | `feat/database` | done, merged into `main` |
 | C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | done, merged into `main` |
 | D. Quality | `feat/quality` | in progress (STOP: manual phone checklist) |
-| D2. Mockup redesign | `feat/mockup-theme`, then `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import` | theme + screens merged; 4 features to go |
-| E. Release | `feat/release` | todo (STOP: keystore) |
+| D2. Mockup redesign | `feat/mockup-theme`, `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import`, `fix/mockup-details` | done, merged into `main` |
+| D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
+| E. Release & security (MobSF) | `feat/release-security` | done in code, merged into `main`; the signed release build waits for Ayoub's keystore (STOP) |
 | F. Documents | `docs/final` | todo |
 
-**Branches merged into local `main` and ready to push:** `feat/app-skeleton`, `feat/database`, `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `fix/today-test-imports`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control`.
+**Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
+push:** `chore/remove-mockups`, `feat/release-security`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -644,3 +646,38 @@ Plan, in order: 1. release signing with our own key · 2. minSdk 29 · 3. no bac
 4. widget receiver not exported · 5. logs, temporary files, SQL / storage / network checks · 6. native library
 upgrades (no major jump) · 7. obfuscated split-per-ABI release build (needs Ayoub's keystore) · 8. `docs/security.md`.
 
+### Phase E — done in code (8 Dec 2026, `feat/release-security`); release build waits for the keystore
+
+What and why: the MobSF correction plan from the Objectif 6 deck, now in the code. Every finding, its verdict
+and the changed file are in **`docs/security.md`** (the document for the soutenance).
+- **Signing** (high): release builds use our own key from `android/key.properties` (git-ignored; template
+  `android/key.properties.example`). Without it, a release build stops at `preReleaseBuild` with « android/key.properties
+  missing — see docs/security.md »; never the debug key. Debug, profile, `flutter test`, integration tests: no key needed.
+- **minSdk 29** (high): Android 7–9 get no security patches.
+- **No backups**: `allowBackup="false"` + `data_extraction_rules.xml` (cloud backup and device transfer exclude everything).
+- **Widget receiver** not exported. Checked on the emulator: in the picker, shows the data, `home_widget_test` passes.
+  Found on the way: a widget tap showed go_router's « Page Not Found » (warm and cold start), because Flutter ≥ 3.27
+  pushes the intent's `constellate://review` to the router. `flutter_deeplinking_enabled = false` fixed it (and stops other
+  apps from opening any route through the exported `MainActivity`).
+- **Data hygiene**: the one log is debug-only; JSON exports and a PDF's rendered pages no longer stay in the cache (on
+  every path, plus a sweep at start); the picker's copy is cleared after a single import too; `usesCleartextTraffic="false"`.
+  Checked, nothing to change: SQL is constant or Drift-bound, storage is app-private, no clipboard, Wikipédia is `https`.
+- **Native libraries**: `sqlite3` 3.5.2 → 3.9.3 (SQLite 3.54.0). `pdfrx` can't move (3.0.1+ needs Dart 3.14).
+- **R8 rules** (`proguard-rules.pro`): ML Kit `-dontwarn` lines + Gson `TypeToken` for scheduled reminders.
+- Results: `flutter analyze` no issues; 334 tests green (325 + 9 new: temp-folder cleanup, OCR / batch page deletion);
+  all 5 integration tests green on the emulator (`Medium_Phone_API_37.0`).
+- **Not done yet (STOP: keystore):** step 7. Ayoub creates the keystore and `key.properties` (`docs/security.md` §2),
+  then: release build → `apksigner verify --print-certs` (not `CN=Android Debug`) → install (uninstall the debug app
+  first, **export the data before**) → smoke test (checklist section O) → integration tests.
+- Files: `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `android/key.properties.example`,
+  `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/xml/data_extraction_rules.xml`,
+  `lib/main.dart`, `lib/features/reminders/data/local_reminder_notifier.dart`,
+  `lib/features/settings/data/share_plus_data_exporter.dart`, `lib/features/capture/{domain/pdf_pages.dart,
+  data/pdfrx_page_renderer.dart, presentation/ocr_view_model.dart, presentation/ocr_screen.dart,
+  presentation/batch_import_view_model.dart, presentation/capture_flow.dart}`, `pubspec.lock`; tests
+  `test/features/capture/pdf_pages_cleanup_test.dart`, `test/features/settings/export_cleanup_test.dart`, and new cases
+  in `ocr_screen_test.dart` / `batch_import_screen_test.dart`; docs `security.md`, this file, `manual-test-checklist.md` (O),
+  `CLAUDE.md` (Commands).
+- Owner: Ayoub Boudhrioua. **Read closely:** the `signingConfigs` block in `build.gradle.kts` and the
+  `tasks.configureEach` hook under it: why the release config is only filled when `key.properties` exists, and why the
+  check sits on `preReleaseBuild` (AGP's own check only failed after R8, with a less clear message).

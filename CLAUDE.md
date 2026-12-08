@@ -112,6 +112,8 @@ evidence_links on concept delete. Start at `schemaVersion = 1` in the first MVP 
 - `dart run build_runner build` after changing Drift tables
 - `flutter run` (Android phone or emulator) · `flutter test` · `flutter test integration_test -d <device>`
 - `flutter analyze` and `flutter test` must pass before you say a task is done.
+- Release: `flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`.
+  Release = our own key (`android/key.properties`, outside git, see `docs/security.md`), never the debug key.
 
 ## Working rules
 - Work in small, reviewable steps. Before a big change, use plan mode and show the plan first.
