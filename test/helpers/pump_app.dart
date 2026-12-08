@@ -4,6 +4,7 @@ import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/core/settings/app_settings.dart';
 import 'package:constellate/features/capture/data/drift_source_repository.dart';
 import 'package:constellate/features/concept_detail/data/drift_relation_repository.dart';
+import 'package:constellate/features/gallery_watch/domain/gallery_source.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:constellate/features/library/data/drift_course_repository.dart';
 import 'package:constellate/features/onboarding/domain/demo_seeder.dart';
@@ -20,6 +21,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import 'fake_gallery_source.dart';
 import 'test_database.dart';
 
 /// A phone without a compass: emits nothing. The default in screen tests (the
@@ -81,6 +83,8 @@ Future<void> seedDemo(AppDatabase db, {DateTime? now}) => DemoSeeder(
 /// providers (e.g. a repository that fails, to test error states).
 /// [reduceMotion] turns « Réduire les animations » on: needed on the Sky, whose
 /// idle drift never ends (pumpAndSettle would wait forever).
+/// [gallery] is the phone's gallery: a [FakeGallerySource] by default, and
+/// « Photos de cours automatiques » stays off unless [settings] turn it on.
 Future<AppDatabase> pumpApp(
   WidgetTester tester, {
   String location = Routes.galaxy,
@@ -90,6 +94,7 @@ Future<AppDatabase> pumpApp(
   AppSettings? settings,
   List<SingleChildWidget> overrides = const [],
   ValueNotifier<String?>? routeRequests,
+  GallerySource? gallery,
 }) async {
   // A real phone screen (412 × 915 dp), not the default 800 × 600 test window.
   tester.view.physicalSize = const Size(412, 915);
@@ -111,7 +116,7 @@ Future<AppDatabase> pumpApp(
           'reduceMotion': '$reduceMotion',
         })),
     providers: [
-      ...buildProviders(db, now: () => testNow),
+      ...buildProviders(db, now: () => testNow, gallery: gallery ?? FakeGallerySource()),
       Provider<HeadingSource>.value(value: const NoCompass()),
       Provider<Encyclopedia>.value(value: const OfflineEncyclopedia()),
       Provider<ReminderNotifier>.value(value: FakeReminders()),
