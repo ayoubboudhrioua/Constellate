@@ -1,12 +1,23 @@
 import 'package:constellate/core/router/routes.dart';
 import 'package:constellate/core/settings/app_settings.dart';
 import 'package:constellate/core/settings/gallery_watch_settings.dart';
+import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/gallery_watch/domain/gallery_source.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import '../../helpers/fake_gallery_source.dart';
 import '../../helpers/pump_app.dart';
+
+/// The app's photo folder without path_provider: « Tout supprimer » only records it.
+class _NoPhotos implements PhotoStore {
+  @override
+  Future<void> deleteAll() async {}
+
+  @override
+  Future<String> keep(String pickedPath) async => pickedPath;
+}
 
 /// Réglages → « Photos de cours automatiques »: off by default, the permission
 /// asked only when switched on, and the three answers Android can give.
@@ -15,6 +26,7 @@ void main() {
 
   Future<AppSettings> settingsWith({GalleryWatchSettings? watch}) => AppSettings.load(InMemorySettingsStore({
         'onboardingDone': 'true',
+        'reduceMotion': 'true', // « Tout supprimer » ends on the onboarding, which animates otherwise
         if (watch != null) 'galleryWatch': watch.encode(),
       }));
 
@@ -164,6 +176,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('0 photo oubliée.'), findsOneWidget);
+    expect(settings.galleryWatch.watchFrom, testNow);
+  });
+
+  testWidgets('« Tout supprimer » turns the watch off: nothing keeps reading the gallery', (tester) async {
+    final settings = await settingsWith(
+      watch: GalleryWatchSettings(enabled: true, mode: GalleryWatchMode.ask, watchFrom: testNow),
+    );
+    await pumpApp(tester,
+        location: Routes.settings,
+        seed: seedDemo,
+        settings: settings,
+        gallery: FakeGallerySource(state: GalleryAccess.granted),
+        overrides: [Provider<PhotoStore>.value(value: _NoPhotos())]);
+
+    await scrollTo(tester, find.text('Supprimer toutes mes données'));
+    await tester.tap(find.text('Supprimer toutes mes données'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tout supprimer'));
+    await tester.pumpAndSettle();
+
+    expect(settings.galleryWatch, const GalleryWatchSettings());
+  });
+
+  testWidgets('demo reset: the watch starts again from now (old photos are not filed twice)', (tester) async {
+    final settings = await settingsWith(
+      watch: GalleryWatchSettings(enabled: true, watchFrom: testNow.subtract(const Duration(days: 3))),
+    );
+    await pumpApp(tester,
+        location: Routes.settings,
+        seed: seedDemo,
+        settings: settings,
+        gallery: FakeGallerySource(state: GalleryAccess.granted));
+
+    await scrollTo(tester, find.text('Réinitialiser les données de démo'));
+    await tester.tap(find.text('Réinitialiser les données de démo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Réinitialiser'));
+    await tester.pumpAndSettle();
+
+    expect(settings.galleryWatch.enabled, isTrue);
     expect(settings.galleryWatch.watchFrom, testNow);
   });
 }

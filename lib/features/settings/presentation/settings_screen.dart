@@ -5,6 +5,7 @@ import '../../../core/app_info.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/domain/clock.dart';
 import '../../../core/settings/app_settings.dart';
+import '../../../core/settings/gallery_watch_settings.dart';
 import '../../../core/theme/palette.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/course_star.dart';
@@ -12,6 +13,7 @@ import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/surface_card.dart';
 import '../../capture/domain/text_recognition.dart';
+import '../../gallery_watch/domain/gallery_watch_service.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
 import '../domain/data_export.dart';
@@ -142,6 +144,8 @@ class SettingsScreen extends StatelessWidget {
     );
     if (!ok || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final settings = context.read<AppSettings>();
+    final now = context.read<Clock>();
     final seeder = DemoSeeder(
       concepts: context.read(),
       courses: context.read(),
@@ -152,6 +156,9 @@ class SettingsScreen extends StatelessWidget {
     );
     await context.read<DataControlRepository>().deleteAll();
     await seeder.seed();
+    // The gallery watcher forgot which photos it had seen: it starts again from
+    // now, so older photos are not filed a second time.
+    await settings.setGalleryWatch(settings.galleryWatch.copyWith(watchFrom: now()));
     messenger.showSnackBar(const SnackBar(content: Text('Données de démo rechargées.')));
   }
 
@@ -190,8 +197,11 @@ class SettingsScreen extends StatelessWidget {
     if (!ok || !context.mounted) return;
     final settings = context.read<AppSettings>();
     final photos = context.read<PhotoStore>();
+    context.read<GalleryWatchService>().cancel();
     await context.read<DataControlRepository>().deleteAll();
     await photos.deleteAll();
+    // Nothing keeps watching the gallery after « Tout supprimer »: back to off.
+    await settings.setGalleryWatch(const GalleryWatchSettings());
     // The router sees the flag change and shows the onboarding.
     await settings.setOnboardingDone(false);
   }
