@@ -55,10 +55,19 @@ SortedDocument sortDocument(List<List<String>> pages, {List<CourseVocabulary> co
   final match = suggestCourse(text, courses);
   final likely = concepts.where((c) => c.confidence == Confidence.strong).length;
 
-  final letters = RegExp(r'[A-Za-zÀ-ÿ]').allMatches(text).length;
-  final folded = ' ${foldForMatching(text)} ';
-  final chatWords = _chatMarkers.where((w) => folded.contains(' $w ')).length;
+  final letters = countLetters(text);
+  final chatWords = countChatWords(text);
 
   final isCourse = match != null || (likely >= 1 && letters >= minCourseLetters && chatWords < 2);
   return SortedDocument(kind: isCourse ? DocumentKind.course : DocumentKind.personal, concepts: concepts, match: match);
+}
+
+/// How many letters [text] has (accented ones included).
+int countLetters(String text) => RegExp(r'[A-Za-zÀ-ÿ]').allMatches(text).length;
+
+/// How many different chat words (« slt », « tkt », « ce soir »…) [text] contains.
+/// Used by [sortDocument], and by the gallery watcher's stricter rules.
+int countChatWords(String text) {
+  final folded = ' ${foldForMatching(text)} ';
+  return _chatMarkers.where((w) => folded.contains(' $w ')).length;
 }
