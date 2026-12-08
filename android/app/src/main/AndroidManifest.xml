@@ -46,9 +46,10 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-        <!-- Home-screen widget « À revoir en priorité » (lib/features/home_widget/). -->
+        <!-- Home-screen widget « À revoir en priorité » (lib/features/home_widget/).
+             Not exported: its broadcasts come from the system and from the app itself. -->
         <receiver android:name=".PriorityWidgetProvider"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/priority_widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
