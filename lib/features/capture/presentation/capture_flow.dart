@@ -67,7 +67,12 @@ Future<void> startCapture(BuildContext context, CaptureChoice choice, {bool repl
         await forgetPickedCopies();
         return;
       }
-      final kept = await photos.keep(paths.single);
+      final String kept;
+      try {
+        kept = await photos.keep(paths.single);
+      } finally {
+        await forgetPickedCopies(); // the app has its own copy now; the picker's goes
+      }
       if (isPdfPath(kept)) {
         final pages = await pdfs.renderPages(kept);
         if (pages.imagePaths.isEmpty) throw StateError('no page');
