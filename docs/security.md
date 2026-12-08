@@ -95,8 +95,13 @@ flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build
 ```
 
 - The certificate subject must be yours, **not** `CN=Android Debug`.
+- `apksigner` needs Java: if it prints nothing, put Android Studio's JDK first in the PATH
+  (`$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:Path = "$env:JAVA_HOME\bin;$env:Path"`).
 - Keep `build/symbols` (git-ignored): it is needed to read an obfuscated crash stack trace
   (`flutter symbolize`).
+- If the release build fails with `GeneratedPluginRegistrant.java: package dev.flutter.plugins.integration_test
+  does not exist`, an integration-test run left the dev-only plugin in the generated (git-ignored) registrant:
+  run `flutter clean` then `flutter pub get`, and build again.
 - R8 rules are in `android/app/proguard-rules.pro`: `-dontwarn` for the ML Kit Chinese / Devanagari /
   Japanese / Korean recognizers we don't ship (from R8's `missing_rules.txt`), and Gson's `TypeToken` kept,
   because `flutter_local_notifications` stores scheduled reminders with Gson and they fail in release
@@ -112,6 +117,22 @@ the release APK can only be installed after **uninstalling the old app, which de
 3. `adb install build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (or copy the APK to the phone).
 
 From then on, every release signed with the same key updates in place and keeps the data.
+
+### Checked on 8 Dec 2026 (emulator `Medium_Phone_API_37.0`, branch `fix/release-build`)
+
+- `apksigner verify --print-certs` on the three APKs (arm64-v8a, armeabi-v7a, x86_64): signed with our key
+  (RSA 2048, APK signature scheme v2; v1 is not needed from Android 7, and minSdk is 29). Subject
+  `CN=Unknown, OU=Unknown, …`: keytool's name questions were left empty. It is valid and it is not the debug
+  key; a key can never change once an app is distributed, so if we want our name in it, the keystore must
+  be recreated **before** the APK goes to anyone.
+- `aapt2 dump badging`: minSdk 29, targetSdk 36.
+- Smoke test (`manual-test-checklist.md` §O): onboarding → demo → Liste → one card graded « Bien »
+  (Boîte 1 → 2, « Demain ») → widget placed and up to date → widget tap opens the review → Wikipédia
+  summary with its CC BY-SA credit. A second release APK installed over the first kept the data and the widget.
+- Found and fixed: a widget tap could open the Galaxie instead of the review when Android had killed the
+  app's process but kept its task. Android then recreates `MainActivity` with its **old** intent and hands
+  the tap to `onNewIntent`, before the Dart side listens. `MainActivity.onNewIntent` now calls
+  `setIntent(intent)`, so `main()` sees the tap. Same path for a reminder tap.
 
 ## 3. Native libraries
 

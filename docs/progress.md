@@ -15,11 +15,11 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | D. Quality | `feat/quality` | in progress (STOP: manual phone checklist) |
 | D2. Mockup redesign | `feat/mockup-theme`, `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import`, `fix/mockup-details` | done, merged into `main` |
 | D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
-| E. Release & security (MobSF) | `feat/release-security` | done in code, merged into `main`; the signed release build waits for Ayoub's keystore (STOP) |
+| E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
-push:** `chore/remove-mockups`, `feat/release-security`.
+push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`.
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -646,7 +646,7 @@ Plan, in order: 1. release signing with our own key · 2. minSdk 29 · 3. no bac
 4. widget receiver not exported · 5. logs, temporary files, SQL / storage / network checks · 6. native library
 upgrades (no major jump) · 7. obfuscated split-per-ABI release build (needs Ayoub's keystore) · 8. `docs/security.md`.
 
-### Phase E — done in code (8 Dec 2026, `feat/release-security`); release build waits for the keystore
+### Phase E — done in code (8 Dec 2026, `feat/release-security`)
 
 What and why: the MobSF correction plan from the Objectif 6 deck, now in the code. Every finding, its verdict
 and the changed file are in **`docs/security.md`** (the document for the soutenance).
@@ -666,9 +666,7 @@ and the changed file are in **`docs/security.md`** (the document for the soutena
 - **R8 rules** (`proguard-rules.pro`): ML Kit `-dontwarn` lines + Gson `TypeToken` for scheduled reminders.
 - Results: `flutter analyze` no issues; 334 tests green (325 + 9 new: temp-folder cleanup, OCR / batch page deletion);
   all 5 integration tests green on the emulator (`Medium_Phone_API_37.0`).
-- **Not done yet (STOP: keystore):** step 7. Ayoub creates the keystore and `key.properties` (`docs/security.md` §2),
-  then: release build → `apksigner verify --print-certs` (not `CN=Android Debug`) → install (uninstall the debug app
-  first, **export the data before**) → smoke test (checklist section O) → integration tests.
+- Step 7 (the signed release build) needed Ayoub's keystore: done on `fix/release-build`, see the next entry.
 - Files: `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `android/key.properties.example`,
   `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/xml/data_extraction_rules.xml`,
   `lib/main.dart`, `lib/features/reminders/data/local_reminder_notifier.dart`,
@@ -681,3 +679,28 @@ and the changed file are in **`docs/security.md`** (the document for the soutena
 - Owner: Ayoub Boudhrioua. **Read closely:** the `signingConfigs` block in `build.gradle.kts` and the
   `tasks.configureEach` hook under it: why the release config is only filled when `key.properties` exists, and why the
   check sits on `preReleaseBuild` (AGP's own check only failed after R8, with a less clear message).
+
+### Phase E, step 7 — signed release build checked (8 Dec 2026, `fix/release-build`)
+
+What and why: the last step of the MobSF plan, once Ayoub had made the keystore (outside the repo) and
+`android/key.properties` (git-ignored; nobody else saw the passwords).
+- `flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols`: 3 APKs, no new R8 rule
+  needed. `apksigner verify --print-certs`: our key (RSA 2048, v2 scheme), **not** `CN=Android Debug`. The subject is
+  `CN=Unknown…` (keytool's name questions left empty): valid, but recreate the keystore before distributing if we want
+  our name in it. `aapt2`: minSdk 29, targetSdk 36.
+- Smoke test on the emulator (x86_64 APK, checklist §O): onboarding → demo → Liste (7 à revoir) → one card « Bien »
+  (Boîte 1 → 2) → widget in the picker, placed, up to date → widget tap opens the review → Wikipédia summary with
+  « Source : Wikipédia (…), CC BY-SA ». A second release APK updated the first in place (data and widget kept).
+- **Bug found and fixed:** a widget tap opened the Galaxie when Android had killed the process but kept the task
+  (`am start` result `START_TASK_TO_FRONT`): the activity is recreated with its old intent and the tap goes to
+  `onNewIntent`, before Dart listens. `MainActivity.onNewIntent` now calls `setIntent(intent)`. Checked twice cold, once warm.
+- Noticed, not changed (outside this task): Wikipédia for « RIP » gives the English « Rest in peace » (the French title
+  search lands on a disambiguation page, then the English one matches the acronym), and its summary starts with « ), »;
+  the release app's label is lowercase « constellate » and the icon is still Flutter's.
+- Tip: after an integration-test run, a release build can fail on `GeneratedPluginRegistrant` (`integration_test`):
+  `flutter clean` + `flutter pub get` (`docs/security.md` §2).
+- Results: `flutter analyze` no issues; 334 tests green; all 5 integration tests green on the emulator.
+- Files: `android/app/src/main/kotlin/tn/supcom/constellate/MainActivity.kt`; docs `security.md` (§2 « Checked on 8 Dec »),
+  this file, `manual-test-checklist.md` (O6).
+- Owner: Ayoub Boudhrioua. **Read closely:** `MainActivity.onNewIntent`: why Android hands the tap there and not to
+  `getIntent()`, and why `setIntent` must come before `super.onNewIntent`.
