@@ -30,6 +30,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- No Flutter deep links: the widget and reminder taps reach /review through
+                 home_widget and the notification callback (routeRequests). Left on, Flutter
+                 pushed the widget's constellate://review to go_router (« Page Not Found »),
+                 and any other app could open any of our routes with an intent. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
