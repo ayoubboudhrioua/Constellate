@@ -18,7 +18,7 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "tn.supcom.constellate"
     // 37: flutter_local_notifications and androidx.core 1.19 compile against it.
-    // Only the APIs we may call change; targetSdk and minSdk stay as Flutter sets them.
+    // Only the APIs we may call change; targetSdk stays as Flutter sets it.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -34,7 +34,8 @@ android {
         applicationId = "tn.supcom.constellate"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // 29 (Android 10): Android 7–9 no longer get security patches (MobSF high finding).
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
