@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/gallery_watch/domain/gallery_asset.dart';
 import 'package:constellate/features/gallery_watch/domain/gallery_source.dart';
 
@@ -92,3 +93,18 @@ GalleryAsset screenshot(String id, DateTime takenAt) => GalleryAsset(
       relativePath: 'Pictures/Screenshots/',
       fileName: 'Screenshot_$id.png',
     );
+
+/// OCR for the fake gallery: the text of each photo, by its id (from the path
+/// [FakeGallerySource.filePath] gives). An id without text cannot be read.
+class FakeGalleryOcr implements TextRecognitionService {
+  FakeGalleryOcr(this.textById);
+
+  final Map<String, List<String>> textById;
+
+  @override
+  Future<List<String>> recognizeLines(String imagePath) async {
+    final lines = textById[imagePath.split('/').last.replaceAll('.jpg', '')];
+    if (lines == null) throw StateError('unreadable');
+    return lines;
+  }
+}
