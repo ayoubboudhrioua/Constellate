@@ -24,7 +24,7 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 4. Bibliothèque · 5. Planète (fiche concept) · 6. Galaxie + Cours · 7. Révision · 8. Liste · Aujourd'hui
 9. Onboarding + Réglages (Plan / Galaxie themes) · 10. Capture (typed, or photo → ML Kit Latin OCR)
 11. Data control (JSON export, delete all data)
-12. Added 2 Dec 2026 to match the mockups (`desired_screenshots/`): daily reminders (local notifications),
+12. Added 2 Dec 2026 to match the mockups (the Objectif 4 deck, not kept in the repo): daily reminders (local notifications),
     Mode Ciel (compass), home-screen widget « À revoir en priorité », PDF import (pages rendered, then OCR)
 13. Added 4 Dec 2026 after the phone test: a rule-based concept spotter for the OCR (no titles, dates,
     headers…), « Import intelligent » (several files sorted: course material vs personal photo, filed in

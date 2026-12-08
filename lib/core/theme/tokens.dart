@@ -1,5 +1,5 @@
 // Design tokens for Constellate, from the « Charte graphique » of the design deck
-// (desired_screenshots/5.jpg) and docs/design-brief.md.
+// (slide 5) and docs/design-brief.md.
 //
 // Rule: widgets never hardcode a hex color, size or duration. They read it from
 // here, or from the current theme's palette: `context.palette` (Plan or Galaxie).
