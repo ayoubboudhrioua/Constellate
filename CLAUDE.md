@@ -40,6 +40,10 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
     `past answers % formats that apply`; the scheduler never sees it.
 16. Added 9 Dec 2026: CSV and Markdown exports next to the JSON backup (`settings/domain/study_export.dart`):
     CSV with « ; », UTF-8 BOM, RFC 4180 quoting, formula cells prefixed « ' »; Markdown by course. No ids, no paths.
+17. Added 9 Dec 2026: « Partager vers Constellate » (no package): `SEND` / `SEND_MULTIPLE` intent-filters (images,
+    PDF), `SharedFilesReceiver.kt` checks and copies each file (resolver type + first bytes, 20 files, 50 MB),
+    channel `tn.supcom.constellate/share`, `/capture/shared` → OCR or Import intelligent; copies deleted after.
+    `routeRequests` waits for the onboarding; the onboarding screen no longer navigates (the redirect does).
 
 ### Out of scope (do NOT build)
 Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /

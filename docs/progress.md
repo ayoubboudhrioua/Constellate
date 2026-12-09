@@ -19,7 +19,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
 | H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
 | H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
-| H3. « Partager vers Constellate » | `feat/share-target` | in progress |
+| H3. « Partager vers Constellate » | `feat/share-target` | done, merged into `main` |
 | H4. « Mode examen » | `feat/exam-mode` | todo |
 | F. Documents | `docs/final` | todo |
 
@@ -955,3 +955,43 @@ intent-filter and a small Kotlin handler, a `MethodChannel` to Dart.
 - Tests (fake channel / fake inbox): 1 image → OCR, several → Import intelligent, PDF → pages rendered then OCR,
   refused type → French message and nothing opened, onboarding not done → opens after onboarding; the channel's
   map parsing; the refusal sentences. Manual: checklist §S (Files, Gallery, WhatsApp, a 60 MB video, 25 photos).
+
+### H3. « Partager vers Constellate » — done (`feat/share-target`, 9 Dec 2026)
+
+What, in plain words: in Files, the Gallery or WhatsApp, « Partager » now lists Constellate for images and PDFs.
+One file opens the OCR screen (a PDF's pages are rendered first), several open « Import intelligent », exactly as
+« + » → « Importer » does. Files that are not images or PDFs, too big or too many are left out, and the student
+is told why in French. The copies the app makes to read them are deleted once the import is done.
+
+- Android, no package: two intent-filters on `MainActivity` (`SEND`, `SEND_MULTIPLE`; `image/*`, `application/pdf`)
+  and `SharedFilesReceiver.kt`. Checks per file: `content://` from another app only; the type Android's
+  `ContentResolver` reports (the sender's label is ignored); the first bytes must match it (`%PDF-`, JPEG, PNG,
+  WebP, HEIC); 20 files; 50 MB, from the size column **and** while copying; our own file names in
+  `cache/shared/<batch>/`. A cold start deletes leftovers; reopening from the recent apps does not replay a share.
+- Dart: `shared_files.dart` (pure: `SharedBatch`, `ShareRefusal` and its French sentences, `ShareInbox`,
+  `SharedFilesWatcher`), `method_channel_share_inbox.dart`, `shared_import_screen.dart` at `/capture/shared`.
+- Opening: `main.dart` sets `routeRequests` like the reminders and the widget. `ConstellateApp` now keeps a
+  request while the onboarding is not done and opens it once the router has left `/onboarding`.
+- **Changed behaviour (said in the commit):** the onboarding screen no longer calls `go(Galaxie)` after « Allumer
+  l'étoile » / « Explorer un cours démo ». The router's redirect already goes to the Galaxie when the flag flips;
+  the screen's second `go()` arrived after the settings write and closed the import opened in between. Checked:
+  with the old `go()` the new onboarding test fails. No existing test changed.
+- Found on the emulator, fixed: at a cold start, the `arrived` message Android sends during `onCreate` is kept by
+  Flutter's channel and delivered when Dart listens, so the import opened twice and the second (empty) screen
+  closed the first. The watcher now treats an arrival before the first `pending` answer as the same share (test
+  added). Also: a file Android gives no type for (no read grant) is « illisible », not « wrong type ».
+- Checked on the emulator with the real Files app: 3 files (PNG, PDF, a text file named `.png`) at a cold start →
+  « Import intelligent » with 2, « 1 fichier ignoré : seuls les images et les PDF… », copies deleted on leaving;
+  one PDF while the app is open → pages rendered and read, copy deleted; a share during the onboarding → the
+  import opens after « Explorer un cours démo ». WhatsApp and the Samsung Gallery: checklist §S, on the phone.
+- Results: `flutter analyze` no issues; **496 tests green** (14 new: refusals, the channel answer, the watcher,
+  the channel with a fake handler, routing of 1 image / several / PDF / refused / partly refused / onboarding not
+  done / arrival while open / request before build); **6/6 integration tests** on the emulator.
+- Files: `android/app/src/main/AndroidManifest.xml`, `.../MainActivity.kt`, `.../SharedFilesReceiver.kt`;
+  `lib/features/capture/{domain/shared_files.dart, data/method_channel_share_inbox.dart,
+  presentation/shared_import_screen.dart}`, `lib/app.dart`, `lib/main.dart`, `lib/providers.dart`,
+  `lib/core/router/{routes,app_router}.dart`, `onboarding_screen.dart`; `test/features/capture/share_target_test.dart`;
+  `CLAUDE.md` (item 17), `security.md` (section 6), `design-brief.md` (routes), checklist §S.
+- Owner: **Mohamed Amine El Ghezal**. **Read closely:** `copyOne` and `startsLike` in `SharedFilesReceiver.kt`
+  (each check and why the sender is not trusted), then `SharedFilesWatcher.start` in `shared_files.dart` (why one
+  share could open the screen twice at a cold start).
