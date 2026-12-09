@@ -17,7 +17,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
 | E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
 | G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
-| H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | in progress |
+| H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
 | H2. Export CSV et Markdown | `feat/export-formats` | todo |
 | H3. « Partager vers Constellate » | `feat/share-target` | todo |
 | H4. « Mode examen » | `feat/exam-mode` | todo |
@@ -839,3 +839,37 @@ scheduler never knows the format. No schema change.
   Table de routage (4 answers, 2 formats) gets « Définition »: no existing test changes.
 - Tests: the format table (short definition → no cloze, no relation → no comparison, rotation), the cloze
   rule on the demo definitions, a session screen test per format.
+
+### H1. Question variants — done (`feat/question-variants`, 9 Dec 2026)
+
+What, in plain words: a review card no longer always asks « Que sais-tu de X ? ». Depending on what the app knows
+about the concept, it can hide the key words of the definition (« Texte à trous »), ask what tells it apart from
+a contrasting or close concept (« Comparaison »), or ask what it needs first (« Relation »). Each answer moves the
+concept to the next format, so the student meets the idea from several sides. The grade and the schedule are the
+same as before: the scheduler never knows which format was shown.
+
+- `card_format.dart` (pure Dart): `applicableFormats` (fixed order Définition, Texte à trous, Comparaison,
+  Relation, kept only when they apply), `questionFor` (`past answers % formats that apply`), `clozeWords` /
+  `clozeParts` (the rule below), `comparisonPartners`, `prerequisitesOf`, `deBefore` (« d'OSPF », « de RIP »).
+- Cloze rule: ≥ 6 words; hide the longest words that are not stop words (French « mots vides » ≥ 4 letters,
+  plus generic verbs of definitions: « indique », « désigne », « permet »…), never ≤ 3 letters, never a word of
+  the concept's name; 1 hole, 2 from 12 words; every occurrence of a hidden word is hidden. On the back the
+  hidden words come back bold and underlined (not colour alone). TalkBack hears « blanc » for each hole.
+- `ReviewRepository.countAnswers` (new, one `COUNT` query): the first version used `watchHistory(...).first`,
+  which never completed under the widget tests' fake clock (the session stayed on its spinner).
+- Screen: a « Question · [icon] Format » / « Réponse · [icon] Format » pill on the card; navy text on the
+  white card; « Définition » cards are drawn exactly as before.
+- Decisions: a concept that is only a prerequisite *of* others gets no « Relation » card (the question asks what
+  X needs). If several concepts contrast with X, the card uses the first (« contraste » before « proche de »,
+  then by name). Wording as the prompt asked: « De quoi X a-t-il besoin ? » (even for a feminine name).
+- No existing test changed: with the rotation, the demo's Table de routage (4 answers, 2 formats) and OSPF
+  (0 answers) still get « Définition », which the existing session tests read.
+- Results: `flutter analyze` no issues; **463 tests green** (25 new: 19 rules, 6 screen); full-loop integration
+  test green on the emulator.
+- Files: `lib/features/review/domain/card_format.dart`, `review_repository.dart`, `data/drift_review_repository.dart`,
+  `presentation/review_session_view_model.dart`, `presentation/review_session_screen.dart`; tests
+  `test/features/review/domain/card_format_test.dart`, `test/features/review/card_format_session_test.dart`;
+  `CLAUDE.md` (item 15), `docs/design-brief.md` (Révision), checklist §Q.
+- Owner: **Abdelaziz Addali**. **Read closely:** `questionFor` and `clozeWords` in `card_format.dart`: why the
+  format comes from the number of past answers (deterministic, rotates, a new concept starts with the plain
+  card), and each condition of the cloze rule with the demo example « l'______ ou le ______ saut ».

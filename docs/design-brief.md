@@ -89,7 +89,7 @@ Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `
    claim to measure); « Liée à » chips; Définition; « D'où vient ce concept ? »; « Autour des étoiles »;
    « Revoir en priorité » switch; « Réviser · 2 min ».
 6. **Révision** — progress segments, 2:00 timer (display only), « {cours} · carte i sur n »; white card « Que sais-tu
-   de *X* ? » → flip (cross-fade with reduced motion) → answer; « Tu t'en souvenais ? » with 4 pills
+   de *X* ? » (or, by rotation, « Texte à trous », « Comparaison », « Relation », with a small format pill) → flip (cross-fade with reduced motion) → answer; « Tu t'en souvenais ? » with 4 pills
    **Oublié · Hésitant · Bien · Facile**, each saying when it comes back (« Aujourd'hui », « Demain », « Dans 3 j »).
    After each card: « Retour en *orbite* » with Boîte a → b and « Prochaine visite », then « Suivante : … ».
 7. **Capture** — « Lecture en cours… » (3 steps, on the phone, nothing sent) → « Vérifie avant de *modeler* » (course
