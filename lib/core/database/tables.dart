@@ -26,6 +26,9 @@ class Courses extends Table {
   DateTimeColumn get createdAt => dateTime()();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
 
+  /// « Mode examen » (schema 3): the exam's day, at local midnight; null = no exam.
+  DateTimeColumn get examDate => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

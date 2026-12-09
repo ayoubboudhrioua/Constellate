@@ -6,6 +6,7 @@ class Course {
     required this.colorIndex,
     required this.createdAt,
     this.archived = false,
+    this.examDate,
   });
 
   /// UUID v4.
@@ -19,12 +20,17 @@ class Course {
   /// Archived courses are hidden from the Sky and from course pickers.
   final bool archived;
 
+  /// « Mode examen »: the exam's day (local midnight), or null. A past date is
+  /// kept but no longer shown (see `exam.dart`).
+  final DateTime? examDate;
+
   Course copyWith({String? name, bool? archived}) => Course(
         id: id,
         name: name ?? this.name,
         colorIndex: colorIndex,
         createdAt: createdAt,
         archived: archived ?? this.archived,
+        examDate: examDate,
       );
 }
 

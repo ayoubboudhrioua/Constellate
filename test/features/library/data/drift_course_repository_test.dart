@@ -44,6 +44,20 @@ void main() {
     expect(await courses.getCourses(), hasLength(1));
   });
 
+  test('an exam day is saved without its time, kept by a rename, and removed with null', () async {
+    final c = await courses.create('Réseaux IP');
+    expect(c.examDate, isNull);
+
+    await courses.setExamDate(c.id, DateTime(2026, 12, 14, 17, 30));
+    expect((await courses.getById(c.id))!.examDate, DateTime(2026, 12, 14));
+
+    await courses.rename(c.id, 'Réseaux');
+    expect((await courses.getById(c.id))!.examDate, DateTime(2026, 12, 14));
+
+    await courses.setExamDate(c.id, null);
+    expect((await courses.getById(c.id))!.examDate, isNull);
+  });
+
   test('one concept can belong to several courses; linking twice updates the importance',
       () async {
     final ip = await courses.create('Réseaux IP');

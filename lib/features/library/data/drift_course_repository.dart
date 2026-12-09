@@ -70,6 +70,12 @@ class DriftCourseRepository implements CourseRepository {
       (_db.update(_db.courses)..where((c) => c.id.equals(id)))
           .write(CoursesCompanion(archived: Value(archived)));
 
+  @override
+  Future<void> setExamDate(String id, DateTime? day) =>
+      (_db.update(_db.courses)..where((c) => c.id.equals(id))).write(CoursesCompanion(
+        examDate: Value(day == null ? null : DateTime(day.year, day.month, day.day)),
+      ));
+
   /// course_concepts rows go with it (ON DELETE CASCADE); concepts stay.
   @override
   Future<void> delete(String id) => (_db.delete(_db.courses)..where((c) => c.id.equals(id))).go();

@@ -1083,6 +1083,17 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _examDateMeta = const VerificationMeta(
+    'examDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> examDate = GeneratedColumn<DateTime>(
+    'exam_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1090,6 +1101,7 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
     colorIndex,
     createdAt,
     archived,
+    examDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1136,6 +1148,12 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('exam_date')) {
+      context.handle(
+        _examDateMeta,
+        examDate.isAcceptableOrUnknown(data['exam_date']!, _examDateMeta),
+      );
+    }
     return context;
   }
 
@@ -1165,6 +1183,10 @@ class $CoursesTable extends Courses with TableInfo<$CoursesTable, CourseRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      examDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}exam_date'],
+      ),
     );
   }
 
@@ -1180,12 +1202,16 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
   final int colorIndex;
   final DateTime createdAt;
   final bool archived;
+
+  /// « Mode examen » (schema 3): the exam's day, at local midnight; null = no exam.
+  final DateTime? examDate;
   const CourseRow({
     required this.id,
     required this.name,
     required this.colorIndex,
     required this.createdAt,
     required this.archived,
+    this.examDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1195,6 +1221,9 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
     map['color_index'] = Variable<int>(colorIndex);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['archived'] = Variable<bool>(archived);
+    if (!nullToAbsent || examDate != null) {
+      map['exam_date'] = Variable<DateTime>(examDate);
+    }
     return map;
   }
 
@@ -1205,6 +1234,9 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       colorIndex: Value(colorIndex),
       createdAt: Value(createdAt),
       archived: Value(archived),
+      examDate: examDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(examDate),
     );
   }
 
@@ -1219,6 +1251,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       colorIndex: serializer.fromJson<int>(json['colorIndex']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       archived: serializer.fromJson<bool>(json['archived']),
+      examDate: serializer.fromJson<DateTime?>(json['examDate']),
     );
   }
   @override
@@ -1230,6 +1263,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
       'colorIndex': serializer.toJson<int>(colorIndex),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'archived': serializer.toJson<bool>(archived),
+      'examDate': serializer.toJson<DateTime?>(examDate),
     };
   }
 
@@ -1239,12 +1273,14 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
     int? colorIndex,
     DateTime? createdAt,
     bool? archived,
+    Value<DateTime?> examDate = const Value.absent(),
   }) => CourseRow(
     id: id ?? this.id,
     name: name ?? this.name,
     colorIndex: colorIndex ?? this.colorIndex,
     createdAt: createdAt ?? this.createdAt,
     archived: archived ?? this.archived,
+    examDate: examDate.present ? examDate.value : this.examDate,
   );
   CourseRow copyWithCompanion(CoursesCompanion data) {
     return CourseRow(
@@ -1255,6 +1291,7 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
           : this.colorIndex,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       archived: data.archived.present ? data.archived.value : this.archived,
+      examDate: data.examDate.present ? data.examDate.value : this.examDate,
     );
   }
 
@@ -1265,13 +1302,15 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
           ..write('name: $name, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('createdAt: $createdAt, ')
-          ..write('archived: $archived')
+          ..write('archived: $archived, ')
+          ..write('examDate: $examDate')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, colorIndex, createdAt, archived);
+  int get hashCode =>
+      Object.hash(id, name, colorIndex, createdAt, archived, examDate);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1280,7 +1319,8 @@ class CourseRow extends DataClass implements Insertable<CourseRow> {
           other.name == this.name &&
           other.colorIndex == this.colorIndex &&
           other.createdAt == this.createdAt &&
-          other.archived == this.archived);
+          other.archived == this.archived &&
+          other.examDate == this.examDate);
 }
 
 class CoursesCompanion extends UpdateCompanion<CourseRow> {
@@ -1289,6 +1329,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
   final Value<int> colorIndex;
   final Value<DateTime> createdAt;
   final Value<bool> archived;
+  final Value<DateTime?> examDate;
   final Value<int> rowid;
   const CoursesCompanion({
     this.id = const Value.absent(),
@@ -1296,6 +1337,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     this.colorIndex = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.archived = const Value.absent(),
+    this.examDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CoursesCompanion.insert({
@@ -1304,6 +1346,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     this.colorIndex = const Value.absent(),
     required DateTime createdAt,
     this.archived = const Value.absent(),
+    this.examDate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1314,6 +1357,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     Expression<int>? colorIndex,
     Expression<DateTime>? createdAt,
     Expression<bool>? archived,
+    Expression<DateTime>? examDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1322,6 +1366,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
       if (colorIndex != null) 'color_index': colorIndex,
       if (createdAt != null) 'created_at': createdAt,
       if (archived != null) 'archived': archived,
+      if (examDate != null) 'exam_date': examDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1332,6 +1377,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     Value<int>? colorIndex,
     Value<DateTime>? createdAt,
     Value<bool>? archived,
+    Value<DateTime?>? examDate,
     Value<int>? rowid,
   }) {
     return CoursesCompanion(
@@ -1340,6 +1386,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
       colorIndex: colorIndex ?? this.colorIndex,
       createdAt: createdAt ?? this.createdAt,
       archived: archived ?? this.archived,
+      examDate: examDate ?? this.examDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1362,6 +1409,9 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (examDate.present) {
+      map['exam_date'] = Variable<DateTime>(examDate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1376,6 +1426,7 @@ class CoursesCompanion extends UpdateCompanion<CourseRow> {
           ..write('colorIndex: $colorIndex, ')
           ..write('createdAt: $createdAt, ')
           ..write('archived: $archived, ')
+          ..write('examDate: $examDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5678,6 +5729,7 @@ typedef $$CoursesTableCreateCompanionBuilder = CoursesCompanion Function({
   Value<int> colorIndex,
   required DateTime createdAt,
   Value<bool> archived,
+  Value<DateTime?> examDate,
   Value<int> rowid,
 });
 typedef $$CoursesTableUpdateCompanionBuilder = CoursesCompanion Function({
@@ -5686,6 +5738,7 @@ typedef $$CoursesTableUpdateCompanionBuilder = CoursesCompanion Function({
   Value<int> colorIndex,
   Value<DateTime> createdAt,
   Value<bool> archived,
+  Value<DateTime?> examDate,
   Value<int> rowid,
 });
 
@@ -5761,6 +5814,11 @@ class $$CoursesTableFilterComposer
 
   ColumnFilters<bool> get archived => $composableBuilder(
     column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get examDate => $composableBuilder(
+    column: $table.examDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5848,6 +5906,11 @@ class $$CoursesTableOrderingComposer
     column: $table.archived,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get examDate => $composableBuilder(
+    column: $table.examDate,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CoursesTableAnnotationComposer
@@ -5875,6 +5938,9 @@ class $$CoursesTableAnnotationComposer
 
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get examDate =>
+      $composableBuilder(column: $table.examDate, builder: (column) => column);
 
   Expression<T> courseConceptsRefs<T extends Object>(
     Expression<T> Function($$CourseConceptsTableAnnotationComposer a) f,
@@ -5963,6 +6029,7 @@ class $$CoursesTableTableManager
                 Value<int> colorIndex = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<DateTime?> examDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoursesCompanion(
                 id: id,
@@ -5970,6 +6037,7 @@ class $$CoursesTableTableManager
                 colorIndex: colorIndex,
                 createdAt: createdAt,
                 archived: archived,
+                examDate: examDate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5979,6 +6047,7 @@ class $$CoursesTableTableManager
                 Value<int> colorIndex = const Value.absent(),
                 required DateTime createdAt,
                 Value<bool> archived = const Value.absent(),
+                Value<DateTime?> examDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoursesCompanion.insert(
                 id: id,
@@ -5986,6 +6055,7 @@ class $$CoursesTableTableManager
                 colorIndex: colorIndex,
                 createdAt: createdAt,
                 archived: archived,
+                examDate: examDate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
