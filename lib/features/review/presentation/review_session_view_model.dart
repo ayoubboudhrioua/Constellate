@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../../core/domain/clock.dart';
 import '../../../core/domain/grade.dart';
 import '../../capture/domain/source_repository.dart';
+import '../../concept_detail/domain/relation_repository.dart';
+import '../domain/card_format.dart';
 import '../domain/concept_review_info.dart';
 import '../domain/leitner_scheduler.dart';
 import '../domain/review_queue.dart';
@@ -11,12 +13,21 @@ import '../domain/review_repository.dart';
 /// question → answer → orbit (« Retour en orbite ») → next question… → done.
 enum SessionPhase { loading, empty, question, answer, orbit, error }
 
-/// One card of the session: the concept, and a source excerpt for the back.
+/// One card of the session: the concept, how the card asks about it, and a
+/// source excerpt for the back.
 class SessionCard {
-  const SessionCard({required this.info, this.excerpt});
+  const SessionCard({
+    required this.info,
+    this.excerpt,
+    this.question = const CardQuestion(format: CardFormat.definition),
+  });
 
   final ConceptReviewInfo info;
   final String? excerpt;
+
+  /// « Définition », « Texte à trous », « Comparaison » or « Relation »
+  /// (`card_format.dart`). The grade still goes to the concept's one review item.
+  final CardQuestion question;
 }
 
 /// What one answer changed (« Boîte 1 → 2 · prochaine visite dans 1 jour »).
@@ -49,9 +60,11 @@ class ReviewSessionViewModel extends ChangeNotifier {
     this.courseId,
     required ReviewRepository reviews,
     required SourceRepository sources,
+    required RelationRepository relations,
     required Clock now,
   })  : _reviewRepo = reviews,
         _sourceRepo = sources,
+        _relationRepo = relations,
         _clock = now {
     _load();
   }
@@ -60,6 +73,7 @@ class ReviewSessionViewModel extends ChangeNotifier {
   final String? courseId;
   final ReviewRepository _reviewRepo;
   final SourceRepository _sourceRepo;
+  final RelationRepository _relationRepo;
   final Clock _clock;
 
   SessionPhase _phase = SessionPhase.loading;
@@ -92,8 +106,23 @@ class ReviewSessionViewModel extends ChangeNotifier {
             : infos.where((i) => i.courseIds.contains(courseId)).toList();
         chosen = dueQueue(pool, _clock(), limit: maxCardsPerSession);
       }
+      // Every concept, for the other side of a comparison or a prerequisite.
+      final relations = await _relationRepo.getAll();
+      final byId = {
+        for (final i in infos) i.concept.id: CardConcept(id: i.concept.id, name: i.concept.name, definition: i.answer),
+      };
       _cards = [
-        for (final info in chosen) SessionCard(info: info, excerpt: await _excerptFor(info)),
+        for (final info in chosen)
+          SessionCard(
+            info: info,
+            excerpt: await _excerptFor(info),
+            question: questionFor(
+              concept: byId[info.concept.id]!,
+              pastAnswers: await _reviewRepo.countAnswers(info.concept.id),
+              relations: relations,
+              concepts: byId,
+            ),
+          ),
       ];
       _phase = _cards.isEmpty ? SessionPhase.empty : SessionPhase.question;
     } catch (_) {

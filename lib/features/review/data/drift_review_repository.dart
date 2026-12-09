@@ -174,6 +174,17 @@ class DriftReviewRepository implements ReviewRepository {
   }
 
   @override
+  Future<int> countAnswers(String conceptId) async {
+    final count = _db.reviewEvents.id.count();
+    final query = _db.selectOnly(_db.reviewEvents).join([
+      innerJoin(_db.reviewItems, _db.reviewItems.id.equalsExp(_db.reviewEvents.reviewItemId), useColumns: false),
+    ])
+      ..addColumns([count])
+      ..where(_db.reviewItems.conceptId.equals(conceptId));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  @override
   Stream<List<DateTime>> watchReviewDates() {
     final query = _db.selectOnly(_db.reviewEvents)..addColumns([_db.reviewEvents.reviewedAt]);
     return query.watch().map((rows) => [
