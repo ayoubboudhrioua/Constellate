@@ -20,7 +20,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
 | H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
 | H3. « Partager vers Constellate » | `feat/share-target` | done, merged into `main` |
-| H4. « Mode examen » | `feat/exam-mode` | todo |
+| H4. « Mode examen » | `feat/exam-mode` | in progress |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
@@ -995,3 +995,30 @@ is told why in French. The copies the app makes to read them are deleted once th
 - Owner: **Mohamed Amine El Ghezal**. **Read closely:** `copyOne` and `startsLike` in `SharedFilesReceiver.kt`
   (each check and why the sender is not trusted), then `SharedFilesWatcher.start` in `shared_files.dart` (why one
   share could open the screen twice at a cold start).
+
+### H4. « Mode examen » — plan (`feat/exam-mode`, owners Abdelaziz Addali, with Ayoub for navigation)
+
+Goal: before an exam, the student sets its date on the course page; the Liste counts down (« Examen Réseaux IP ·
+J-5 ») and a « Révision d'examen » goes through the whole course, not only what is due. The scheduler and the
+priority formula do not change; exam grades are ordinary grades.
+
+- Database, **schema 2 → 3**: a nullable `examDate` column on `courses` (a day; null = no exam). `onUpgrade`
+  step `from2To3` = `addColumn`; `build_runner`, `make-migrations` (saves `drift_schema_v3.json`, generates
+  `schema_v3.dart`); migration tests: 2 → 3 gives the saved v3 schema, and a v2 database **with data** keeps every
+  row (the test phone), `examDate` null. `Course.examDate`, `CourseRepository.setExamDate`. The JSON backup writes
+  every column, so it carries the date with no change.
+- `core/domain/exam.dart` (pure, shared by Cours, Liste and Révision): days until the exam by calendar day
+  (0 = today, < 0 = past, DST-safe), « J-5 » / « aujourd'hui », « soon » = 0 to 14 days.
+- `review/domain/exam_queue.dart` (pure): every concept of the course, never reviewed first, then Fragile, then
+  lowest box (ties: by name), at most 20.
+- Cours: « Préparer un examen » → Android's date picker (today … one year) → saved. With an exam ahead: a card
+  « Examen le lundi 14 décembre · J-5 », « Révision d'examen · N cartes », « Changer la date », « Retirer ».
+- Liste: one chip per course whose exam is in 0–14 days, nearest first, icon + text; a tap opens the exam review.
+- Révision: `/review?courseId=…&exam=1`; caption « Révision d'examen », and a note that the answers count as usual
+  (the planet changes box). If the exam is past or removed, the route falls back to the course's normal session.
+- Past the date nothing is cleaned up: the chip, the card and the mode simply stop showing (by the date test).
+- Risks: the phone's data at v2 (migration test with data); a date stored at midnight compared across a DST
+  change (calendar-day maths); « J-0 » reads oddly (« aujourd'hui » instead); archived courses (no chip).
+- Tests: the ordering rule (new → fragile → box, cap 20, ties), J-n wording and the 14-day window, a past date,
+  the migration (schema + data), the repository, the course card states, the Liste chip, the exam session
+  (all concepts, not only due ones; the note; past date → normal session).
