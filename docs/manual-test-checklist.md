@@ -226,3 +226,19 @@ Write on a sheet or a board, in big letters, for example: « Table de routage : 
 | P13 | Réglages → « Oublier les photos ignorées » | « N photos oubliées. »; they are not read again |
 | P14 | Android 10 phone only: after a scan, `adb shell run-as tn.supcom.constellate ls cache` (debug build) | No `pm_…` copies left |
 | P15 | Réglages → « Supprimer toutes mes données » | Back to the onboarding; « Photos de cours automatiques » is off again |
+
+## Q. Card formats (« Texte à trous », « Comparaison », « Relation »)
+
+Demo loaded (« Explorer un cours démo »). OSPF is new: it has never been answered.
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| Q1 | Planète OSPF → « Réviser · 2 min » | Pill « Définition »; « Que sais-tu de *OSPF* ? » as before |
+| Q2 | Answer « Bien », then open OSPF's review again | Pill « Texte à trous »; « Complète la définition d'OSPF : » with two holes « ______ » |
+| Q3 | « Voir la réponse » | The full definition; the hidden words in bold and underlined |
+| Q4 | Answer, review OSPF again | Pill « Comparaison »; « Qu'est-ce qui distingue OSPF de RIP ? »; on the back « Contraste avec » and RIP's definition |
+| Q5 | Answer, review OSPF again | Pill « Relation »; « De quoi OSPF a-t-il besoin ? »; on the back « Il faut d'abord connaître : » Table de routage |
+| Q6 | Answer, review OSPF again | Back to « Définition » |
+| Q7 | Planète Station de base → Réviser (no relation needing it first, nothing to compare) | Only « Définition » or « Texte à trous », never « Comparaison » / « Relation » |
+| Q8 | TalkBack on, on a « Texte à trous » card | It reads « Format : Texte à trous » and « blanc » for each hole |
+| Q9 | After any format, Planète → « Historique » | One more dot per answer; the box moves as for any card |

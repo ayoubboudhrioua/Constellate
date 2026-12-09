@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
+import '../../../core/domain/edge_type.dart';
 import '../../../core/domain/grade.dart';
 import '../../../core/domain/planet_params.dart';
 import '../../../core/router/routes.dart';
@@ -18,6 +19,7 @@ import '../../../core/ui/course_star.dart';
 import '../../../core/ui/grade_style.dart';
 import '../../../core/ui/planet/clay_planet.dart';
 import '../../../core/ui/status_message.dart';
+import '../domain/card_format.dart';
 import 'review_session_view_model.dart';
 
 /// « Révision 2 min »: question → réponse → « Retour en orbite », card after card.
@@ -36,6 +38,7 @@ class ReviewSessionScreen extends StatelessWidget {
         courseId: courseId,
         reviews: context.read(),
         sources: context.read(),
+        relations: context.read(),
         now: context.read<Clock>(),
       ),
       child: const _SessionView(),
@@ -236,6 +239,7 @@ class _FlipCard extends StatelessWidget {
     const ink = Brand.navy; // dark text on the white card
     final caption = textTheme.labelSmall?.copyWith(color: ink.withValues(alpha: 0.7));
 
+    final format = card.question.format;
     final face = revealed
         ? _WhiteCard(
             key: ValueKey('back-${vm.index}'),
@@ -243,14 +247,11 @@ class _FlipCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Réponse', style: caption),
+                  _CardCaption(caption: 'Réponse', format: format),
                   const SizedBox(height: Spacing.xs),
                   Text(card.info.prompt, style: textTheme.displayMedium?.copyWith(color: ink)),
                   const SizedBox(height: Spacing.md),
-                  Text(
-                    card.info.answer.isEmpty ? 'Pas encore de définition.' : card.info.answer,
-                    style: textTheme.bodyLarge?.copyWith(color: ink),
-                  ),
+                  _AnswerBody(card: card),
                   if (card.excerpt != null) ...[
                     const SizedBox(height: Spacing.lg),
                     Text(
@@ -269,18 +270,22 @@ class _FlipCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Question', style: caption),
+                  _CardCaption(caption: 'Question', format: format),
                   Expanded(
                     child: Center(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          const TextSpan(text: 'Que sais-tu de '),
-                          TextSpan(text: card.info.prompt, style: serifItalic(textTheme.displayMedium).copyWith(color: ink)),
-                          const TextSpan(text: ' ?'),
-                        ]),
-                        textAlign: TextAlign.center,
-                        style: textTheme.displayMedium?.copyWith(color: ink),
-                      ),
+                      child: format == CardFormat.definition
+                          ? Text.rich(
+                              TextSpan(children: [
+                                const TextSpan(text: 'Que sais-tu de '),
+                                TextSpan(
+                                    text: card.info.prompt,
+                                    style: serifItalic(textTheme.displayMedium).copyWith(color: ink)),
+                                const TextSpan(text: ' ?'),
+                              ]),
+                              textAlign: TextAlign.center,
+                              style: textTheme.displayMedium?.copyWith(color: ink),
+                            )
+                          : SingleChildScrollView(child: _QuestionBody(card: card)),
                     ),
                   ),
                   Row(
@@ -334,6 +339,190 @@ class _WhiteCard extends StatelessWidget {
       ),
       child: child,
     );
+  }
+}
+
+const Color _ink = Brand.navy; // dark text on the white card (D2.6)
+
+/// « Question » or « Réponse », and the card's format as a small labelled pill
+/// (icon + word, so it never relies on colour).
+class _CardCaption extends StatelessWidget {
+  const _CardCaption({required this.caption, required this.format});
+
+  final String caption;
+  final CardFormat format;
+
+  static IconData _icon(CardFormat format) => switch (format) {
+        CardFormat.definition => Icons.menu_book_outlined,
+        CardFormat.cloze => Icons.short_text,
+        CardFormat.comparison => Icons.compare_arrows,
+        CardFormat.relation => Icons.account_tree_outlined,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(color: _ink.withValues(alpha: 0.7));
+    return Row(
+      children: [
+        Text(caption, style: style),
+        const Spacer(),
+        Semantics(
+          label: 'Format : ${format.label}',
+          excludeSemantics: true,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 2),
+            decoration: BoxDecoration(
+              color: _ink.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Radii.chip),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_icon(format), size: 14, color: _ink),
+                const SizedBox(width: Spacing.xs),
+                Text(format.label, style: style),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The front of a « Texte à trous », « Comparaison » or « Relation » card.
+class _QuestionBody extends StatelessWidget {
+  const _QuestionBody({required this.card});
+
+  final SessionCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final heading = textTheme.displaySmall?.copyWith(color: _ink);
+    final accent = serifItalic(textTheme.displaySmall).copyWith(color: _ink);
+    final name = card.info.prompt;
+    final question = card.question;
+
+    Widget sentence(List<TextSpan> spans) =>
+        Text.rich(TextSpan(children: spans), textAlign: TextAlign.center, style: heading);
+
+    return switch (question.format) {
+      CardFormat.cloze => Column(
+          children: [
+            sentence([
+              TextSpan(text: 'Complète la définition ${deBefore(name)}'),
+              TextSpan(text: name, style: accent),
+              const TextSpan(text: ' :'),
+            ]),
+            const SizedBox(height: Spacing.lg),
+            // The screen reader says « blanc » for each hole.
+            Semantics(
+              label: question.cloze.map((p) => p.hidden ? 'blanc' : p.text).join(),
+              excludeSemantics: true,
+              child: Text.rich(
+                TextSpan(children: [
+                  for (final part in question.cloze)
+                    part.hidden
+                        ? const TextSpan(text: '______', style: TextStyle(fontWeight: FontWeight.w800))
+                        : TextSpan(text: part.text),
+                ]),
+                textAlign: TextAlign.center,
+                style: textTheme.bodyLarge?.copyWith(color: _ink),
+              ),
+            ),
+          ],
+        ),
+      CardFormat.comparison => sentence([
+          const TextSpan(text: 'Qu\'est-ce qui distingue '),
+          TextSpan(text: name, style: accent),
+          TextSpan(text: ' ${deBefore(question.partner!.concept.name)}'),
+          TextSpan(text: question.partner!.concept.name, style: accent),
+          const TextSpan(text: ' ?'),
+        ]),
+      CardFormat.relation => sentence([
+          const TextSpan(text: 'De quoi '),
+          TextSpan(text: name, style: accent),
+          const TextSpan(text: ' a-t-il besoin ?'),
+        ]),
+      CardFormat.definition => const SizedBox.shrink(), // drawn by _FlipCard, as before
+    };
+  }
+}
+
+/// The back of the card: the definition, and what the format asked about.
+class _AnswerBody extends StatelessWidget {
+  const _AnswerBody({required this.card});
+
+  final SessionCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final body = textTheme.bodyLarge?.copyWith(color: _ink);
+    final label = textTheme.labelMedium?.copyWith(color: _ink.withValues(alpha: 0.8));
+    final question = card.question;
+    String orEmpty(String definition) => definition.isEmpty ? 'Pas encore de définition.' : definition;
+
+    // Another concept on the back: its name, then its definition.
+    Widget other(String name, String definition) => Padding(
+          padding: const EdgeInsets.only(top: Spacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: textTheme.titleLarge?.copyWith(color: _ink)),
+              Text(orEmpty(definition), style: textTheme.bodyMedium?.copyWith(color: _ink)),
+            ],
+          ),
+        );
+
+    Widget heading(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(top: Spacing.lg),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: _ink),
+              const SizedBox(width: Spacing.xs),
+              Text(text, style: label),
+            ],
+          ),
+        );
+
+    return switch (question.format) {
+      CardFormat.definition => Text(orEmpty(card.info.answer), style: body),
+      // The hidden words come back in bold and underlined (not by colour alone).
+      CardFormat.cloze => Text.rich(
+          TextSpan(children: [
+            for (final part in question.cloze)
+              TextSpan(
+                text: part.text,
+                style: part.hidden
+                    ? const TextStyle(fontWeight: FontWeight.w800, decoration: TextDecoration.underline)
+                    : null,
+              ),
+          ]),
+          style: body,
+        ),
+      CardFormat.comparison => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(orEmpty(card.info.answer), style: body),
+            heading(
+              Icons.compare_arrows,
+              // similarTo is « proche de », never a prerequisite.
+              question.partner!.type == EdgeType.contrastsWith ? 'Contraste avec' : 'Proche de',
+            ),
+            other(question.partner!.concept.name, question.partner!.concept.definition),
+          ],
+        ),
+      CardFormat.relation => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(orEmpty(card.info.answer), style: body),
+            heading(Icons.account_tree_outlined, 'Il faut d\'abord connaître :'),
+            for (final c in question.prerequisites) other(c.name, c.definition),
+          ],
+        ),
+    };
   }
 }
 

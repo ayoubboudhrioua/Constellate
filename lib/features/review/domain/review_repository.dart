@@ -24,6 +24,9 @@ abstract interface class ReviewRepository {
   /// The review history of one concept, oldest first.
   Stream<List<ReviewEvent>> watchHistory(String conceptId);
 
+  /// How many answers [conceptId] has had (it picks the card's question format).
+  Future<int> countAnswers(String conceptId);
+
   /// When every review happened (for the « RÉVISÉS 7J » and « SÉRIE » stats).
   Stream<List<DateTime>> watchReviewDates();
 

@@ -35,6 +35,9 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
     photos are pre-filtered (album, size, date), read by ML Kit on the phone, then filed by rules
     (`gallery_watch/domain/auto_import_policy.dart`): added on their own, « À vérifier », or ignored. A personal
     photo is never copied and its text never kept: only its gallery id and the verdict. Undo with « Retirer ».
+15. Added 9 Dec 2026 (post-MVP round): card formats « Définition », « Texte à trous », « Comparaison »,
+    « Relation » (`review/domain/card_format.dart`). Still one review item per concept; the format is
+    `past answers % formats that apply`; the scheduler never sees it.
 
 ### Out of scope (do NOT build)
 Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /
