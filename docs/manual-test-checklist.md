@@ -277,3 +277,21 @@ On the phone, with a few course photos, a course PDF, a selfie, a video longer t
 | S12 | App open on the Liste → share from another app | The import opens above; back → the Liste |
 | S13 | Réglages → « Tout supprimer » (onboarding again), then share a photo | The onboarding first; after « Explorer un cours démo » the OCR screen opens |
 | S14 | After S2, open the app again from the recent apps | No second import |
+
+## T. Mode examen
+
+Demo loaded (or the student's own courses). The phone's date is « today ».
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| T1 | Update the app over the previous version (`adb install -r` or the new APK) | Every course, planet and answer is still there; no course has an exam |
+| T2 | Cours Réseaux IP → « Préparer un examen » | Android's date picker in French; days before today greyed out |
+| T3 | Pick a day 5 days ahead → « Enregistrer » | Card « Examen le <jour> · J-5 », « Révision d'examen · 8 cartes » |
+| T4 | Liste | Chip « Examen Réseaux IP · J-5 » above the hero card |
+| T5 | Tap the chip | « Révision d'examen · Réseaux IP · J-5 », the note « Tes réponses comptent comme d'habitude », « carte 1 sur 8 »; new planets first |
+| T6 | Answer one card « Bien », close, open its Planète | One more dot in « Historique », the box moved as usual |
+| T7 | « Changer la date » → 20 days ahead | The card says J-20; the Liste chip is gone (more than 14 days) |
+| T8 | « Retirer l'examen » | « Préparer un examen » again; no chip |
+| T9 | Set an exam for tomorrow, then set the phone's date 2 days later | No chip, « Préparer un examen » again (the past date is ignored) |
+| T10 | TalkBack on the chip | « Examen Réseaux IP dans 5 jours. Lancer la révision d'examen » |
+| T11 | Réglages → « Exporter mes données (JSON) » | The course has `"examDate"` |

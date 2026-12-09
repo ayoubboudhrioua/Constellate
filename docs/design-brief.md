@@ -82,8 +82,11 @@ Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `
    long press → quick review; tap a sun → its course.
 3. **Liste · Aujourd'hui** — capitalized date, hero card « N planètes à revoir · Environ X min · la plus prioritaire :
    *Nom* » + « Commencer · X min »; filter chips (Toutes / À revoir / Fragiles / Nouveaux / Stables / À jour); rows
-   with planet, course, the honest reason and a status pill.
+   with planet, course, the honest reason and a status pill. Above the hero, one chip per exam in the next 14 days
+   (« Examen Réseaux IP · J-5 », icon + text) that starts its « Révision d'examen ».
 4. **Cours · étoile** — small solar system, « N planètes · M à revoir », planet rows, « Réviser *cours* · X min » + « + ».
+   « Préparer un examen » (date picker); with an exam ahead, a card « Examen le lundi 14 décembre · J-5 » with
+   « Révision d'examen · N cartes » (all the course's planets, at most 20), « Changer la date », « Retirer l'examen ».
 5. **Planète** (concept) — big planet, last seen, status; « Historique » (a fact timeline J−14 → J+7: each answer as a
    lettered dot O/H/B/F, the next review in dashed yellow — it replaces the mockup's forgetting curve, which we do not
    claim to measure); « Liée à » chips; Définition; « D'où vient ce concept ? »; « Autour des étoiles »;

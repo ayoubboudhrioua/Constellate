@@ -44,6 +44,10 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
     PDF), `SharedFilesReceiver.kt` checks and copies each file (resolver type + first bytes, 20 files, 50 MB),
     channel `tn.supcom.constellate/share`, `/capture/shared` → OCR or Import intelligent; copies deleted after.
     `routeRequests` waits for the onboarding; the onboarding screen no longer navigates (the redirect does).
+18. Added 9 Dec 2026: « Mode examen » (schema 3, nullable `courses.examDate`): « Préparer un examen » on the course
+    page, a Liste chip « Examen X · J-n » from 14 days before, « Révision d'examen » = every concept of the course
+    (`review/domain/exam_queue.dart`: new → fragile → lowest box, ≤ 20). Grades count as usual; past the day it
+    all disappears by itself (`core/domain/exam.dart`). Scheduler and priority formula unchanged.
 
 ### Out of scope (do NOT build)
 Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /
@@ -99,7 +103,7 @@ sources; never create duplicate concepts for the same idea — offer to merge/li
 
 | table | key fields |
 |---|---|
-| courses | id, name, colorIndex, createdAt, archived |
+| courses | id, name, colorIndex, createdAt, archived, examDate? (schema 3) |
 | concepts | id, name (unique, normalized lowercase/trimmed for comparison), definition, createdAt |
 | course_concepts | courseId, conceptId, importance (0–1) — PK (courseId, conceptId) |
 | sources | id, type (manual/photo), localPath?, rawText?, createdAt |
@@ -112,7 +116,8 @@ sources; never create duplicate concepts for the same idea — offer to merge/li
 
 Edge types (enum): `prerequisiteOf`, `partOf`, `illustrates`, `contrastsWith`, `similarTo`.
 `similarTo` must never be shown or treated as a prerequisite. Use foreign keys; cascade only course_concepts and
-evidence_links on concept delete. Started at `schemaVersion = 1`; now **2** (`gallery_items`, 8 Dec 2026). Each
+evidence_links on concept delete. Started at `schemaVersion = 1`; now **3** (`gallery_items` in 2, 8 Dec 2026; `courses.examDate` in 3,
+9 Dec 2026). Each
 new version: `dart run drift_dev make-migrations`, a `stepByStep` step in `onUpgrade`, and its migration test
 (`test/drift/constellate/`).
 
