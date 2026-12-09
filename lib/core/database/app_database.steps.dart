@@ -706,8 +706,243 @@ i1.GeneratedColumn<String> _column_40(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NULL',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    concepts,
+    reviewItems,
+    reviewEvents,
+    reviewEventsAppendOnly,
+    courses,
+    courseConcepts,
+    sources,
+    evidenceLinks,
+    conceptEdges,
+    scheduleState,
+    appSettings,
+    galleryItems,
+    idxCourseConceptsConcept,
+    idxEvidenceLinksConcept,
+    idxEvidenceLinksSource,
+    idxConceptEdgesFrom,
+    idxConceptEdgesTo,
+    idxReviewEventsItem,
+    idxScheduleStateDue,
+  ];
+  late final Shape0 concepts = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'concepts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_1, _column_2, _column_3, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 reviewItems = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'review_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_5, _column_6, _column_7],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 reviewEvents = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'review_events',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_8, _column_9, _column_10],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger reviewEventsAppendOnly = i1.Trigger(
+    'CREATE TRIGGER review_events_append_only BEFORE UPDATE ON review_events BEGIN SELECT RAISE (ABORT, \'review_events is append-only\');END',
+    'review_events_append_only',
+  );
+  late final Shape11 courses = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'courses',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_11,
+        _column_4,
+        _column_12,
+        _column_41,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 courseConcepts = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'course_concepts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(course_id, concept_id)'],
+      columns: [_column_13, _column_14, _column_15],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 sources = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'sources',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_16, _column_17, _column_18, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 evidenceLinks = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'evidence_links',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_0, _column_14, _column_19, _column_20],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 conceptEdges = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'concept_edges',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'PRIMARY KEY(id)',
+        'UNIQUE(from_concept_id, to_concept_id, type)',
+        'CHECK(from_concept_id <> to_concept_id)',
+      ],
+      columns: [_column_0, _column_21, _column_22, _column_16, _column_4],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 scheduleState = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'schedule_state',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(review_item_id)'],
+      columns: [
+        _column_8,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 appSettings = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'app_settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY("key")'],
+      columns: [_column_29, _column_30],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 galleryItems = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'gallery_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(asset_id)'],
+      columns: [
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxCourseConceptsConcept = i1.Index(
+    'idx_course_concepts_concept',
+    'CREATE INDEX idx_course_concepts_concept ON course_concepts (concept_id)',
+  );
+  final i1.Index idxEvidenceLinksConcept = i1.Index(
+    'idx_evidence_links_concept',
+    'CREATE INDEX idx_evidence_links_concept ON evidence_links (concept_id)',
+  );
+  final i1.Index idxEvidenceLinksSource = i1.Index(
+    'idx_evidence_links_source',
+    'CREATE INDEX idx_evidence_links_source ON evidence_links (source_id)',
+  );
+  final i1.Index idxConceptEdgesFrom = i1.Index(
+    'idx_concept_edges_from',
+    'CREATE INDEX idx_concept_edges_from ON concept_edges (from_concept_id)',
+  );
+  final i1.Index idxConceptEdgesTo = i1.Index(
+    'idx_concept_edges_to',
+    'CREATE INDEX idx_concept_edges_to ON concept_edges (to_concept_id)',
+  );
+  final i1.Index idxReviewEventsItem = i1.Index(
+    'idx_review_events_item',
+    'CREATE INDEX idx_review_events_item ON review_events (review_item_id, reviewed_at)',
+  );
+  final i1.Index idxScheduleStateDue = i1.Index(
+    'idx_schedule_state_due',
+    'CREATE INDEX idx_schedule_state_due ON schedule_state (due_at)',
+  );
+}
+
+class Shape11 extends i0.VersionedTable {
+  Shape11({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get colorIndex =>
+      columnsByName['color_index']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get archived =>
+      columnsByName['archived']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get examDate =>
+      columnsByName['exam_date']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_41(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'exam_date',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -716,6 +951,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -724,6 +964,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );

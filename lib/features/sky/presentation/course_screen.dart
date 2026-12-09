@@ -1,8 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
+import '../../../core/domain/course.dart';
+import '../../../core/domain/exam.dart';
 import '../../../core/domain/planet_params.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/palette.dart';
@@ -14,8 +19,10 @@ import '../../../core/ui/dialogs.dart';
 import '../../../core/ui/planet/clay_planet.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../core/ui/status_message.dart';
+import '../../../core/ui/surface_card.dart';
 import '../../library/domain/course_repository.dart';
 import '../../library/presentation/concept_form_sheet.dart';
+import '../../review/domain/exam_queue.dart';
 import '../../review/domain/review_queue.dart';
 import '../domain/sky_models.dart';
 import 'galaxy_canvas.dart';
@@ -93,6 +100,8 @@ class _CourseView extends StatelessWidget {
             '$count planète${count >= 2 ? 's' : ''} · $due à revoir',
             style: textTheme.bodyMedium?.copyWith(color: palette.textMuted),
           ),
+          const SizedBox(height: Spacing.md),
+          _ExamCard(course: course, planets: count),
           SizedBox(
             height: 230,
             child: GalaxyCanvas(
@@ -169,6 +178,99 @@ class _CourseView extends StatelessWidget {
         await courses.delete(courseId);
         router.pop();
     }
+  }
+}
+
+/// « Mode examen » on the course page: « Préparer un examen » (pick a day), or
+/// the exam ahead with « Révision d'examen ». Past the day it is « Préparer un
+/// examen » again by itself: the old date is ignored (`exam.dart`).
+class _ExamCard extends StatelessWidget {
+  const _ExamCard({required this.course, required this.planets});
+
+  final Course course;
+  final int planets;
+
+  static final DateFormat _day = DateFormat('EEEE d MMMM', 'fr_FR');
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.read<Clock>()();
+    final days = daysUntilCourseExam(course, now);
+    if (days == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ClayButton(
+          label: 'Préparer un examen',
+          icon: Icons.event_outlined,
+          variant: ClayButtonVariant.secondary,
+          onPressed: () => _pickDay(context, now),
+        ),
+      );
+    }
+    final textTheme = Theme.of(context).textTheme;
+    final cards = min(planets, maxExamCards);
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: 'Examen le ${_day.format(course.examDate!)}, ${examCountdownSpoken(days)}',
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                Icon(Icons.event_outlined, color: context.palette.text),
+                const SizedBox(width: Spacing.sm),
+                Expanded(
+                  child: Text(
+                    'Examen le ${_day.format(course.examDate!)} · ${examCountdown(days)}',
+                    style: textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Spacing.xs),
+          Text(
+            'Toutes les planètes du cours : les nouvelles, puis les fragiles, puis les boîtes basses.',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: Spacing.md),
+          ClayButton(
+            label: cards == 0
+                ? 'Aucune planète à réviser'
+                : 'Révision d\'examen · $cards carte${cards >= 2 ? 's' : ''}',
+            variant: ClayButtonVariant.light,
+            expand: true,
+            onPressed: cards == 0 ? null : () => context.push(Routes.reviewExam(course.id)),
+          ),
+          Wrap(
+            children: [
+              TextButton(onPressed: () => _pickDay(context, now), child: const Text('Changer la date')),
+              TextButton(
+                onPressed: () => context.read<CourseRepository>().setExamDate(course.id, null),
+                child: const Text('Retirer l\'examen'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Android's date picker: from today to one year ahead.
+  Future<void> _pickDay(BuildContext context, DateTime now) async {
+    final courses = context.read<CourseRepository>();
+    final today = DateTime(now.year, now.month, now.day);
+    final current = course.examDate;
+    final day = await showDatePicker(
+      context: context,
+      initialDate: current != null && !current.isBefore(today) ? current : today.add(const Duration(days: 7)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+      helpText: 'Date de l\'examen',
+      confirmText: 'Enregistrer',
+    );
+    if (day != null) await courses.setExamDate(course.id, day);
   }
 }
 

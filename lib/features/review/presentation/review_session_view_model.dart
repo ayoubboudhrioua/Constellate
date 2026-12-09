@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/domain/clock.dart';
+import '../../../core/domain/exam.dart';
 import '../../../core/domain/grade.dart';
 import '../../capture/domain/source_repository.dart';
 import '../../concept_detail/domain/relation_repository.dart';
+import '../../library/domain/course_repository.dart';
 import '../domain/card_format.dart';
 import '../domain/concept_review_info.dart';
+import '../domain/exam_queue.dart';
 import '../domain/leitner_scheduler.dart';
 import '../domain/review_queue.dart';
 import '../domain/review_repository.dart';
@@ -54,15 +57,23 @@ class SessionOutcome {
 /// or only [conceptId] (« Réviser maintenant », long press on a planet). Each
 /// grade is saved immediately (one transaction), so leaving mid-session loses
 /// nothing.
+///
+/// With [exam] and [courseId] (« Révision d'examen »): every concept of the
+/// course, due or not, in the exam order (`exam_queue.dart`), at most 20. Only
+/// while the course's exam is today or ahead; otherwise it is the course's
+/// usual session. The answers are recorded exactly as in any session.
 class ReviewSessionViewModel extends ChangeNotifier {
   ReviewSessionViewModel({
     this.conceptId,
     this.courseId,
+    this.exam = false,
     required ReviewRepository reviews,
+    required CourseRepository courses,
     required SourceRepository sources,
     required RelationRepository relations,
     required Clock now,
   })  : _reviewRepo = reviews,
+        _courseRepo = courses,
         _sourceRepo = sources,
         _relationRepo = relations,
         _clock = now {
@@ -71,7 +82,9 @@ class ReviewSessionViewModel extends ChangeNotifier {
 
   final String? conceptId;
   final String? courseId;
+  final bool exam;
   final ReviewRepository _reviewRepo;
+  final CourseRepository _courseRepo;
   final SourceRepository _sourceRepo;
   final RelationRepository _relationRepo;
   final Clock _clock;
@@ -88,6 +101,10 @@ class ReviewSessionViewModel extends ChangeNotifier {
   SessionCard get current => _cards[_index];
   bool get saving => _saving;
   List<SessionOutcome> get outcomes => List.unmodifiable(_outcomes);
+
+  /// « Révision d'examen · Réseaux IP · J-5 » during an exam review, else null.
+  String? get examTitle => _examTitle;
+  String? _examTitle;
   SessionOutcome? get lastOutcome => _outcomes.isEmpty ? null : _outcomes.last;
 
   /// The card after the current one, for « Suivante : … ».
@@ -100,6 +117,9 @@ class ReviewSessionViewModel extends ChangeNotifier {
       final List<ConceptReviewInfo> chosen;
       if (conceptId != null) {
         chosen = infos.where((i) => i.concept.id == conceptId).toList();
+      } else if (await _examTitleIfAhead() case final title?) {
+        _examTitle = title;
+        chosen = examQueue([for (final i in infos) if (i.courseIds.contains(courseId)) i]);
       } else {
         final pool = courseId == null
             ? infos
@@ -129,6 +149,18 @@ class ReviewSessionViewModel extends ChangeNotifier {
       _phase = SessionPhase.error;
     }
     notifyListeners();
+  }
+
+  /// The exam review's title, if one was asked for and the course's exam is
+  /// today or ahead (past the date, the mode is gone).
+  Future<String?> _examTitleIfAhead() async {
+    final id = courseId;
+    if (!exam || id == null) return null;
+    final course = await _courseRepo.getById(id);
+    if (course == null) return null;
+    final days = daysUntilCourseExam(course, _clock());
+    if (days == null) return null;
+    return 'Révision d\'examen · ${course.name} · ${examCountdown(days)}';
   }
 
   /// A source passage that adds something to the definition (or nothing).

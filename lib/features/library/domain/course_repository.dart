@@ -17,6 +17,10 @@ abstract interface class CourseRepository {
   /// Archived courses disappear from the Sky and the course pickers, but keep their links.
   Future<void> setArchived(String id, bool archived);
 
+  /// « Préparer un examen »: saves the exam's day (the time is dropped), or
+  /// removes it with null.
+  Future<void> setExamDate(String id, DateTime? day);
+
   /// Deletes the course and its links. The concepts stay in the library.
   Future<void> delete(String id);
 

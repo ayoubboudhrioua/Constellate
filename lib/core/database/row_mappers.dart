@@ -20,6 +20,7 @@ extension CourseRowMapping on CourseRow {
         colorIndex: colorIndex,
         createdAt: createdAt,
         archived: archived,
+        examDate: examDate,
       );
 }
 

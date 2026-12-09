@@ -94,6 +94,7 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
         builder: (context, state) => ReviewSessionScreen(
           conceptId: state.uri.queryParameters['conceptId'],
           courseId: state.uri.queryParameters['courseId'],
+          exam: state.uri.queryParameters['exam'] == '1',
         ),
       ),
       GoRoute(

@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   /// to `onUpgrade`; `drift_dev make-migrations` saves each version's schema in
   /// `drift_schemas/` and the migration tests check every upgrade path.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -50,6 +50,8 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: stepByStep(
           // 1 → 2: « Photos de cours automatiques » adds `gallery_items`; nothing else changes.
           from1To2: (m, schema) async => m.createTable(schema.galleryItems),
+          // 2 → 3: « Mode examen » adds the nullable `courses.examDate`; existing courses get no exam.
+          from2To3: (m, schema) async => m.addColumn(schema.courses, schema.courses.examDate),
         ),
         beforeOpen: (details) async {
           // SQLite ignores foreign keys unless asked, on every connection.

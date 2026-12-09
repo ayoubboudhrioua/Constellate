@@ -23,12 +23,14 @@ import '../domain/card_format.dart';
 import 'review_session_view_model.dart';
 
 /// « Révision 2 min »: question → réponse → « Retour en orbite », card after card.
-/// With [conceptId], only that concept; with [courseId], that course's due concepts.
+/// With [conceptId], only that concept; with [courseId], that course's due concepts;
+/// with [courseId] and [exam], « Révision d'examen » (every concept of the course).
 class ReviewSessionScreen extends StatelessWidget {
-  const ReviewSessionScreen({super.key, this.conceptId, this.courseId});
+  const ReviewSessionScreen({super.key, this.conceptId, this.courseId, this.exam = false});
 
   final String? conceptId;
   final String? courseId;
+  final bool exam;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,9 @@ class ReviewSessionScreen extends StatelessWidget {
       create: (context) => ReviewSessionViewModel(
         conceptId: conceptId,
         courseId: courseId,
+        exam: exam,
         reviews: context.read(),
+        courses: context.read(),
         sources: context.read(),
         relations: context.read(),
         now: context.read<Clock>(),
@@ -107,6 +111,7 @@ class _CardStep extends StatelessWidget {
       children: [
         _TopBar(vm: vm),
         const SizedBox(height: Spacing.md),
+        if (vm.examTitle != null) _ExamNote(title: vm.examTitle!),
         Text(
           '${vm.current.info.concept.name} · carte ${vm.index + 1} sur ${vm.cards.length}',
           style: textTheme.labelMedium,
@@ -128,6 +133,41 @@ class _CardStep extends StatelessWidget {
           _GradePills(vm: vm),
         ],
       ],
+    );
+  }
+}
+
+/// « Révision d'examen »: which mode this is, and that the answers count as usual.
+class _ExamNote extends StatelessWidget {
+  const _ExamNote({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.event_outlined, size: 20, color: context.palette.text),
+          const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.labelLarge),
+                Text(
+                  'Toutes les planètes du cours. Tes réponses comptent comme d\'habitude : '
+                  'elles changent la boîte et la prochaine visite.',
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
