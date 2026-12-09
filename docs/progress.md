@@ -19,7 +19,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
 | H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
 | H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
-| H3. « Partager vers Constellate » | `feat/share-target` | todo |
+| H3. « Partager vers Constellate » | `feat/share-target` | in progress |
 | H4. « Mode examen » | `feat/exam-mode` | todo |
 | F. Documents | `docs/final` | todo |
 
@@ -924,3 +924,34 @@ the share sheet like the JSON, and their temporary files are cleaned the same wa
 - Owner: **Rana Touati**. **Read closely:** `csvField` and `buildConceptsCsv` in `study_export.dart`: why « ; »
   and the BOM (open the file in French Excel with and without them), when a field is quoted, and why a cell
   starting with « = » gets a « ' ».
+
+### H3. « Partager vers Constellate » — plan (`feat/share-target`, owner Mohamed Amine El Ghezal)
+
+Goal: from Files, the Gallery or WhatsApp, « Partager » → Constellate opens the same import as the « + » button:
+one file → the OCR screen (a PDF's pages rendered first), several → « Import intelligent ». No package: an Android
+intent-filter and a small Kotlin handler, a `MethodChannel` to Dart.
+
+- Android: `SEND` and `SEND_MULTIPLE` intent-filters on `MainActivity` (`image/*`, `application/pdf` only).
+  `SharedFilesReceiver.kt`: on `onCreate` / `onNewIntent` (the activity is `singleTop`), copies each `content://`
+  stream on a worker thread into `cacheDir/shared/<batch>/` under **our own** file names (never the sender's).
+  Untrusted input: the MIME type is the one the `ContentResolver` reports (not the intent's), only JPEG, PNG,
+  WebP, HEIC/HEIF and PDF; a PDF must start with `%PDF-`; at most 20 files; 50 MB each, checked from the size
+  column **and** while copying; `file://` and our own provider refused. Refusals are counted by reason.
+  Channel `tn.supcom.constellate/share`: `pending`, `take` (waits for the copy) and, native → Dart, `arrived`.
+- Dart: `capture/domain/shared_files.dart` (pure): `SharedBatch`, `ShareRefusal` and its French sentence,
+  `ShareInbox` interface, `SharedFilesWatcher` (asks at start, listens for `arrived`, requests the route).
+  `capture/data/method_channel_share_inbox.dart`. `capture/presentation/shared_import_screen.dart` at
+  `/capture/shared`: takes the batch, then the same steps as `startCapture` (keep → OCR, or Import intelligent);
+  the shared copies are deleted afterwards (like `forgetPickedCopies`).
+- Opening: `main.dart` sets `routeRequests` (as the reminders and the widget do). `ConstellateApp` now keeps a
+  request while onboarding is not done and delivers it once the router has left `/onboarding`; it also reads a
+  request set before the app was built.
+- Risk: onboarding ends with the router's redirect to Galaxie **and** a `go(Galaxie)` from the onboarding screen
+  after the settings write; that second `go` would close an import opened in between. Both go to Galaxie, so the
+  screen's own `go` is removed (the redirect does it) — say so in the commit.
+- Risks too: a huge or endless stream (cap while copying), a lying sender (resolver MIME + PDF magic), a shared
+  `file://` path pointing into our own data (refused), copies left behind (deleted after import, and at the next
+  cold start).
+- Tests (fake channel / fake inbox): 1 image → OCR, several → Import intelligent, PDF → pages rendered then OCR,
+  refused type → French message and nothing opened, onboarding not done → opens after onboarding; the channel's
+  map parsing; the refusal sentences. Manual: checklist §S (Files, Gallery, WhatsApp, a 60 MB video, 25 photos).
