@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
 import '../../../core/domain/concept_status.dart';
+import '../../../core/domain/exam.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/palette.dart';
 import '../../../core/theme/theme.dart';
@@ -72,6 +73,7 @@ class _TodayView extends StatelessWidget {
       // Bottom padding: room for the floating tab bar (and the phone's navigation bar).
       padding: EdgeInsets.fromLTRB(Spacing.screen, 0, Spacing.screen, MediaQuery.paddingOf(context).bottom + Spacing.xl),
       children: [
+        if (vm.examsSoon.isNotEmpty) _ExamChips(exams: vm.examsSoon),
         _Hero(vm: vm),
         const SizedBox(height: Spacing.lg),
         _Filters(vm: vm),
@@ -166,6 +168,39 @@ class _Hero extends StatelessWidget {
               onPressed: () => context.push(Routes.review),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// « Examen Réseaux IP · J-5 »: one chip per exam in the next 14 days; a tap
+/// starts that course's « Révision d'examen ».
+class _ExamChips extends StatelessWidget {
+  const _ExamChips({required this.exams});
+
+  final List<ExamSoon> exams;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.md),
+      child: Wrap(
+        spacing: Spacing.sm,
+        runSpacing: Spacing.sm,
+        children: [
+          for (final exam in exams)
+            Semantics(
+              label: 'Examen ${exam.course.name} ${examCountdownSpoken(exam.days)}. '
+                  'Lancer la révision d\'examen',
+              button: true,
+              excludeSemantics: true,
+              child: ActionChip(
+                avatar: const Icon(Icons.event_outlined, size: 18),
+                label: Text(examChipLabel(exam.course.name, exam.days)),
+                onPressed: () => context.push(Routes.reviewExam(exam.course.id)),
+              ),
+            ),
         ],
       ),
     );

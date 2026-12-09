@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/domain/clock.dart';
 import '../../../core/domain/concept_status.dart';
 import '../../../core/domain/course.dart';
+import '../../../core/domain/exam.dart';
 import '../../../core/domain/planet_params.dart';
 import '../../library/domain/course_repository.dart';
 import '../../review/domain/concept_review_info.dart';
@@ -28,6 +29,16 @@ class TodayItem {
   final String reason;
   final List<String> courseNames;
   final bool isDue;
+}
+
+/// A course whose exam is today or within 14 days (the Liste's countdown chip).
+class ExamSoon {
+  const ExamSoon({required this.course, required this.days});
+
+  final Course course;
+
+  /// 0 = today.
+  final int days;
 }
 
 /// ViewModel of « Aujourd'hui »: what is due, in priority order, and why; then
@@ -129,6 +140,20 @@ class TodayViewModel extends ChangeNotifier {
 
   /// « Environ 8 min »: the first session (at most 10 cards).
   int get sessionMinutes => estimatedMinutes(dueItems.length.clamp(0, maxCardsPerSession));
+
+  /// « Examen Réseaux IP · J-5 »: courses (not archived) whose exam is today or
+  /// within 14 days, nearest first. Past the day a course is simply no longer here.
+  List<ExamSoon> get examsSoon {
+    final soon = [
+      for (final course in _courses ?? const <Course>[])
+        if (!course.archived && isExamSoon(course, now))
+          ExamSoon(course: course, days: daysUntilCourseExam(course, now)!),
+    ]..sort((a, b) {
+        final byDays = a.days.compareTo(b.days);
+        return byDays != 0 ? byDays : a.course.name.compareTo(b.course.name);
+      });
+    return soon;
+  }
 
   /// When the next review is due, if nothing is due now.
   DateTime? get nextDue {

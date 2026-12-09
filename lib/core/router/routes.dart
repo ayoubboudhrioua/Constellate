@@ -28,4 +28,7 @@ abstract final class Routes {
 
   /// « Réviser Réseaux · 4 min »: a session with the due concepts of one course.
   static String reviewCourse(String courseId) => '$review?courseId=$courseId';
+
+  /// « Révision d'examen »: every concept of one course (« Mode examen »).
+  static String reviewExam(String courseId) => '$review?courseId=$courseId&exam=1';
 }
