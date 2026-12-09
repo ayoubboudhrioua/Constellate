@@ -18,7 +18,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
 | G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
 | H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
-| H2. Export CSV et Markdown | `feat/export-formats` | todo |
+| H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
 | H3. « Partager vers Constellate » | `feat/share-target` | todo |
 | H4. « Mode examen » | `feat/exam-mode` | todo |
 | F. Documents | `docs/final` | todo |
@@ -873,3 +873,54 @@ same as before: the scheduler never knows which format was shown.
 - Owner: **Abdelaziz Addali**. **Read closely:** `questionFor` and `clozeWords` in `card_format.dart`: why the
   format comes from the number of past answers (deterministic, rotates, a new concept starts with the plain
   card), and each condition of the cloze rule with the demo example « l'______ ou le ______ saut ».
+
+### H2. Export CSV and Markdown — plan (`feat/export-formats`, owner Rana Touati)
+
+Goal: the dossier promised JSON, CSV and Markdown exports; the app only had JSON (the full backup). CSV is for a
+spreadsheet (one row per concept), Markdown for a notes app (courses as sections). Both read like the app: words,
+not ids. No schema change, no package.
+
+- `settings/domain/study_export.dart` (pure Dart): `buildConceptsCsv`, `buildStudyMarkdown`, `csvField`,
+  `markdownText`, `describeSource`, file names. Rows are plain words (`ExportConcept`).
+- `settings/presentation/study_export_collector.dart`: reads the repositories and words each concept with the
+  app's own labels (status of the Liste, relation phrases of the Fiche). In `presentation/` because those labels
+  live in `core/ui/` (`concept_status_style.dart` imports Flutter).
+- `TextFileExporter` (new interface) implemented by the same `SharePlusDataExporter`: same temp file, same share
+  sheet, same cleanup (now also `constellate-concepts-*.csv` and `constellate-<date>.md`).
+- Réglages → Données: two rows next to the JSON one. The prompt says « Exporter » lets the student choose JSON,
+  CSV or Markdown: three rows are that choice, and the existing JSON test (it taps « Exporter mes données
+  (JSON) » and expects the share at once) stays unchanged — a chooser sheet in front would have broken it.
+- Risks: Excel and accents (BOM), Excel and « , » (separator), a definition holding « ; », quotes or line breaks,
+  a cell starting like a formula, Markdown characters in the student's text, two courses with the same name.
+
+### H2. Export CSV and Markdown — done (`feat/export-formats`, 9 Dec 2026)
+
+What, in plain words: Réglages → Données now offers « Exporter mes concepts (CSV) » (a table for Excel or
+LibreOffice) and « Exporter en fiches (Markdown) » (the courses as text) next to the JSON backup. Both go through
+the share sheet like the JSON, and their temporary files are cleaned the same way.
+
+- CSV `constellate-concepts-<date>.csv`: columns nom ; définition ; cours ; statut ; boîte ; prochaine révision ;
+  nombre de sources. **« ; » as separator**: French Excel uses « , » as the decimal comma, so it splits CSV files
+  on « ; » (with « , » every row lands in one column). **UTF-8 with BOM** (`EF BB BF`), otherwise Excel reads the
+  file as Windows-1252 (« MÃ©trique »). RFC 4180: a field holding « ; », « " » or a line break is quoted, quotes
+  doubled, CRLF line ends. Dates as `2026-12-03` (unambiguous, sorts well). A concept in two courses: one row,
+  courses joined with « , ».
+- **Formula cells**: a field starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`, so a spreadsheet shows
+  it instead of running it (OWASP « CSV injection »). OCR text can come from any photo or shared file.
+- Markdown `constellate-<date>.md`: `# Constellate · mes cours`, the export date, then one `## Cours` per course
+  (archived: « (archivé) »), its concepts by name as `###`, the definition, « Statut : … (boîte n, prochaine
+  révision le …) », « Relations : Nécessite Table de routage ; S'oppose à RIP », « Sources : Photo du 3 déc. ;
+  PDF du 4 déc. ; Notes tapées du 2 déc. ». An empty course says so; concepts without a course go to « Sans
+  cours ». The student's text is escaped (no accidental heading, list, link or HTML). No path, no id.
+- Courses are matched by id, not name (two courses can share a name).
+- Not exported, as before: settings and `gallery_items`.
+- Results: `flutter analyze` no issues; **482 tests green** (19 new: CSV fields and rows, Markdown layout and
+  escaping, the demo collected, the cleanup of the new names, the two Réglages rows). No existing test changed.
+  No integration test touches the export (the share sheet is Android's own screen): checklist §R.
+- Files: `lib/features/settings/domain/{study_export,data_export}.dart`, `data/share_plus_data_exporter.dart`,
+  `presentation/{study_export_collector,settings_screen}.dart`, `lib/providers.dart`;
+  `test/features/settings/study_export_test.dart`; `CLAUDE.md` (item 16), `security.md` (row 11, formula cells),
+  checklist §R.
+- Owner: **Rana Touati**. **Read closely:** `csvField` and `buildConceptsCsv` in `study_export.dart`: why « ; »
+  and the BOM (open the file in French Excel with and without them), when a field is quoted, and why a cell
+  starting with « = » gets a « ' ».

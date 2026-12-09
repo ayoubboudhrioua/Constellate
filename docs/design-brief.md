@@ -96,7 +96,7 @@ Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `
    chips, spotted concepts kept by default, tap to correct, × to set aside) → « Une planète *de plus* ».
 8. **Bibliothèque** — search, Cours / Concepts segments, merge and delete.
 9. **Réglages** — Apparence (Plan / Galaxie), Confort (réduire les animations), Données (hors ligne d'abord, export
-   JSON, tout supprimer, démo), À propos.
+   JSON, CSV ou Markdown, tout supprimer, démo), À propos.
 
 ## Motion
 
