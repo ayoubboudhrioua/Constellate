@@ -256,3 +256,24 @@ Demo loaded. A computer with Excel or LibreOffice (in French) and any Markdown v
 | R5 | « Exporter en fiches (Markdown) » → open `constellate-<date>.md` | `## Réseaux IP`, `## Réseaux cellulaires`, each concept with its definition, « Relations : … », « Sources : … » |
 | R6 | Create an empty course, export Markdown again | Its section says « Aucun concept dans ce cours pour l'instant. » |
 | R7 | « Exporter mes données (JSON) » | Unchanged: the full backup |
+
+## S. « Partager vers Constellate »
+
+On the phone, with a few course photos, a course PDF, a selfie, a video longer than 50 MB and a folder of 25 photos.
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| S1 | Files → one course PDF → Partager | « Constellate » is in the share sheet; it opens « Lecture en cours… » then « Vérifie avant de *modeler* » |
+| S2 | Galerie → one photo of the board → Partager → Constellate | Same as « + » → « Importer »: the OCR screen with the spotted concepts |
+| S3 | Galerie → 3 photos (2 of the board, 1 selfie) → Partager | « Import intelligent »: the board photos in their course, the selfie « Photo personnelle » |
+| S4 | WhatsApp → a received photo of notes → Partager → Constellate | The OCR screen (WhatsApp gives a `content://` link) |
+| S5 | WhatsApp → a received PDF → Partager → Constellate | The PDF's pages are read |
+| S6 | Galerie → the long video → Partager | Constellate is **not** in the share sheet (videos are not offered) |
+| S7 | Files → a `.txt` or `.docx` → Partager | Constellate is not offered |
+| S8 | Files → 25 photos → Partager → Constellate | Import intelligent with 20; « 5 fichiers ignorés : 20 fichiers au plus à la fois. » |
+| S9 | Files → a photo + a PDF over 50 MB → Partager | The photo is imported; « 1 fichier ignoré : plus de 50 Mo. » |
+| S10 | Rename a text file to `notes.jpg`, share it from Files | « 1 fichier ignoré : seuls les images et les PDF peuvent être importés. » |
+| S11 | App closed (swiped away) → share a photo | The app starts and opens the OCR screen directly |
+| S12 | App open on the Liste → share from another app | The import opens above; back → the Liste |
+| S13 | Réglages → « Tout supprimer » (onboarding again), then share a photo | The onboarding first; after « Explorer un cours démo » the OCR screen opens |
+| S14 | After S2, open the app again from the recent apps | No second import |

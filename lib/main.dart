@@ -11,7 +11,9 @@ import 'core/database/drift_settings_store.dart';
 import 'core/settings/app_settings.dart';
 import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
+import 'features/capture/data/method_channel_share_inbox.dart';
 import 'features/capture/data/pdfrx_page_renderer.dart';
+import 'features/capture/domain/shared_files.dart';
 import 'features/gallery_watch/data/photo_manager_gallery_source.dart';
 import 'features/home_widget/data/android_home_widget_publisher.dart';
 import 'features/home_widget/domain/widget_snapshot.dart';
@@ -60,9 +62,14 @@ Future<void> main() async {
   final openedFromWidget = await AndroidHomeWidgetPublisher.launchedFromWidget().catchError((_) => false);
   AndroidHomeWidgetPublisher.taps.listen((_) => routeRequests.value = Routes.review, onError: (_) {});
 
+  // « Partager vers Constellate »: files shared from another app open the import
+  // (after the onboarding if it is not done; ConstellateApp waits for it).
+  final shareInbox = MethodChannelShareInbox();
+  unawaited(SharedFilesWatcher(inbox: shareInbox, open: () => routeRequests.value = Routes.captureShared).start());
+
   runApp(ConstellateApp(
     settings: settings,
-    providers: buildProviders(db, reminders: reminders),
+    providers: buildProviders(db, reminders: reminders, shareInbox: shareInbox),
     initialLocation: openedFromReminder || openedFromWidget ? Routes.review : Routes.galaxy,
     routeRequests: routeRequests,
   ));

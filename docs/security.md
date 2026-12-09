@@ -198,3 +198,28 @@ declared in the Play Console (*App content → Photo and video permissions*), ex
 picker is not enough. Our case: watching **new** photos to file course material needs ongoing access, which
 the picker cannot give. Google may still refuse: then the fallback is to remove the two permissions and keep
 « Importer » (the picker, no permission). Our deliverable is a signed APK, so this is not blocking today.
+
+## 6. Files shared from other apps (« Partager vers Constellate », 9 Dec 2026, `feat/share-target`)
+
+A new entry point: `MainActivity` (already `exported`, it is the launcher) now also answers `SEND` and
+`SEND_MULTIPLE` for `image/*` and `application/pdf`. Any app can send us files this way, so each file is
+treated as untrusted (`android/app/src/main/kotlin/tn/supcom/constellate/SharedFilesReceiver.kt`):
+
+- **Only `content://` links from another app.** `file://` paths are refused (they could point into our own
+  data), and so are links of our own provider.
+- **The type is Android's, not the sender's.** The MIME type is the one `ContentResolver.getType` reports
+  (the intent's label is ignored); only JPEG, PNG, WebP, HEIC/HEIF and PDF. No type (no read grant) → refused.
+- **The content must match the type.** The first bytes are checked: `%PDF-`, JPEG `FF D8 FF`, PNG `89 50 4E 47`,
+  WebP `RIFF…WEBP`, HEIC `…ftyp`. A renamed file is refused.
+- **Size.** At most 20 files per share; 50 MB each, checked from the size column **and** while copying (the
+  column can be missing or false; the copy stops at the limit). Empty files are refused.
+- **Our names, our folder.** Accepted files are copied to `cache/shared/<random>/shared_<n>.<ext>`: the sender's
+  file name is never used (no path tricks, no name shown). The copy runs on a background thread.
+- **Nothing kept.** The import keeps its own copy only for a course document (as « + » → « Importer » does);
+  the shared copies are deleted after the import, and any leftover at the next cold start.
+- **French messages, no detail.** Refused files are counted by reason and told in French (« 2 fichiers
+  ignorés : seuls les images et les PDF peuvent être importés. »). Nothing is logged.
+- **Not replayed.** Reopening the app from the recent apps (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) or after
+  the process was killed does not import the old share again.
+- **No new permission.** The read access is the one-off grant the sender gives with the share.
+- **Onboarding first.** A share during the first launch waits until the onboarding is done (`ConstellateApp`).

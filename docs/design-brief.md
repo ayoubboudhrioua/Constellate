@@ -70,7 +70,7 @@ Floating rounded tab bar: **Galaxie · Liste · [ + ] · Bibliothèque · Régla
 opens « Nouvelle *planète* »: Photographier / Importer / Écrire. Sheets open above the tab bar (root navigator).
 
 Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `/course/:id`, `/concept/:id`,
-`/review[?conceptId=|courseId=]`, `/capture/ocr`, `/mode-ciel` (full screen, no tab bar).
+`/review[?conceptId=|courseId=]`, `/capture/ocr`, `/capture/batch`, `/capture/shared` (files shared from another app), `/mode-ciel` (full screen, no tab bar).
 
 ## Screens
 

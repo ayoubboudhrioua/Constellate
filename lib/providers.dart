@@ -8,10 +8,12 @@ import 'core/domain/clock.dart';
 import 'core/settings/app_settings.dart';
 import 'features/capture/data/app_photo_store.dart';
 import 'features/capture/data/drift_source_repository.dart';
+import 'features/capture/data/method_channel_share_inbox.dart';
 import 'features/capture/data/mlkit_text_recognition_service.dart';
 import 'features/capture/data/pdfrx_page_renderer.dart';
 import 'features/capture/domain/capture_importer.dart';
 import 'features/capture/domain/pdf_pages.dart';
+import 'features/capture/domain/shared_files.dart';
 import 'features/capture/domain/source_repository.dart';
 import 'features/capture/domain/text_recognition.dart';
 import 'features/concept_detail/data/drift_relation_repository.dart';
@@ -51,6 +53,7 @@ List<SingleChildWidget> buildProviders(
   ReminderNotifier? reminders,
   GallerySource? gallery,
   TextRecognitionService? recognizer,
+  ShareInbox? shareInbox,
 }) {
   final concepts = DriftConceptRepository(db);
   final courses = DriftCourseRepository(db, now: now);
@@ -71,6 +74,8 @@ List<SingleChildWidget> buildProviders(
       Provider<TextRecognitionService>.value(value: ocr),
       Provider<PhotoStore>.value(value: photos),
       Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
+      // « Partager vers Constellate »: the files another app shared (Android side: SharedFilesReceiver.kt).
+      Provider<ShareInbox>(create: (_) => shareInbox ?? MethodChannelShareInbox()),
       Provider<DataExporter>.value(value: exporter),
       Provider<TextFileExporter>.value(value: exporter),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
