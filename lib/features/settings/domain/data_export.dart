@@ -6,6 +6,13 @@ abstract interface class DataExporter {
   Future<void> shareJson({required String fileName, required String json});
 }
 
+/// Sends a text export (CSV, Markdown) the same way as the JSON one: a
+/// temporary file and the share sheet. A separate interface so the JSON
+/// export's fakes stay as they are.
+abstract interface class TextFileExporter {
+  Future<void> shareText({required String fileName, required String text, required String mimeType});
+}
+
 /// « constellate-export-2026-12-02.json »
 String exportFileName(DateTime now) {
   String two(int n) => n.toString().padLeft(2, '0');

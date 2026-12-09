@@ -57,6 +57,7 @@ List<SingleChildWidget> buildProviders(
   final sources = DriftSourceRepository(db, now: now);
   final ocr = recognizer ?? MlKitTextRecognitionService();
   final photos = AppPhotoStore();
+  final exporter = SharePlusDataExporter(); // JSON, CSV and Markdown
   final gallerySource = gallery ?? const PhotoManagerGallerySource();
   return [
       Provider<AppDatabase>.value(value: db),
@@ -70,7 +71,8 @@ List<SingleChildWidget> buildProviders(
       Provider<TextRecognitionService>.value(value: ocr),
       Provider<PhotoStore>.value(value: photos),
       Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
-      Provider<DataExporter>.value(value: SharePlusDataExporter()),
+      Provider<DataExporter>.value(value: exporter),
+      Provider<TextFileExporter>.value(value: exporter),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
       // The only network use, on demand (« Chercher sur Wikipédia »).
       Provider<Encyclopedia>.value(value: WikipediaClient()),
