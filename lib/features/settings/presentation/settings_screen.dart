@@ -17,8 +17,10 @@ import '../../gallery_watch/domain/gallery_watch_service.dart';
 import '../../onboarding/domain/demo_seeder.dart';
 import '../domain/data_control_repository.dart';
 import '../domain/data_export.dart';
+import '../domain/study_export.dart';
 import 'gallery_watch_card.dart';
 import 'reminders_card.dart';
+import 'study_export_collector.dart';
 
 /// « Réglages · Ton espace, ton rythme »: appearance (Plan / Galaxie), reminders,
 /// comfort (reduce motion), « Photos de cours automatiques », data
@@ -101,6 +103,20 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.table_chart_outlined),
+                  title: const Text('Exporter mes concepts (CSV)'),
+                  subtitle: const Text('Un tableau pour Excel ou LibreOffice : une ligne par concept.'),
+                  onTap: () => _exportText(context, markdown: false),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('Exporter en fiches (Markdown)'),
+                  subtitle: const Text('Tes cours et leurs concepts en texte, pour un carnet de notes.'),
+                  onTap: () => _exportText(context, markdown: true),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
                   title: Text(
                     'Supprimer toutes mes données',
@@ -178,6 +194,38 @@ class SettingsScreen extends StatelessWidget {
           schemaVersion: schemaVersion,
         ),
       );
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("L'export n'a pas pu être créé.")));
+    }
+  }
+
+  /// « Exporter mes concepts (CSV) » / « Exporter en fiches (Markdown) »: the
+  /// same share sheet as the JSON; no ids, no path, no settings.
+  Future<void> _exportText(BuildContext context, {required bool markdown}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final now = context.read<Clock>()();
+    final exporter = context.read<TextFileExporter>();
+    try {
+      final data = await collectStudyExport(
+        reviews: context.read(),
+        courses: context.read(),
+        relations: context.read(),
+        sources: context.read(),
+        now: now,
+      );
+      if (markdown) {
+        await exporter.shareText(
+          fileName: markdownFileName(now),
+          text: buildStudyMarkdown(courses: data.courses, concepts: data.concepts, exportedAt: now),
+          mimeType: 'text/markdown',
+        );
+      } else {
+        await exporter.shareText(
+          fileName: csvFileName(now),
+          text: buildConceptsCsv(data.concepts),
+          mimeType: 'text/csv',
+        );
+      }
     } catch (_) {
       messenger.showSnackBar(const SnackBar(content: Text("L'export n'a pas pu être créé.")));
     }

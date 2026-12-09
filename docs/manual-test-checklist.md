@@ -242,3 +242,17 @@ Demo loaded (« Explorer un cours démo »). OSPF is new: it has never been answ
 | Q7 | Planète Station de base → Réviser (no relation needing it first, nothing to compare) | Only « Définition » or « Texte à trous », never « Comparaison » / « Relation » |
 | Q8 | TalkBack on, on a « Texte à trous » card | It reads « Format : Texte à trous » and « blanc » for each hole |
 | Q9 | After any format, Planète → « Historique » | One more dot per answer; the box moves as for any card |
+
+## R. Export CSV and Markdown
+
+Demo loaded. A computer with Excel or LibreOffice (in French) and any Markdown viewer helps.
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| R1 | Réglages → Données → « Exporter mes concepts (CSV) » | Share sheet with `constellate-concepts-<date>.csv` |
+| R2 | Save it (Drive / Files), open it in French Excel or LibreOffice | One column per field, one row per concept (12 + header); accents right (« Métrique », « Réseaux ») |
+| R3 | Look at Métrique's definition (it holds « ; ») and Handover's row | Each stays in its own cell; nothing shifted |
+| R4 | Change a concept's definition to `=1+1`, export again, open | The cell shows `'=1+1` as text, not `2` |
+| R5 | « Exporter en fiches (Markdown) » → open `constellate-<date>.md` | `## Réseaux IP`, `## Réseaux cellulaires`, each concept with its definition, « Relations : … », « Sources : … » |
+| R6 | Create an empty course, export Markdown again | Its section says « Aucun concept dans ce cours pour l'instant. » |
+| R7 | « Exporter mes données (JSON) » | Unchanged: the full backup |

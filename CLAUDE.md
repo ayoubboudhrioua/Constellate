@@ -23,7 +23,7 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 3. Demo seed « Réseaux IP » + « Réseaux cellulaires » with past review events
 4. Bibliothèque · 5. Planète (fiche concept) · 6. Galaxie + Cours · 7. Révision · 8. Liste · Aujourd'hui
 9. Onboarding + Réglages (Plan / Galaxie themes) · 10. Capture (typed, or photo → ML Kit Latin OCR)
-11. Data control (JSON export, delete all data)
+11. Data control (JSON export, delete all data; CSV and Markdown since item 16)
 12. Added 2 Dec 2026 to match the mockups (the Objectif 4 deck, not kept in the repo): daily reminders (local notifications),
     Mode Ciel (compass), home-screen widget « À revoir en priorité », PDF import (pages rendered, then OCR)
 13. Added 4 Dec 2026 after the phone test: a rule-based concept spotter for the OCR (no titles, dates,
@@ -38,6 +38,8 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 15. Added 9 Dec 2026 (post-MVP round): card formats « Définition », « Texte à trous », « Comparaison »,
     « Relation » (`review/domain/card_format.dart`). Still one review item per concept; the format is
     `past answers % formats that apply`; the scheduler never sees it.
+16. Added 9 Dec 2026: CSV and Markdown exports next to the JSON backup (`settings/domain/study_export.dart`):
+    CSV with « ; », UTF-8 BOM, RFC 4180 quoting, formula cells prefixed « ' »; Markdown by course. No ids, no paths.
 
 ### Out of scope (do NOT build)
 Accounts, backend, sync, AI (the « smart » features are explainable rules, not models), memory percentages /

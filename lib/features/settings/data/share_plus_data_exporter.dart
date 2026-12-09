@@ -14,23 +14,30 @@ import '../domain/data_export.dart';
 /// start ([deleteOldExports]). Not right after `share()`: on Android it returns
 /// while the chosen app (Gmail, Drive…) may still be reading the file, and
 /// deleting it then would break the very share the student asked for.
-class SharePlusDataExporter implements DataExporter {
+class SharePlusDataExporter implements DataExporter, TextFileExporter {
   @override
-  Future<void> shareJson({required String fileName, required String json}) async {
+  Future<void> shareJson({required String fileName, required String json}) =>
+      shareText(fileName: fileName, text: json, mimeType: 'application/json');
+
+  /// Also the CSV (`text/csv`) and Markdown (`text/markdown`) exports, in UTF-8
+  /// (the CSV's byte-order mark is already at the start of [text]).
+  @override
+  Future<void> shareText({required String fileName, required String text, required String mimeType}) async {
     final folder = await getTemporaryDirectory();
     await deleteOldExports(folder);
     final file = File('${folder.path}${Platform.pathSeparator}$fileName');
-    await file.writeAsString(json);
+    await file.writeAsString(text);
     await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/json')],
+      files: [XFile(file.path, mimeType: mimeType)],
       subject: 'Mes données Constellate',
     ));
   }
 
-  /// Deletes every `constellate-export-*.json` in [temporaryFolder], and in its
-  /// `share_plus` folder, where share_plus puts the copy it hands to the other app.
+  /// Deletes every export (`constellate-export-*.json`, `constellate-concepts-*.csv`,
+  /// `constellate-<date>.md`) in [temporaryFolder], and in its `share_plus`
+  /// folder, where share_plus puts the copy it hands to the other app.
   static Future<void> deleteOldExports(Directory temporaryFolder) async {
-    final exportName = RegExp(r'^constellate-export-.*\.json$');
+    final exportName = RegExp(r'^constellate-(export-.*\.json|concepts-.*\.csv|\d{4}-\d{2}-\d{2}\.md)$');
     for (final folder in [
       temporaryFolder,
       Directory('${temporaryFolder.path}${Platform.pathSeparator}share_plus'),
