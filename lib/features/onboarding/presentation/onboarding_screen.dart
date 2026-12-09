@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/domain/clock.dart';
@@ -260,11 +259,11 @@ class _FirstCourseState extends State<_FirstCourse> {
     super.dispose();
   }
 
-  Future<void> _go(Future<String?> Function() action) async {
-    final router = GoRouter.of(context);
-    final destination = await action();
-    if (destination != null) router.go(destination);
-  }
+  // No navigation here: once the onboarding is marked done, the router's redirect
+  // leaves /onboarding for the Galaxie (the destination both actions return).
+  // A second go() after the settings write would close a screen opened in
+  // between, e.g. files shared to the app during the onboarding.
+  Future<void> _go(Future<String?> Function() action) => action();
 
   @override
   Widget build(BuildContext context) {
