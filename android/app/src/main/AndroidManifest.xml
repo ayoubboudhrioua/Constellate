@@ -50,6 +50,21 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- « Partager vers Constellate »: one or several images or PDFs from another app
+                 (Files, Gallery, WhatsApp). Nothing else is offered. Each file is checked again in
+                 SharedFilesReceiver.kt (real type, first bytes, 20 files, 50 MB each). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
         </activity>
         <!-- flutter_local_notifications: shows the planned reminders, and plans
              them again after a reboot or an app update. -->
