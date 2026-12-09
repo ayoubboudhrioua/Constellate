@@ -1045,7 +1045,7 @@ everything about it disappears by itself.
   Review: `/review?courseId=…&exam=1`; past the date the same link is the course's normal session.
 - JSON backup: it writes every column, so `examDate` is in it with no code change.
 - Changed test (said in the commit): `app_database_test` checked `schemaVersion == 2`, now 3.
-- Results: `flutter analyze` no issues; **525 tests green** (29 new: 11 countdown, 5 order, 1 repository,
+- Results: `flutter analyze` no issues; **525 tests green** (29 new: 10 countdown, 5 order, 1 repository,
   3 migration, 10 screens; incl. a past date, J-14/J-15, the day itself); **6/6 integration tests** on the emulator.
 - Files: `lib/core/database/{tables,app_database}.dart` (+ generated), `drift_schemas/constellate/drift_schema_v3.json`,
   `lib/core/domain/{course,exam}.dart`, `lib/core/database/row_mappers.dart`, `library/domain/course_repository.dart`,
