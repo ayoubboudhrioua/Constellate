@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon of the reminders: logo A « Orbit C » in white on transparent
+     (Android tints it; colours are ignored). Viewport 1024 like the logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- The C: an open orbit. -->
+    <path
+        android:pathData="M554.8,236.2 A290,290 0 1 0 692,738"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="116"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- The planet on the orbit, circle (724, 336) r 108. -->
+    <path
+        android:pathData="M616,336 a108,108 0 1 0 216,0 a108,108 0 1 0 -216,0"
+        android:fillColor="#FFFFFFFF" />
+    <!-- The sun in the middle, circle (500, 524) r 122. -->
+    <path
+        android:pathData="M378,524 a122,122 0 1 0 244,0 a122,122 0 1 0 -244,0"
+        android:fillColor="#FFFFFFFF" />
+</vector>
