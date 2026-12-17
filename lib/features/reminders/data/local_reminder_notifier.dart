@@ -36,7 +36,7 @@ class LocalReminderNotifier implements ReminderNotifier {
         tz_data.initializeTimeZones();
         await _plugin.initialize(
           settings: const InitializationSettings(
-            android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+            android: AndroidInitializationSettings('@drawable/ic_stat_constellate'),
           ),
           onDidReceiveNotificationResponse: (response) => onOpen?.call(response.payload ?? reviewPayload),
         );

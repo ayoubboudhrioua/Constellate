@@ -334,3 +334,11 @@ On the demo courses. « Sure » = the article is shown at once; « asks » = « 
 | V9 | Routage, Table de routage, OSPF, Masque de sous-réseau (→ « Sous-réseau »), Handover, Station de base | Each one at once, as before |
 | V10 | On a found article, « Notions voisines » → + on one | Added with a summary (fetched by its exact title) |
 | V11 | A concept in your own course with an ordinary word as name (e.g. « Noyau » in a system course) | Its course's meaning comes first, or the app asks; never another meaning shown at once |
+
+## W. App icon (17 Dec 2026)
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| W1 | Home screen and app drawer | The « Orbit C » icon (blue, white C, yellow sun, pink planet), label « Constellate »; nothing cut by the One UI shape |
+| W2 | Réglages → Rappel quotidien on, at the next preset time; wait for it | A white C with its sun and planet in the status bar (not a white square); the card shows the logo |
+| W3 | Long press the icon → widget picker, and the recent-apps screen | The new icon everywhere |

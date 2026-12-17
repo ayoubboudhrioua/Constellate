@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds remove resources no Android code names. The reminder icon is named
+     only from Dart (local_reminder_notifier.dart), so it must be kept by hand. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_constellate" />
