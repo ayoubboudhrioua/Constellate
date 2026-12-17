@@ -12,6 +12,7 @@ import '../../../core/ui/surface_card.dart';
 import '../../library/domain/concept_editor.dart';
 import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
+import '../../wikipedia/domain/article_ranking.dart';
 import '../../wikipedia/domain/encyclopedia.dart';
 import 'wikipedia_panel_view_model.dart';
 
@@ -37,6 +38,7 @@ class WikipediaCard extends StatelessWidget {
           now: context.read<Clock>(),
         ),
         concepts: context.read<ConceptRepository>(),
+        courses: context.read<CourseRepository>(),
       ),
       child: _WikipediaPanel(concept: concept, course: course),
     );
@@ -58,7 +60,7 @@ class _WikipediaPanel extends StatelessWidget {
     Widget searchButton(String label) => Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
-            onPressed: () => vm.search(concept),
+            onPressed: () => vm.search(concept, course: course),
             icon: const Icon(Icons.travel_explore, size: 18),
             label: Text(label),
           ),
@@ -71,7 +73,7 @@ class _WikipediaPanel extends StatelessWidget {
             Text('Un résumé de l\'encyclopédie, et les notions voisines à découvrir.', style: textTheme.bodyMedium),
             const SizedBox(height: Spacing.xs),
             // Honest: this is the one thing that leaves the phone.
-            Text('Le nom du concept est envoyé à Wikipédia ; rien d\'autre.', style: muted),
+            Text('Le nom du concept et celui de son cours sont envoyés à Wikipédia ; rien d\'autre.', style: muted),
             const SizedBox(height: Spacing.md),
             searchButton('Chercher sur Wikipédia'),
           ],
@@ -102,10 +104,33 @@ class _WikipediaPanel extends StatelessWidget {
             searchButton('Réessayer'),
           ],
         ),
+      WikiState.server => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Wikipédia n\'a pas pu répondre (erreur de son côté). Ta connexion n\'y est pour rien : réessaie plus tard.',
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: Spacing.md),
+            searchButton('Réessayer'),
+          ],
+        ),
       WikiState.nothingFound => Text(
           'Wikipédia n\'a pas d\'article pour « ${concept.name} ».',
           style: textTheme.bodyMedium,
         ),
+      WikiState.declined => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Aucun article retenu pour « ${concept.name} ».', style: textTheme.bodyMedium),
+            const SizedBox(height: Spacing.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: vm.showChoices, child: const Text('Revoir les choix')),
+            ),
+          ],
+        ),
+      WikiState.choose => _Choices(vm: vm, concept: concept),
       WikiState.found => _Found(vm: vm, concept: concept, course: course),
     };
 
@@ -135,6 +160,11 @@ class _Found extends StatelessWidget {
         Text(definition, style: textTheme.bodyMedium),
         const SizedBox(height: Spacing.xs),
         Text(summary.credit, style: textTheme.labelSmall),
+        if (vm.hasOtherChoices)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: vm.showChoices, child: const Text('Ce n\'est pas le bon article ?')),
+          ),
         const SizedBox(height: Spacing.md),
         if (!alreadyUsed)
           Align(
@@ -168,15 +198,15 @@ class _Found extends StatelessWidget {
             spacing: Spacing.sm,
             runSpacing: Spacing.sm,
             children: [
-              for (final title in vm.neighbours)
+              for (final neighbour in vm.neighbours)
                 InputChip(
-                  avatar: vm.busyNeighbour == title
+                  avatar: vm.busyNeighbour == neighbour
                       ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
                       : Icon(Icons.add, size: 16, color: context.palette.text, semanticLabel: 'Ajouter'),
-                  label: Text(title),
-                  onPressed: vm.busyNeighbour == null ? () => _add(context, title) : null,
-                  deleteButtonTooltipMessage: 'Pas pour moi : « $title »',
-                  onDeleted: () => vm.dismiss(title),
+                  label: Text(neighbour.title),
+                  onPressed: vm.busyNeighbour == null ? () => _add(context, neighbour) : null,
+                  deleteButtonTooltipMessage: 'Pas pour moi : « ${neighbour.title} »',
+                  onDeleted: () => vm.dismiss(neighbour),
                 ),
             ],
           ),
@@ -198,9 +228,10 @@ class _Found extends StatelessWidget {
     await vm.useAsDefinition(concept);
   }
 
-  Future<void> _add(BuildContext context, String title) async {
+  Future<void> _add(BuildContext context, WikiArticleRef neighbour) async {
     final messenger = ScaffoldMessenger.of(context);
-    final result = await vm.addNeighbour(title, courseId: course?.id);
+    final title = neighbour.title;
+    final result = await vm.addNeighbour(neighbour, courseId: course?.id);
     final where = course == null ? 'ta galaxie' : '« ${course!.name} »';
     messenger.showSnackBar(SnackBar(
       content: Text(switch (result) {
@@ -210,5 +241,75 @@ class _Found extends StatelessWidget {
         InvalidName(:final message) => message,
       }),
     ));
+  }
+}
+
+/// « Lequel correspond ? »: up to 5 articles (title, description, « en
+/// anglais » when it is the English Wikipédia) and « Aucun ».
+class _Choices extends StatelessWidget {
+  const _Choices({required this.vm, required this.concept});
+
+  final WikipediaPanelViewModel vm;
+  final Concept concept;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Lequel correspond ?', style: serifItalic(textTheme.titleLarge)),
+        const SizedBox(height: Spacing.xs),
+        Text(
+          'Plusieurs articles pourraient parler de « ${concept.name} ». Choisis celui de ton cours.',
+          style: textTheme.bodySmall,
+        ),
+        const SizedBox(height: Spacing.sm),
+        for (final choice in vm.choices) _ChoiceTile(choice: choice, onTap: () => vm.choose(choice, concept)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: vm.chooseNone, child: const Text('Aucun')),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({required this.choice, required this.onTap});
+
+  final RankedArticle choice;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final article = choice.article;
+    final about = article.description.isNotEmpty ? article.description : shortenText(firstSentence(article.extract), maxLength: 90);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.button),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(article.title, style: textTheme.titleSmall),
+                    if (about.isNotEmpty) Text(about, style: textTheme.bodySmall),
+                    if (choice.english) Text('en anglais', style: textTheme.labelSmall),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: context.palette.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
