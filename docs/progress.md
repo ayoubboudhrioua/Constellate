@@ -1199,8 +1199,8 @@ Results — recorded answers (`article_ranking_test.dart`) and one live run (17 
   « Lequel correspond ? » → « Réseau de téléphonie mobile » with its neighbours; no error in logcat.
 - Results: `flutter analyze` no issues; **604 tests green** (35 new).
 - Seen, not changed: a neighbour can be a concept under another name (« Open Shortest Path First » is offered on
-  RIP's page while « OSPF » exists); « + » would then create a second concept for the same idea. To fix with the
-  aliases of D or later.
+  RIP's page while « OSPF » exists); « + » would then create a second concept for the same idea. Not fixed
+  here: it is outside B and needs a decision on how to recognise the same idea under two names.
 - Not checked: other courses than the demo. A concept whose course words never appear in the article's first two
   sentences is asked about rather than shown; that is the intended side of the mistake.
 - Owner: **Ayoub** (Wikipédia). **Read closely:** `decideArticle` in `article_ranking.dart` (the « about the
