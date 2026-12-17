@@ -15,7 +15,7 @@
          device-to-device transfers are excluded too (dataExtractionRules).
          HTTPS only: the one network call (Wikipédia) never falls back to plain HTTP. -->
     <application
-        android:label="constellate"
+        android:label="Constellate"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
