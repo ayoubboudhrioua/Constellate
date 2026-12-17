@@ -1195,6 +1195,12 @@ Results — recorded answers (`article_ranking_test.dart`) and one live run (17 
   `lib/features/concept_detail/presentation/{wikipedia_panel_view_model, wikipedia_card}.dart`; tests
   `test/features/wikipedia/{article_ranking, wikipedia}_test.dart`, `test/features/concept_detail/wikipedia_card_test.dart`,
   `test/helpers/recorded_wikipedia.dart`, `test/fixtures/wikipedia/demo_answers.json`; checklist §V.
+- Release check (signed x86_64 APK on the emulator): RIP → « Routing Information Protocol » at once; Cellule →
+  « Lequel correspond ? » → « Réseau de téléphonie mobile » with its neighbours; no error in logcat.
+- Results: `flutter analyze` no issues; **604 tests green** (35 new).
+- Seen, not changed: a neighbour can be a concept under another name (« Open Shortest Path First » is offered on
+  RIP's page while « OSPF » exists); « + » would then create a second concept for the same idea. To fix with the
+  aliases of D or later.
 - Not checked: other courses than the demo. A concept whose course words never appear in the article's first two
   sentences is asked about rather than shown; that is the intended side of the mistake.
 - Owner: **Ayoub** (Wikipédia). **Read closely:** `decideArticle` in `article_ranking.dart` (the « about the
