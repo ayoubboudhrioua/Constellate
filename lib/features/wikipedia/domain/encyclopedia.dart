@@ -3,6 +3,62 @@
 /// Everything else keeps working offline.
 library;
 
+/// One article, known by its exact title **and** its language: « Handover » on
+/// the French Wikipédia is not « Handover » on the English one. Neighbours are
+/// asked in the same language, and an article is fetched by this exact title,
+/// never searched again.
+class WikiArticleRef {
+  const WikiArticleRef(this.title, this.language);
+
+  final String title;
+
+  /// « fr » or « en ».
+  final String language;
+
+  @override
+  bool operator ==(Object other) => other is WikiArticleRef && other.title == title && other.language == language;
+
+  @override
+  int get hashCode => Object.hash(title, language);
+
+  @override
+  String toString() => '$language:$title';
+}
+
+/// An article a search found, with what the ranking needs to judge it.
+class WikiCandidate {
+  const WikiCandidate({
+    required this.title,
+    required this.language,
+    this.description = '',
+    this.extract = '',
+    this.matchedTitle,
+    this.disambiguation = false,
+  });
+
+  final String title;
+  final String language;
+
+  /// Wikidata's short description (« protocole réseau »), or ''.
+  final String description;
+
+  /// The first sentences of the article, plain text, or ''.
+  final String extract;
+
+  /// The other name the title search matched (« Masque de sous-réseau » finds
+  /// the article « Sous-réseau »), or null.
+  final String? matchedTitle;
+
+  /// A disambiguation page (« Métrique peut désigner : … »): never an answer.
+  final bool disambiguation;
+
+  WikiArticleRef get ref => WikiArticleRef(title, language);
+
+  /// What the card shows once this article is chosen.
+  WikiSummary toSummary() =>
+      WikiSummary(title: title, extract: cleanExtract(extract), description: description, language: language);
+}
+
 /// The start of an encyclopedia article.
 class WikiSummary {
   const WikiSummary({required this.title, required this.extract, required this.language, this.description = ''});
@@ -10,7 +66,7 @@ class WikiSummary {
   /// The article's title (« Open Shortest Path First »).
   final String title;
 
-  /// Its first paragraph, plain text.
+  /// Its first sentences, plain text.
   final String extract;
 
   /// A short description, when Wikipédia has one (« protocole de routage »).
@@ -18,6 +74,8 @@ class WikiSummary {
 
   /// « fr » or « en »: which Wikipédia answered.
   final String language;
+
+  WikiArticleRef get ref => WikiArticleRef(title, language);
 
   /// Credit, as the CC BY-SA licence asks.
   String get credit => 'Source : Wikipédia${language == 'fr' ? '' : ' (anglais)'}, CC BY-SA';
@@ -27,30 +85,57 @@ class WikiSummary {
   String shortDefinition({int maxLength = 280}) => shortenText(extract, maxLength: maxLength);
 }
 
-/// The encyclopedia could not be reached (no network, timeout, server error),
-/// or it asked to slow down ([busy]: too many requests).
-class EncyclopediaUnavailable implements Exception {
-  const EncyclopediaUnavailable([this.reason = '']) : busy = false;
+/// Why the encyclopedia could not answer.
+enum Unavailability {
+  /// No network, a timeout, a broken connection.
+  offline,
 
-  /// Wikipédia answered « too many requests » (HTTP 429) or « overloaded » (503).
-  const EncyclopediaUnavailable.busy() : reason = 'busy', busy = true;
+  /// Wikipédia asked to slow down (HTTP 429 or 503, or « search too busy »).
+  busy,
+
+  /// Wikipédia refused or failed (HTTP 403, other 5xx, an API error).
+  server,
+}
+
+/// The encyclopedia could not be reached or did not answer.
+class EncyclopediaUnavailable implements Exception {
+  const EncyclopediaUnavailable([this.reason = '']) : kind = Unavailability.offline;
+
+  const EncyclopediaUnavailable.busy() : reason = 'busy', kind = Unavailability.busy;
+
+  const EncyclopediaUnavailable.server(this.reason) : kind = Unavailability.server;
 
   final String reason;
-  final bool busy;
+  final Unavailability kind;
+
+  bool get busy => kind == Unavailability.busy;
 
   @override
-  String toString() => 'EncyclopediaUnavailable($reason)';
+  String toString() => 'EncyclopediaUnavailable(${kind.name}: $reason)';
 }
 
 /// Looks things up in an encyclopedia. The app uses Wikipédia; tests use a fake.
+/// Every method throws [EncyclopediaUnavailable] when it cannot answer.
 abstract interface class Encyclopedia {
-  /// The summary of the article that best matches [term], or null if there is
-  /// none. Throws [EncyclopediaUnavailable] when offline.
-  Future<WikiSummary?> summary(String term);
+  /// Articles that may match the concept [name], in [language]. Only [name]
+  /// and [courseName] are sent. The ranking (`article_ranking.dart`) judges them.
+  Future<List<WikiCandidate>> candidates(String name, {String? courseName, String language = 'fr'});
 
-  /// Titles of articles close to [term] (« notions voisines »), best first.
-  /// Throws [EncyclopediaUnavailable] when offline.
-  Future<List<String>> related(String term, {int limit = 8});
+  /// The summary of exactly this article (no search), or null if it is gone.
+  Future<WikiSummary?> summary(WikiArticleRef article);
+
+  /// Articles close to [article] (« notions voisines »), in its own language, best first.
+  Future<List<WikiArticleRef>> related(WikiArticleRef article, {int limit = 8});
+}
+
+/// Removes what an extract can start with once Wikipédia has taken out a
+/// pronunciation or a parenthesis: « ), est un protocole » → « est un protocole ».
+String cleanExtract(String text) {
+  var clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  clean = clean.replaceFirst(RegExp(r'^[\s),;:.\-–—]+'), '');
+  // « Le RIP (; protocole…) » → « Le RIP (protocole…) »; « ( ) » left by a removed pronunciation.
+  clean = clean.replaceAll(RegExp(r'\(\s*[;,]\s*'), '(').replaceAll(RegExp(r'\s*\(\s*\)'), '');
+  return clean.trim();
 }
 
 /// Cuts [text] after the last full sentence that fits in [maxLength]; if even

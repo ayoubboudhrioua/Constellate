@@ -25,19 +25,24 @@ import 'package:provider/single_child_widget.dart';
 import 'fake_gallery_source.dart';
 import 'test_database.dart';
 
-/// A phone without a compass: emits nothing. The default in screen tests (the
-/// real sensor plugin does not exist on the test machine).
 /// Tests never reach the real Wikipédia: by default it is « not reachable ».
 class OfflineEncyclopedia implements Encyclopedia {
   const OfflineEncyclopedia();
 
   @override
-  Future<WikiSummary?> summary(String term) async => throw const EncyclopediaUnavailable('test');
+  Future<List<WikiCandidate>> candidates(String name, {String? courseName, String language = 'fr'}) async =>
+      throw const EncyclopediaUnavailable('test');
 
   @override
-  Future<List<String>> related(String term, {int limit = 8}) async => throw const EncyclopediaUnavailable('test');
+  Future<WikiSummary?> summary(WikiArticleRef article) async => throw const EncyclopediaUnavailable('test');
+
+  @override
+  Future<List<WikiArticleRef>> related(WikiArticleRef article, {int limit = 8}) async =>
+      throw const EncyclopediaUnavailable('test');
 }
 
+/// A phone without a compass: emits nothing. The default in screen tests (the
+/// real sensor plugin does not exist on the test machine).
 class NoCompass implements HeadingSource {
   const NoCompass();
 

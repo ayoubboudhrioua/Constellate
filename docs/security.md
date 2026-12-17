@@ -46,6 +46,11 @@ Phase E task. If the report shows a row that is not here, add it in the same for
 
 - **Cleartext HTTP off**: `android:usesCleartextTraffic="false"`. The only network call, Wikipédia
   (`lib/features/wikipedia/data/wikipedia_client.dart`), builds every URL with `Uri.https`.
+- **What Wikipédia receives** (only after « Chercher sur Wikipédia »): the concept's name and its course's name,
+  and for « + » on a neighbour, that article's title. Never the definition, the other concepts, a photo or an id.
+  The card says so: « Le nom du concept et celui de son cours sont envoyés à Wikipédia ; rien d'autre. » The
+  User-Agent names the app and its public repository, as Wikimedia asks: `Constellate/1.0 (student project;
+  https://github.com/ayoubboudhrioua/Constellate)`; no personal data.
 - **Flutter deep links off** (`flutter_deeplinking_enabled = false` on `MainActivity`). Since Flutter 3.27
   they are on by default. Flutter pushed the widget's `constellate://review` to go_router, which showed
   « Page Not Found »; and since `MainActivity` must stay exported, any app could open any of our routes with

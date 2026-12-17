@@ -170,7 +170,7 @@ Prepare: a real course handout (photo or PDF) with a title, a date, the teacher'
 
 | Id | Step | Expected |
 | --- | --- | --- |
-| M1 | Planète page of OSPF → card « Wikipédia » | « Le nom du concept est envoyé à Wikipédia ; rien d'autre. » and « Chercher sur Wikipédia »; nothing is loaded before the tap |
+| M1 | Planète page of OSPF → card « Wikipédia » | « Le nom du concept et celui de son cours sont envoyés à Wikipédia ; rien d'autre. » and « Chercher sur Wikipédia »; nothing is loaded before the tap |
 | M2 | « Chercher sur Wikipédia » | « Open Shortest Path First », a short summary, « Source : Wikipédia, CC BY-SA » |
 | M3 | « Remplacer ma définition » → « Remplacer » | The Définition card shows the summary; the card says « C'est ta définition. » |
 | M4 | « Notions voisines » → + on one | « « … » ajouté à « Réseaux IP ». »; a new planet in that course, with its summary as definition |
@@ -316,3 +316,21 @@ On the **release** APK. To read the OCR log: `adb logcat | grep "OCR "` (no text
 | U11 | + → Importer → a 50 MP photo (Camera → 50 MP mode) | Read in a few seconds; no crash; logcat `OCR decode: ok · 2400×1800` |
 | U12 | Réglages → Photos de cours automatiques on; take a photo with the camera from Constellate | Both readings finish (yours first); no endless « Lecture en cours… » |
 | U13 | + → Importer → several files including a page of prose | « Photo personnelle », « Texte lu, aucun concept repéré. », « Ouvrir dans la lecture » opens it in the OCR screen |
+
+## V. Wikipédia relevance (17 Dec 2026; airplane mode **off**)
+
+On the demo courses. « Sure » = the article is shown at once; « asks » = « Lequel correspond ? ».
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| V1 | Planète « Métrique » → « Chercher sur Wikipédia » | « Métrique (routage) » at once (not the mathematical one) |
+| V2 | Planète « RIP » → « Chercher sur Wikipédia » | « Routing Information Protocol », in French (never « Rest in peace ») |
+| V3 | Planète « Cellule » → « Chercher sur Wikipédia » | « Lequel correspond ? » with « Réseau de téléphonie mobile »; no commune, no biology; « Aucun » |
+| V4 | V3 → tap « Réseau de téléphonie mobile » | Its summary; « Ce n'est pas le bon article ? » brings the choices back |
+| V5 | V3 → « Aucun » | « Aucun article retenu pour « Cellule ». » and « Revoir les choix » |
+| V6 | Planète « Passerelle par défaut » | asks; « Passerelle (informatique) » first |
+| V7 | Planète « Distance administrative » | asks; « Table de routage » among the choices; English ones marked « en anglais » |
+| V8 | Planète « Réutilisation des fréquences » | asks; « Réseau de téléphonie mobile » |
+| V9 | Routage, Table de routage, OSPF, Masque de sous-réseau (→ « Sous-réseau »), Handover, Station de base | Each one at once, as before |
+| V10 | On a found article, « Notions voisines » → + on one | Added with a summary (fetched by its exact title) |
+| V11 | A concept in your own course with an ordinary word as name (e.g. « Noyau » in a system course) | Its course's meaning comes first, or the app asks; never another meaning shown at once |
