@@ -5,6 +5,7 @@ import '../../features/capture/presentation/batch_import_screen.dart';
 import '../../features/capture/presentation/capture_flow.dart';
 import '../../features/capture/presentation/capture_sheet.dart';
 import '../../features/capture/presentation/ocr_screen.dart';
+import '../../features/capture/presentation/recovered_photo_screen.dart';
 import '../../features/capture/presentation/shared_import_screen.dart';
 import '../../features/concept_detail/presentation/concept_detail_screen.dart';
 import '../../features/gallery_watch/presentation/gallery_inbox_screen.dart';
@@ -112,6 +113,10 @@ GoRouter createRouter(AppSettings settings, {String initialLocation = Routes.gal
       GoRoute(
         path: Routes.captureShared,
         builder: (context, state) => const SharedImportScreen(),
+      ),
+      GoRoute(
+        path: Routes.captureRecovered,
+        builder: (context, state) => const RecoveredPhotoScreen(),
       ),
       GoRoute(
         path: Routes.skyMode,

@@ -8,11 +8,14 @@ import 'core/domain/clock.dart';
 import 'core/settings/app_settings.dart';
 import 'features/capture/data/app_photo_store.dart';
 import 'features/capture/data/drift_source_repository.dart';
+import 'features/capture/data/image_picker_camera.dart';
 import 'features/capture/data/method_channel_share_inbox.dart';
 import 'features/capture/data/mlkit_text_recognition_service.dart';
 import 'features/capture/data/pdfrx_page_renderer.dart';
+import 'features/capture/domain/camera.dart';
 import 'features/capture/domain/capture_importer.dart';
 import 'features/capture/domain/pdf_pages.dart';
+import 'features/capture/domain/recognition_queue.dart';
 import 'features/capture/domain/shared_files.dart';
 import 'features/capture/domain/source_repository.dart';
 import 'features/capture/domain/text_recognition.dart';
@@ -54,6 +57,8 @@ List<SingleChildWidget> buildProviders(
   GallerySource? gallery,
   TextRecognitionService? recognizer,
   ShareInbox? shareInbox,
+  CameraCapture? camera,
+  RecoveredPhotos? recoveredPhotos,
 }) {
   final concepts = DriftConceptRepository(db);
   final courses = DriftCourseRepository(db, now: now);
@@ -76,6 +81,9 @@ List<SingleChildWidget> buildProviders(
       Provider<PdfPageRenderer>.value(value: const PdfrxPageRenderer()),
       // « Partager vers Constellate »: the files another app shared (Android side: SharedFilesReceiver.kt).
       Provider<ShareInbox>(create: (_) => shareInbox ?? MethodChannelShareInbox()),
+      // « Photographier »: the phone's camera app; a photo lost while the app was stopped comes back at start.
+      Provider<CameraCapture>.value(value: camera ?? ImagePickerCamera()),
+      Provider<RecoveredPhotos>.value(value: recoveredPhotos ?? RecoveredPhotos()),
       Provider<DataExporter>.value(value: exporter),
       Provider<TextFileExporter>.value(value: exporter),
       Provider<HeadingSource>.value(value: const SensorHeadingSource()),
@@ -93,7 +101,8 @@ List<SingleChildWidget> buildProviders(
             repository: repository,
             scanner: GalleryScanner(
               source: gallerySource,
-              recognizer: ocr,
+              // Its readings wait for the student's (one recognizer for the whole app).
+              recognizer: ocr is RecognitionQueue ? ocr.background : ocr,
               repository: repository,
               photos: photos,
               importer: CaptureImporter(
