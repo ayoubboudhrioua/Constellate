@@ -21,7 +21,7 @@ enum DocumentKind {
 
 /// The verdict for one picked file.
 class SortedDocument {
-  const SortedDocument({required this.kind, required this.concepts, this.match});
+  const SortedDocument({required this.kind, required this.concepts, this.match, this.textWithoutConcepts = false});
 
   final DocumentKind kind;
 
@@ -30,6 +30,12 @@ class SortedDocument {
 
   /// The course it seems to belong to, or null if none stands out.
   final CourseMatch? match;
+
+  /// Text was read (at least [minCourseLetters] letters) but no concept was
+  /// spotted: a page of prose, an exercise sheet. It stays « personal » (the
+  /// rule above does not change), but the screen says why and offers to open
+  /// it in the OCR screen, where the student picks the concepts.
+  final bool textWithoutConcepts;
 
   List<SpottedConcept> get likelyConcepts => [
         for (final c in concepts)
@@ -59,7 +65,12 @@ SortedDocument sortDocument(List<List<String>> pages, {List<CourseVocabulary> co
   final chatWords = countChatWords(text);
 
   final isCourse = match != null || (likely >= 1 && letters >= minCourseLetters && chatWords < 2);
-  return SortedDocument(kind: isCourse ? DocumentKind.course : DocumentKind.personal, concepts: concepts, match: match);
+  return SortedDocument(
+    kind: isCourse ? DocumentKind.course : DocumentKind.personal,
+    concepts: concepts,
+    match: match,
+    textWithoutConcepts: concepts.isEmpty && letters >= minCourseLetters,
+  );
 }
 
 /// How many letters [text] has (accented ones included).
