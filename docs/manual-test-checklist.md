@@ -202,6 +202,7 @@ Needs the keystore and `android/key.properties` (see `docs/security.md` §2), th
 | O7 | Réglages → « Rappel quotidien » on, at the next possible time; restart the phone | The reminder still arrives after the reboot |
 | O8 | Airplane mode off; Planète page of OSPF → « Chercher sur Wikipédia » | The summary and « Source : Wikipédia, CC BY-SA » appear |
 | O9 | Install the next release APK over this one (same key) | It updates in place: the data is still there |
+| O10 | On the **release** APK: + → Photographier → a printed page | « Vérifie avant de modeler » with the concepts (it failed on every image before 17 Dec: see U1) |
 
 ## P. Photos de cours automatiques (gallery watch)
 
@@ -295,3 +296,23 @@ Demo loaded (or the student's own courses). The phone's date is « today ».
 | T9 | Set an exam for tomorrow, then set the phone's date 2 days later | No chip, « Préparer un examen » again (the past date is ignored) |
 | T10 | TalkBack on the chip | « Examen Réseaux IP dans 5 jours. Lancer la révision d'examen » |
 | T11 | Réglages → « Exporter mes données (JSON) » | The course has `"examDate"` |
+
+## U. OCR reliability (17 Dec 2026)
+
+On the **release** APK. To read the OCR log: `adb logcat | grep "OCR "` (no text, no path in it).
+
+| Id | Step | Expected |
+| --- | --- | --- |
+| U1 | + → Photographier → a printed course page | Concepts found; logcat `OCR read: ok · …×… · N lines read` and no `NoSuchMethodException` |
+| U2 | Photograph a page of plain prose (a textbook paragraph) | Not « Aucun texte reconnu »: « Texte lu, mais aucun concept repéré », « Suggestions » (sigles, your concepts), « Texte lu »; nothing pre-selected |
+| U3 | In U2, tap a line of « Texte lu », shorten it, « Valider » → « Modeler 1 planète » | The planet exists; its « D'où vient ce concept ? » shows the photo |
+| U4 | Photograph a blank wall | « Aucun texte reconnu », « Code : OCR-VIDE », « Reprendre une photo », « Écrire les concepts » |
+| U5 | U4 → « Écrire les concepts » → + Ajouter « EIGRP » → Modeler | The planet keeps the photo as its source |
+| U6 | Developer options → « Ne pas conserver les activités » on; + → Photographier → take the photo → OK | Constellate restarts and opens the OCR screen on that photo (not the Galaxie with the photo gone). Switch the option off after |
+| U7 | Same as U6 but right after a fresh install, before the onboarding | The onboarding first; after « Explorer un cours démo » the OCR screen opens on the photo |
+| U8 | Photograph a page turned sideways (phone in landscape, sheet flat on the table) | The lines are read, in order (a « Terme : définition » that goes on 2 lines stays one concept) |
+| U9 | Photograph your own handwriting | Read, or « Lecture peu sûre (écriture à la main ?) … Vérifie chaque ligne. »; never hidden |
+| U10 | Camera settings → save as HEIC (« Photos à haute efficacité »); take a photo; + → Importer → that photo | The HEIC file can be picked (not greyed out), is shown and read |
+| U11 | + → Importer → a 50 MP photo (Camera → 50 MP mode) | Read in a few seconds; no crash; logcat `OCR decode: ok · 2400×1800` |
+| U12 | Réglages → Photos de cours automatiques on; take a photo with the camera from Constellate | Both readings finish (yours first); no endless « Lecture en cours… » |
+| U13 | + → Importer → several files including a page of prose | « Photo personnelle », « Texte lu, aucun concept repéré. », « Ouvrir dans la lecture » opens it in the OCR screen |
