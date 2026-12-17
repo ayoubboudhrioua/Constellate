@@ -29,7 +29,9 @@ The snippet code was moved (with `git mv`) into `lib/core/` and `lib/features/`;
 13. Added 4 Dec 2026 after the phone test: a rule-based concept spotter for the OCR (no titles, dates,
     headers…), « Import intelligent » (several files sorted: course material vs personal photo, filed in
     the course their words point to), and Wikipédia on the Planète page — on demand only, the one
-    network use (`dart:io`, no extra package); the concept name is the only thing sent.
+    network use (`dart:io`, no extra package); the concept's name and its course's name are the only things sent
+    (since 17 Dec 2026: the article is chosen by rules in `wikipedia/domain/article_ranking.dart`, or the
+    student is asked « Lequel correspond ? »).
 14. Added 8 Dec 2026: « Photos de cours automatiques » (`photo_manager`). Opt-in, off by default, the permission
     asked only when switched on (images only; Android 14 « photos choisies » works). While the app is open, new
     photos are pre-filtered (album, size, date), read by ML Kit on the phone, then filed by rules

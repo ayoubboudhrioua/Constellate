@@ -22,7 +22,7 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | H3. « Partager vers Constellate » | `feat/share-target` | done, merged into `main` |
 | H4. « Mode examen » | `feat/exam-mode` | done, merged into `main` |
 | I-A. OCR reliability | `fix/ocr-reliability` | done, merged into `main` (checklist U on the A26 still to do) |
-| I-B. Wikipédia relevance | `fix/wikipedia-relevance` | in progress |
+| I-B. Wikipédia relevance | `fix/wikipedia-relevance` | done, merged into `main` (checklist V on the A26 still to do) |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
@@ -1136,3 +1136,67 @@ Causes, proved or not:
 - Owner: **Ayoub** (capture). **Read closely:** the keep rule in `proguard-rules.pro` and its comment (why a release
   build can fail where debug works), then `_read()` in `ocr_view_model.dart` (« no text » vs « text, no concept »).
 
+### I-B. Wikipédia relevance — plan (`fix/wikipedia-relevance`)
+
+Goal: the right article for a concept of a course, or an honest question when there is no single right one.
+
+- Record real answers for the 12 demo concepts once (`test/fixtures/wikipedia/demo_answers.json`), so the rule is
+  tuned and tested on what Wikipédia really returns.
+- Candidates, French first: the title search (5 hits, with the other name each one matched), the full text with
+  « <concept> <course> » and with « "<concept>" », in parallel; then one `titles=A|B` call for the rest.
+  Disambiguation pages and lists are never answers.
+- A pure rule (`wikipedia/domain/article_ranking.dart`): a name score and a shared-words score; « sure », « ask »
+  or « nothing ». English only when French has nothing named like the concept, labelled, never sure.
+- An article is known by its title **and** its language: neighbours in the same language, fetched by exact title.
+- HTTP 403/5xx get their own message; « search too busy » in an HTTP 200 counts as busy. Clean a leading « ), ».
+- The card says what is sent (the concept's and the course's names); the User-Agent gives the repository URL.
+
+### I-B. Wikipédia relevance — done (`fix/wikipedia-relevance`, 17 Dec 2026)
+
+What, in plain words: the Planète page no longer shows the first article whose title looks like the concept. It
+compares a few candidates with what the phone knows of the concept (its course, its definition, the other
+concepts of the course), shows the article at once only when one clearly fits, and otherwise asks « Lequel
+correspond ? » (at most 5 articles and « Aucun »).
+
+Causes (the old code replayed on the recorded answers):
+- Only the **first** title-search hit was used, with no context. For « Métrique », « RIP » and « Cellule » that
+  French hit is a disambiguation page, so the client fell back to English, whose first hit is unrelated:
+  « International System of Units », « Rest in peace », and « Cellule », a village of Chambaron-sur-Morge.
+- Concepts without an article of their own (« Distance administrative »…) got nothing, not even a related article.
+- Neighbours were searched by title again (and always in French first), so an English article's neighbour could
+  come back as another article.
+
+The rule (the paragraph for the defense, also at the top of `article_ranking.dart`): two scores per article.
+*Name match* 0–3 (3 = the title, without its parenthesis, or the name the search matched; 2 = the name is a word
+of the first sentence; 1 = a broader title the name starts with). *Shared words* 0–5 (meaningful words shared with
+the course name, the definition and the other concepts; words that start like the concept's name do not count).
+An article sharing 2 words or more is « about the course »; the best of those is shown at once when its name match
+is 2 or 3 and it is clearly ahead (a better name match, or 2 more words). Otherwise the student picks among the
+broader notions first, then the articles about the course. Tuning on the recordings changed two things from the
+starting weights: an article sharing fewer than 2 words is never shown at once (« Rip (auteur) » had name 3 and
+0 words), and the broader notions come first in the list (« Passerelle (informatique) »).
+
+Results — recorded answers (`article_ranking_test.dart`) and one live run (17 Dec 2026), the same table:
+
+| Concept | Before | Now |
+| --- | --- | --- |
+| Routage, Table de routage, OSPF (→ Open Shortest Path First), Masque de sous-réseau (→ Sous-réseau), Handover, Station de base | right | same, shown at once |
+| Métrique | « International System of Units » (English) | Métrique (routage), at once |
+| RIP | « Rest in peace » (English) | Routing Information Protocol, at once |
+| Cellule | « Cellule », a French village (English) | asks: Réseau de téléphonie mobile (never the commune or biology) |
+| Distance administrative | nothing | asks: Métrique (routage), Cyclades (réseau), Table de routage, Enhanced Interior Gateway Routing Protocol (en) |
+| Passerelle par défaut | nothing | asks: Passerelle (informatique), Table de routage, DHCP, Ipconfig, VRRP |
+| Réutilisation des fréquences | nothing | asks: Réseau de téléphonie mobile |
+
+- Sent to Wikipédia: the concept's name and its course's name (and a chosen neighbour's title). The definition
+  and the other concepts are used on the phone only. Card, M1, `security.md`, `CLAUDE.md` item 13 updated.
+- Files: `lib/features/wikipedia/domain/{article_ranking, encyclopedia}.dart`,
+  `lib/features/wikipedia/data/wikipedia_client.dart` (injectable `JsonFetcher`),
+  `lib/features/concept_detail/presentation/{wikipedia_panel_view_model, wikipedia_card}.dart`; tests
+  `test/features/wikipedia/{article_ranking, wikipedia}_test.dart`, `test/features/concept_detail/wikipedia_card_test.dart`,
+  `test/helpers/recorded_wikipedia.dart`, `test/fixtures/wikipedia/demo_answers.json`; checklist §V.
+- Not checked: other courses than the demo. A concept whose course words never appear in the article's first two
+  sentences is asked about rather than shown; that is the intended side of the mistake.
+- Owner: **Ayoub** (Wikipédia). **Read closely:** `decideArticle` in `article_ranking.dart` (the « about the
+  course » set, the « clearly ahead » test, why English is never sure), then `search` in
+  `wikipedia_panel_view_model.dart` (what is sent, what stays on the phone).
