@@ -15,6 +15,7 @@ abstract final class Routes {
   static const String captureBatch = '/capture/batch'; // « Import intelligent »
   static const String captureGallery = '/capture/gallery'; // « Photos de cours automatiques »
   static const String captureShared = '/capture/shared'; // « Partager vers Constellate »
+  static const String captureRecovered = '/capture/recovered'; // a camera photo lost while the app was stopped
   static const String skyMode = '/mode-ciel';
 
   /// « Cours · étoile »: one course and its planets.

@@ -3,12 +3,14 @@ import 'package:constellate/features/capture/domain/pdf_pages.dart';
 import 'package:constellate/features/capture/domain/text_recognition.dart';
 import 'package:constellate/features/capture/presentation/batch_import_screen.dart';
 import 'package:constellate/features/capture/presentation/batch_import_view_model.dart';
+import 'package:constellate/features/capture/presentation/ocr_screen.dart';
 import 'package:constellate/features/library/data/drift_concept_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../helpers/ocr_pages.dart';
 import '../../helpers/pump_app.dart';
 import 'ocr_screen_test.dart' show RecordingPdfRenderer;
 
@@ -131,5 +133,30 @@ void main() {
       batchSummary(const BatchReport(created: 1, alreadyThere: 0, documents: 1, ignored: 0)),
       '1 document rangé · 1 nouveau concept.',
     );
+  });
+
+  testWidgets('a page of prose: « Texte lu, aucun concept repéré », and it opens in the reading', (tester) async {
+    const prose = '/picked/cours_redige.jpg';
+    final photos = RecordingPhotoStore();
+    await pumpApp(tester, reduceMotion: true, overrides: [
+      Provider<PhotoStore>.value(value: photos),
+      Provider<TextRecognitionService>.value(value: TextPerFile({
+        prose: frenchParagraph,
+        notes: boardWithShortTerms,
+        '/app/photos/1.jpg': frenchParagraph, // the app's copy, read by the OCR screen
+      })),
+    ]);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push(Routes.captureBatch, extra: [prose, notes]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photo personnelle'), findsOneWidget); // the sorting rule is unchanged
+    expect(find.text('Texte lu, aucun concept repéré.'), findsOneWidget);
+    expect(photos.kept, isEmpty);
+
+    await tester.tap(find.text('Ouvrir dans la lecture'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OcrScreen), findsOneWidget);
+    expect(find.text('Texte lu, mais aucun concept repéré. Choisis toi-même ce qui compte.'), findsOneWidget);
+    expect(photos.kept, [prose]); // copied only now, because the student asked
   });
 }

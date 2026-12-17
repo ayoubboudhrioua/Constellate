@@ -19,6 +19,7 @@ import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
 import '../domain/document_sorter.dart';
+import '../domain/ocr_diagnostics.dart';
 import '../domain/pdf_pages.dart';
 import '../domain/source_repository.dart';
 import '../domain/text_recognition.dart';
@@ -187,7 +188,9 @@ class _ItemCard extends StatelessWidget {
             : 'Photo personnelle';
     final detail = item.unreadable
         ? 'Impossible d\'ouvrir ce fichier (PDF protégé ou abîmé ?).'
-        : concepts.isEmpty
+        : item.sorted.textWithoutConcepts
+            ? 'Texte lu, aucun concept repéré.'
+            : concepts.isEmpty
             ? 'Pas de notion de cours repérée.'
             : '${concepts.length} concept${concepts.length >= 2 ? 's' : ''} : '
                 '${concepts.take(4).map((c) => c.name).join(', ')}${concepts.length > 4 ? '…' : ''}';
@@ -230,6 +233,15 @@ class _ItemCard extends StatelessWidget {
           ),
           const SizedBox(height: Spacing.sm),
           Text(detail, style: textTheme.bodySmall),
+          if (item.sorted.textWithoutConcepts)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _openInReading(context, item),
+                icon: const Icon(Icons.text_snippet_outlined, size: 18),
+                label: const Text('Ouvrir dans la lecture'),
+              ),
+            ),
           if (item.included) ...[
             const SizedBox(height: Spacing.sm),
             SingleChildScrollView(
@@ -268,6 +280,26 @@ class _ItemCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The OCR screen for this one file: there the student picks the concepts
+/// among the lines read. Only then is the file copied into the app.
+Future<void> _openInReading(BuildContext context, BatchItem item) async {
+  final router = GoRouter.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final input = await keepForReading(
+      item.path,
+      photos: context.read<PhotoStore>(),
+      pdfs: context.read<PdfPageRenderer>(),
+    );
+    await router.push(Routes.captureOcr, extra: input);
+  } catch (error) {
+    logOcr(OcrStage.keep, error: error);
+    messenger.showSnackBar(SnackBar(
+      content: Text('Impossible d\'ouvrir ce fichier (Code : ${OcrCode.file.label})'),
+    ));
   }
 }
 

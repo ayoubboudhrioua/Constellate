@@ -8,6 +8,13 @@
 -dontwarn com.google.mlkit.vision.text.japanese.**
 -dontwarn com.google.mlkit.vision.text.korean.**
 
+# ML Kit finds its parts (CommonComponentRegistrar, VisionCommonRegistrar, TextRegistrar) through
+# ComponentDiscovery, which creates each registrar by reflection with its no-argument constructor.
+# With AGP 9's R8 those constructors were removed: every reading failed in release only
+# (NoSuchMethodException ...Registrar.<init> [], then a NullPointerException in the text recognizer).
+# Keep just those constructors.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { public <init>(); }
+
 # flutter_local_notifications stores scheduled reminders with Gson, which needs generic type
 # information at run time. Without these rules, scheduled reminders can fail in release builds only.
 -keepattributes Signature

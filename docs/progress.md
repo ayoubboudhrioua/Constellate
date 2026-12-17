@@ -21,6 +21,8 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
 | H3. « Partager vers Constellate » | `feat/share-target` | done, merged into `main` |
 | H4. « Mode examen » | `feat/exam-mode` | done, merged into `main` |
+| I-A. OCR reliability | `fix/ocr-reliability` | done, merged into `main` (checklist U on the A26 still to do) |
+| I-B. Wikipédia relevance | `fix/wikipedia-relevance` | in progress |
 | F. Documents | `docs/final` | todo |
 
 **Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
@@ -105,6 +107,9 @@ push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `f
 35. **OCR lines are cleaned before display** (`cleanLines`): spaces collapsed, lines without letters and
     duplicates dropped. ML Kit gives no per-line confidence on Android, so the screen always says the reading
     can be wrong and offers a pencil to correct each line.
+    **Corrected 17 Dec 2026:** wrong. `google_mlkit_text_recognition` 1.0.3 sends `line.angle` and
+    `line.confidence` on Android (`TextRecognizer.kt`). Since I-A they are used: the angle puts a turned page
+    back in reading order, the average confidence shows « Lecture peu sûre » (see I-A).
 36. **A recognized line that is already a concept is linked**, never duplicated; it still gets the photo as
     evidence. Typed concepts get no source (the Fiche says « Ajouté à la main le … »).
 37. **Export goes through the share sheet only**: the JSON file is written to the app's temporary folder and
@@ -1058,3 +1063,76 @@ everything about it disappears by itself.
   `examQueue` in `exam_queue.dart` (the three groups and why an exam review is still graded normally), then
   `from2To3` in `app_database.dart` with its data-integrity test in `migration_test.dart` (how the phone's data
   survives the upgrade).
+
+## Phase I — after the release phone test (17 Dec 2026, Samsung Galaxy A26)
+
+Ayoub tested the signed release APK: the OCR sometimes refuses every image, and Wikipédia returns wrong
+articles (RIP → « Rest in peace »). Demo filmed soon (due 23 Dec 2026). Order: A (OCR) and B (Wikipédia) first,
+then a phone test list; C (logo) and D (demo content) after Ayoub's OK. Every « SUSPECTED » cause is proved
+before it is fixed; scheduler, priority formula and schema unchanged; no new package.
+
+### I-A. OCR reliability — plan (`fix/ocr-reliability`)
+
+Goal: tell the failures apart, then remove each one that is proved.
+
+- Diagnostics: one log line per step (step, error type, image size, lines read and kept; never the text, never a
+  path) and a short code on the error screens (« Code : OCR-LECTURE »).
+- A1 (confirmed in code): « Aucun texte reconnu » only when no line has 2 letters. Text read but nothing spotted →
+  the review screen with « Texte lu, mais aucun concept repéré », suggestions (known concepts, acronyms) and the
+  read lines, nothing pre-selected. A separate pure function; `spotConcepts` stays strict for the gallery watcher.
+  « Import intelligent » says « Texte lu, aucun concept repéré » and opens that file in the OCR screen.
+- A2 (confirmed: `retrieveLostData` never called): recover the photo at start, keep it, open the OCR screen through
+  `routeRequests` (it already waits for the onboarding); `image_picker` behind an interface.
+- A3, A4 (suspected): prove on the emulator first (a drawn page at 0/90/180/270°; a 50 MP image).
+- A5: one recognizer, one reading at a time (the student before the gallery watcher), 30 s timeout, one retry with
+  a new recognizer. Build the signed release APK and run the OCR on it (the 8 Dec smoke test had no OCR).
+- A6 (confirmed in code): extension from the file name only (else the first bytes), HEIC/HEIF in « Importer »,
+  « Réessayer » that reads again, « Reprendre une photo », « Écrire les concepts », one message per failure.
+- Tests: the four pages of the analysis, no text, the lost photo (onboarding done / not done), a path without
+  extension, retry, timeout, one failure then success, no overlap; an integration test with the real ML Kit.
+
+### I-A. OCR reliability — done (`fix/ocr-reliability`, 17 Dec 2026)
+
+What, in plain words: the OCR now works in the release APK (it failed on every image there), says honestly when
+it read text but found no concept (and lets the student pick), gets back a photo Android lost during the camera,
+reads big photos from a smaller copy, never waits forever, and names each failure with a code.
+
+Causes, proved or not:
+- **New, CONFIRMED, the main one: R8 broke ML Kit in release.** On the emulator, the signed release APK showed
+  « La lecture de l'image a échoué » for every image; logcat: `NoSuchMethodException` on the `<init>()` of
+  `CommonComponentRegistrar`, `VisionCommonRegistrar`, `TextRegistrar` (ML Kit's `ComponentDiscovery` creates
+  them by reflection), then a `NullPointerException` in the recognizer. Debug builds were fine, which is why the
+  tests never saw it. Fix: one keep rule in `proguard-rules.pro`, for those constructors only (R8 stays on).
+  Rebuilt and re-run: the same image is read.
+- **A1 CONFIRMED** (tests): a French paragraph, an exercise sheet and an English paragraph give 0 spotted
+  concepts, so they said « Aucun texte reconnu ». Now: the review screen with « Suggestions » and « Texte lu ».
+- **A2 CONFIRMED in code** (never called). Fixed; the emulator check with « Ne pas conserver les activités » is
+  below.
+- **A3 WRONG for printed text.** ML Kit read every line of a printed page at 0°, 90°, 180° and 270° (confidence
+  0.74–0.90, the angle reported right). The only defect: at 90° and 180° it returns the lines **last first**, which
+  breaks « the definition continues on the next line ». So no rotation passes; `inReadingOrder` puts the lines
+  back in order from their median angle. Decision 35 corrected.
+- **A4 NOT REPRODUCED as a crash.** A 50 MP image was read on the emulator (3.1 s), but Android's low-memory killer
+  stopped two background apps during it. Images over 2400 px are now read from a 2400 px copy (1.1 s), deleted
+  after; the 220 px preview decodes at its own size (`cacheWidth`).
+- **A5 CONFIRMED in the plugin source:** `handleDetection` returns without answering on some paths, so a reading
+  could wait forever. Now: one recognizer and `RecognitionQueue` (no overlap, the student first, 30 s timeout,
+  one retry with a new recognizer).
+- **A6 CONFIRMED** (`/data/user/0/tn.supcom.constellate/cache/file_picker/123/IMG_2041` got the extension
+  `.constellate/cache/...`): fixed with `keptExtension`. HEIC/HEIF accepted in « Importer »; **not checked**: no
+  HEIC encoder on this computer (checklist U).
+- Script lettering: a cursive font is read with confidence 0.59 and wrong words; printed pages 0.82. Below 0.65 the
+  review screen says « Lecture peu sûre (écriture à la main ?) ». Real handwriting: checklist U.
+
+- Files: `android/app/proguard-rules.pro`; `capture/domain/{ocr_diagnostics, ocr_fallback, reading_layout,
+  recognition_queue, camera, file_kind, text_recognition, document_sorter}.dart`;
+  `capture/data/{mlkit_text_recognition_service, image_picker_camera, app_photo_store}.dart`;
+  `capture/presentation/{ocr_view_model, ocr_screen, capture_flow, batch_import_screen, recovered_photo_screen}.dart`;
+  `lib/core/router/{routes,app_router}.dart` (`/capture/recovered`), `lib/providers.dart`, `lib/main.dart`;
+  tests `test/features/capture/{ocr_fallback, ocr_reliability, file_kind, lost_photo}_test.dart`,
+  `test/helpers/ocr_pages.dart`, new cases in `ocr_screen_test`, `batch_import_screen_test`,
+  `document_sorter_test`; `integration_test/ocr_reliability_test.dart` (real ML Kit).
+- Results: `flutter analyze` no issues; **569 tests green** (44 new); the OCR integration test 4/4 on the emulator.
+- Owner: **Ayoub** (capture). **Read closely:** the keep rule in `proguard-rules.pro` and its comment (why a release
+  build can fail where debug works), then `_read()` in `ocr_view_model.dart` (« no text » vs « text, no concept »).
+

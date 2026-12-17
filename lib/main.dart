@@ -11,8 +11,13 @@ import 'core/database/drift_settings_store.dart';
 import 'core/settings/app_settings.dart';
 import 'core/router/routes.dart';
 import 'core/theme/theme.dart';
+import 'features/capture/data/app_photo_store.dart';
+import 'features/capture/data/image_picker_camera.dart';
 import 'features/capture/data/method_channel_share_inbox.dart';
+import 'features/capture/data/mlkit_text_recognition_service.dart';
 import 'features/capture/data/pdfrx_page_renderer.dart';
+import 'features/capture/domain/camera.dart';
+import 'features/capture/domain/ocr_diagnostics.dart';
 import 'features/capture/domain/shared_files.dart';
 import 'features/gallery_watch/data/photo_manager_gallery_source.dart';
 import 'features/home_widget/data/android_home_widget_publisher.dart';
@@ -33,6 +38,8 @@ Future<void> main() async {
   Intl.defaultLocale = 'fr_FR';
   await initializeDateFormatting('fr_FR');
   registerFontLicenses();
+  // Each OCR step is logged (no text, no path) so a failure on a phone can be told apart: adb logcat.
+  ocrLogSink = debugPrint;
 
   unawaited(_deleteTemporaryCopies());
   final db = AppDatabase();
@@ -67,9 +74,25 @@ Future<void> main() async {
   final shareInbox = MethodChannelShareInbox();
   unawaited(SharedFilesWatcher(inbox: shareInbox, open: () => routeRequests.value = Routes.captureShared).start());
 
+  // Android may stop the app while the camera app is open: the photo taken then comes back here.
+  final camera = ImagePickerCamera();
+  final recoveredPhotos = RecoveredPhotos();
+  unawaited(LostPhotoRecovery(
+    camera: camera,
+    photos: AppPhotoStore(),
+    inbox: recoveredPhotos,
+    open: () => routeRequests.value = Routes.captureRecovered,
+  ).start());
+
   runApp(ConstellateApp(
     settings: settings,
-    providers: buildProviders(db, reminders: reminders, shareInbox: shareInbox),
+    providers: buildProviders(
+      db,
+      reminders: reminders,
+      shareInbox: shareInbox,
+      camera: camera,
+      recoveredPhotos: recoveredPhotos,
+    ),
     initialLocation: openedFromReminder || openedFromWidget ? Routes.review : Routes.galaxy,
     routeRequests: routeRequests,
   ));
@@ -83,6 +106,7 @@ Future<void> _deleteTemporaryCopies() async {
     final temporaryFolder = await getTemporaryDirectory();
     await SharePlusDataExporter.deleteOldExports(temporaryFolder);
     await PdfrxPageRenderer.deleteLeftovers(temporaryFolder);
+    await deleteReadingLeftovers(temporaryFolder);
     await const PhotoManagerGallerySource().clearCache();
   } catch (_) {
     // Best effort: whatever is missed is tried again at the next start.

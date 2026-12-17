@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../helpers/ocr_pages.dart';
 import '../../helpers/pump_app.dart';
 
 /// Stands in for ML Kit: returns fixed lines (or fails).
@@ -149,12 +150,137 @@ void main() {
     expect(find.text('Reprendre une photo'), findsOneWidget);
   });
 
+  group('text read, but no concept spotted (A1)', () {
+    for (final (name, page) in [
+      ('a French textbook paragraph', frenchParagraph),
+      ('an exercise sheet', exerciseSheet),
+      ('an English paragraph', englishParagraph),
+    ]) {
+      testWidgets('$name: the review screen, honest, nothing chosen for you', (tester) async {
+        await pumpApp(tester, overrides: [
+          Provider<TextRecognitionService>.value(value: FakeRecognizer(page)),
+        ]);
+        await openOcr(tester);
+
+        expect(find.textContaining('Aucun texte reconnu'), findsNothing);
+        expect(find.text('Texte lu, mais aucun concept repéré. Choisis toi-même ce qui compte.'), findsOneWidget);
+        expect(find.text('Texte lu · ${page.length}'), findsOneWidget);
+        expect(find.text('Choisis des concepts'), findsOneWidget); // nothing selected
+      });
+    }
+
+    testWidgets('suggestions (known concepts, acronyms) and read lines can be kept or shortened', (tester) async {
+      final db = await pumpApp(tester, seed: seedDemo, reduceMotion: true, overrides: [
+        Provider<TextRecognitionService>.value(value: FakeRecognizer(frenchParagraph)),
+      ]);
+      await openOcr(tester);
+
+      expect(find.text('Suggestions · 5'), findsOneWidget); // Table de routage, Routage, OSPF, IP, RIP
+      await tester.tap(find.byTooltip('Garder « RIP »'));
+      await tester.pumpAndSettle();
+      // A read line is shortened into a name with the usual dialog.
+      await tester.scrollUntilVisible(find.text(frenchParagraph[3]), 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text(frenchParagraph[3]));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Nombre de sauts');
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Modeler 2 planètes'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 créé'), findsOneWidget);
+      expect(find.textContaining('1 déjà présent'), findsOneWidget);
+      await tester.runAsync(() async {
+        expect(await DriftConceptRepository(db).findByName('Nombre de sauts'), isNotNull);
+      });
+    });
+
+    testWidgets('a board with short terms is unchanged: concepts kept, no fallback', (tester) async {
+      await pumpApp(tester, overrides: [
+        Provider<TextRecognitionService>.value(value: FakeRecognizer(boardWithShortTerms)),
+      ]);
+      await openOcr(tester);
+      expect(find.text('Concepts repérés · 3'), findsOneWidget);
+      expect(find.textContaining('aucun concept repéré'), findsNothing);
+      expect(find.text('Modeler 3 planètes'), findsOneWidget);
+    });
+  });
+
   testWidgets('a recognition error is said plainly', (tester) async {
     await pumpApp(tester, overrides: [
       Provider<TextRecognitionService>.value(value: FakeRecognizer(const [], fails: true)),
     ]);
     await openOcr(tester);
     expect(find.text('La lecture de l\'image a échoué.'), findsOneWidget);
+  });
+
+  group('when the reading fails or finds nothing (A6)', () {
+    testWidgets('« Réessayer » reads the same image again; the code is shown', (tester) async {
+      final ocr = FlakyRecognizer(failures: 1, lines: ['OSPF']);
+      await pumpApp(tester, overrides: [Provider<TextRecognitionService>.value(value: ocr)]);
+      await openOcr(tester);
+      expect(find.text('La lecture de l\'image a échoué.'), findsOneWidget);
+      expect(find.text('Code : OCR-LECTURE'), findsOneWidget);
+      expect(find.text('Reprendre une photo'), findsOneWidget);
+      expect(find.text('Écrire les concepts'), findsOneWidget);
+
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Concepts repérés · 1'), findsOneWidget);
+      expect(ocr.calls, [photo, photo]);
+    });
+
+    testWidgets('a reading that never ends says so, with its own code', (tester) async {
+      await pumpApp(tester, overrides: [
+        Provider<TextRecognitionService>.value(
+            value: FlakyRecognizer(failures: 1, error: const RecognitionTimeout(Duration(seconds: 30)))),
+      ]);
+      await openOcr(tester);
+      expect(find.text('La lecture a pris trop de temps.'), findsOneWidget);
+      expect(find.text('Code : OCR-DELAI'), findsOneWidget);
+    });
+
+    testWidgets('no text: « Écrire les concepts » keeps the photo as their source', (tester) async {
+      final db = await pumpApp(tester, overrides: [
+        Provider<TextRecognitionService>.value(value: FakeRecognizer(['', '—', '42'])),
+      ]);
+      await openOcr(tester);
+      expect(find.text('Code : OCR-VIDE'), findsOneWidget);
+      expect(find.text('Réessayer'), findsNothing); // the same image would give the same nothing
+
+      await tester.tap(find.text('Écrire les concepts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Écris toi-même les concepts de cette image : elle sera gardée comme source.'), findsOneWidget);
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'EIGRP');
+      await tester.tap(find.text('Ajouter').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Modeler 1 planète'));
+      await tester.pumpAndSettle();
+
+      await tester.runAsync(() async {
+        final concept = await DriftConceptRepository(db).findByName('EIGRP');
+        final evidence = await DriftSourceRepository(db).getEvidence(concept!.id);
+        expect(evidence.single.source.localPath, photo);
+      });
+    });
+
+    testWidgets('an unsure reading (often handwriting) is said plainly', (tester) async {
+      await pumpApp(tester, overrides: [
+        Provider<TextRecognitionService>.value(value: ScoredFake(['OSPF', 'RIP'], confidence: 0.3)),
+      ]);
+      await openOcr(tester);
+      expect(find.textContaining('Lecture peu sûre (écriture à la main ?)'), findsOneWidget);
+    });
+
+    testWidgets('a sure reading says nothing about it', (tester) async {
+      await pumpApp(tester, overrides: [
+        Provider<TextRecognitionService>.value(value: ScoredFake(['OSPF', 'RIP'], confidence: 0.85)),
+      ]);
+      await openOcr(tester);
+      expect(find.textContaining('Lecture peu sûre'), findsNothing);
+    });
   });
 
   testWidgets('« Écrire » in the + sheet opens the concept form', (tester) async {
@@ -271,4 +397,39 @@ class PagedRecognizer implements TextRecognitionService {
 
   @override
   Future<List<String>> recognizeLines(String imagePath) async => pages[imagePath] ?? const [];
+}
+
+/// Fails [failures] times, then reads [lines]; records each image it was asked to read.
+class FlakyRecognizer implements TextRecognitionService {
+  FlakyRecognizer({required this.failures, this.lines = const [], this.error});
+
+  int failures;
+  final List<String> lines;
+  final Object? error;
+  final calls = <String>[];
+
+  @override
+  Future<List<String>> recognizeLines(String imagePath) async {
+    calls.add(imagePath);
+    if (failures > 0) {
+      failures--;
+      throw error ?? StateError('ML Kit error');
+    }
+    return lines;
+  }
+}
+
+/// A recognizer that also says how sure it is, like the app's.
+class ScoredFake implements ScoredTextRecognition {
+  ScoredFake(this.lines, {required this.confidence});
+
+  final List<String> lines;
+  final double confidence;
+
+  @override
+  Future<TextReading> read(String imagePath, {ReadingPriority priority = ReadingPriority.student}) async =>
+      TextReading(lines, meanConfidence: confidence);
+
+  @override
+  Future<List<String>> recognizeLines(String imagePath) async => lines;
 }

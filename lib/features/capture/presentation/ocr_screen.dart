@@ -21,6 +21,7 @@ import '../../library/domain/concept_repository.dart';
 import '../../library/domain/course_repository.dart';
 import '../domain/capture_importer.dart';
 import '../domain/course_suggestion.dart';
+import '../domain/ocr_diagnostics.dart';
 import '../domain/pdf_pages.dart';
 import '../domain/source_repository.dart';
 import '../domain/text_recognition.dart';
@@ -107,21 +108,77 @@ class _OcrView extends StatelessWidget {
       OcrPhase.reading => _Reading(vm: vm),
       OcrPhase.review => _Review(vm: vm, note: note),
       OcrPhase.done => _Done(vm: vm),
-      OcrPhase.empty => AppScaffold(
-          body: StatusMessage(
-            icon: Icons.text_fields,
-            message: 'Aucun texte reconnu.\nEssaie avec plus de lumière, ou cadre le tableau de plus près.',
-            actionLabel: 'Reprendre une photo',
-            onAction: () => context.pop(),
-          ),
+      OcrPhase.empty => _Problem(
+          vm: vm,
+          icon: Icons.text_fields,
+          message: 'Aucun texte reconnu.\nEssaie avec plus de lumière, ou cadre le tableau de plus près.',
         ),
-      OcrPhase.error => AppScaffold(
-          body: StatusMessage.error(
-            message: 'La lecture de l\'image a échoué.',
-            onAction: () => context.pop(),
-          ),
+      OcrPhase.error => _Problem(
+          vm: vm,
+          icon: Icons.error_outline,
+          message: switch (vm.code) {
+            OcrCode.timeout => 'La lecture a pris trop de temps.',
+            OcrCode.file => 'Impossible d\'ouvrir cette image.',
+            _ => 'La lecture de l\'image a échoué.',
+          },
+          canRetry: true,
         ),
     };
+  }
+}
+
+/// No text, or a failed reading: what happened, its short code (to report
+/// it), and three ways on: read the same image again, take another photo, or
+/// type the concepts (the image is still kept as their source).
+class _Problem extends StatelessWidget {
+  const _Problem({required this.vm, required this.icon, required this.message, this.canRetry = false});
+
+  final OcrViewModel vm;
+  final IconData icon;
+  final String message;
+  final bool canRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final code = vm.code;
+    return AppScaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Spacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 48, color: context.palette.textMuted),
+              const SizedBox(height: Spacing.lg),
+              Text(message, textAlign: TextAlign.center, style: textTheme.bodyLarge),
+              if (code != null) ...[
+                const SizedBox(height: Spacing.sm),
+                Text('Code : ${code.label}', textAlign: TextAlign.center, style: textTheme.labelSmall),
+              ],
+              const SizedBox(height: Spacing.xl),
+              if (canRetry) ...[
+                ClayButton(label: 'Réessayer', expand: true, onPressed: vm.retry),
+                const SizedBox(height: Spacing.md),
+              ],
+              ClayButton(
+                label: 'Reprendre une photo',
+                variant: canRetry ? ClayButtonVariant.secondary : ClayButtonVariant.primary,
+                expand: true,
+                onPressed: () => startCapture(context, CaptureChoice.camera, replace: true),
+              ),
+              const SizedBox(height: Spacing.md),
+              ClayButton(
+                label: 'Écrire les concepts',
+                variant: ClayButtonVariant.ghost,
+                expand: true,
+                onPressed: vm.writeByHand,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -208,6 +265,8 @@ class _PhotoCard extends StatelessWidget {
           children: [
             Image.file(
               File(path),
+              // A 220 px preview: never decode a 50 MP photo at full size for it.
+              cacheWidth: (220 * MediaQuery.devicePixelRatioOf(context)).round(),
               fit: BoxFit.cover,
               semanticLabel: 'L\'image à lire',
               errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: Brand.navy, size: 48),
@@ -280,13 +339,32 @@ class _Review extends StatelessWidget {
               ),
             ),
           const SizedBox(height: Spacing.xl),
-          Text('Concepts repérés · ${vm.likelyLines.length}', style: textTheme.labelMedium),
-          const SizedBox(height: Spacing.xs),
-          // Honest: the reading can be wrong, the student checks.
-          Text(
-            "Touche un concept pour le corriger, × pour l'écarter.",
-            style: textTheme.bodySmall,
-          ),
+          if (vm.unsure) ...[
+            _Note(
+              icon: Icons.gesture,
+              text: 'Lecture peu sûre (écriture à la main ?) : la lecture est faite pour le texte imprimé. '
+                  'Vérifie chaque ligne.',
+            ),
+            const SizedBox(height: Spacing.md),
+          ],
+          if (vm.noConceptSpotted || vm.writingByHand) ...[
+            _Note(
+              icon: Icons.info_outline,
+              text: vm.writingByHand
+                  ? 'Écris toi-même les concepts de cette image : elle sera gardée comme source.'
+                  : 'Texte lu, mais aucun concept repéré. Choisis toi-même ce qui compte.',
+            ),
+            const SizedBox(height: Spacing.md),
+            Text('Tes concepts · ${vm.likelyLines.length}', style: textTheme.labelMedium),
+          ] else ...[
+            Text('Concepts repérés · ${vm.likelyLines.length}', style: textTheme.labelMedium),
+            const SizedBox(height: Spacing.xs),
+            // Honest: the reading can be wrong, the student checks.
+            Text(
+              "Touche un concept pour le corriger, × pour l'écarter.",
+              style: textTheme.bodySmall,
+            ),
+          ],
           if (vm.lines.any((l) => l.definition.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(top: Spacing.xs),
@@ -316,6 +394,27 @@ class _Review extends StatelessWidget {
               ),
             ],
           ),
+          if (vm.suggestionLines.isNotEmpty) ...[
+            const SizedBox(height: Spacing.xl),
+            Text('Suggestions · ${vm.suggestionLines.length}', style: textTheme.labelMedium),
+            const SizedBox(height: Spacing.xs),
+            Text('Tes concepts et les sigles trouvés dans le texte : touche + pour en garder un.',
+                style: textTheme.bodySmall),
+            const SizedBox(height: Spacing.sm),
+            Wrap(
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
+              children: [for (final line in vm.suggestionLines) _chip(context, line)],
+            ),
+          ],
+          if (vm.readLines.isNotEmpty) ...[
+            const SizedBox(height: Spacing.xl),
+            Text('Texte lu · ${vm.readLines.length}', style: textTheme.labelMedium),
+            const SizedBox(height: Spacing.xs),
+            Text('Touche une ligne pour la raccourcir en nom de concept.', style: textTheme.bodySmall),
+            const SizedBox(height: Spacing.sm),
+            for (final line in vm.readLines) _ReadLineRow(line: line, onEdit: () => _edit(context, line), onToggle: () => vm.toggle(line)),
+          ],
           if (vm.maybeLines.isNotEmpty) ...[
             const SizedBox(height: Spacing.xl),
             Text('Peut-être aussi · ${vm.maybeLines.length}', style: textTheme.labelMedium),
@@ -383,6 +482,67 @@ class _Review extends StatelessWidget {
       confirmLabel: 'Ajouter',
     );
     if (text != null) vm.add(text);
+  }
+}
+
+/// A small icon + sentence, for what the student should know on the review step.
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: context.palette.textMuted),
+        const SizedBox(width: Spacing.sm),
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+      ],
+    );
+  }
+}
+
+/// One line of « Texte lu »: tap to shorten it into a concept name, + to keep it as it is.
+class _ReadLineRow extends StatelessWidget {
+  const _ReadLineRow({required this.line, required this.onEdit, required this.onToggle});
+
+  final OcrLine line;
+  final VoidCallback onEdit;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onEdit,
+      borderRadius: BorderRadius.circular(Radii.button),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                line.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  fontWeight: line.selected ? FontWeight.w800 : null,
+                  color: line.selected ? null : context.palette.textMuted,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: line.selected ? 'Écarter « ${line.text} »' : 'Garder « ${line.text} »',
+              icon: Icon(line.selected ? Icons.check_circle : Icons.add_circle_outline),
+              onPressed: onToggle,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
