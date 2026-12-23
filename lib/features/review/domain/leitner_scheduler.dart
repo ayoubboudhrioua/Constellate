@@ -3,7 +3,7 @@ import 'dart:math';
 import '../../../core/domain/grade.dart';
 import 'schedule_state.dart';
 
-/// Deterministic Leitner scheduler, algoVersion "leitner-v1" (rules in CLAUDE.md).
+/// Deterministic Leitner scheduler, algoVersion "leitner-v1" (see "Review rules" in README.md).
 ///
 /// The clock is injected (`now`), so tests can pretend days have passed
 /// without waiting: `LeitnerScheduler(now: () => fakeDate)`.

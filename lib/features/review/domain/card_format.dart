@@ -149,7 +149,7 @@ List<RelatedCardConcept> comparisonPartners(
 
 /// What [conceptId] needs first: the concepts that are `prerequisiteOf` it,
 /// by name. Being a prerequisite of something else does not count, and
-/// `similarTo` never does (CLAUDE.md).
+/// `similarTo` never does.
 List<CardConcept> prerequisitesOf(
   String conceptId,
   List<ConceptRelation> relations,

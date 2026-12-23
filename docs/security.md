@@ -2,8 +2,8 @@
 
 On 6 Dec 2026 MobSF scanned our release APK (`app-arm64-v8a-release.apk`): score 51/100, grade B,
 2 high and 12 medium findings. The Objectif 6 deck presented a correction plan; branch
-`feat/release-security` (Phase E in `progress.md`) puts it in the code. This file is what we defend at
-the soutenance: every finding, our verdict, and what changed.
+`feat/release-security` (Phase E in `progress.md`) puts it in the code. This file lists every finding, our
+verdict, and what changed, then covers release signing and the features added since.
 
 Verdicts: **fixed** (we changed our code or configuration) · **library code** (the flagged code is in
 Flutter, androidx, Google Play services or a plugin, not ours; we checked that our own code does not do it,
@@ -23,7 +23,7 @@ looks like).
 | 7 | Receiver `androidx.work…DiagnosticsReceiver` is exported | medium | library code | Added by WorkManager. Protected by `android.permission.DUMP` (system / adb only). | — |
 | 8 | Receiver `androidx.profileinstaller.ProfileInstallReceiver` is exported | medium | library code | Added by androidx ProfileInstaller. Protected by `android.permission.DUMP`. | — |
 | 9 | Activity with a `taskAffinity` set (Glance `InvisibleActionTrampolineActivity`) | medium | library code | Glance sets it on its own **non-exported** trampoline. Our `MainActivity` keeps `taskAffinity=""` (Flutter's default), which is the protection against task hijacking. | — |
-| 10 | The app logs information | medium | fixed (our code) + library code | Our only log (how many reminders were planned) now runs in debug builds only (`kDebugMode`). No concept name, OCR text or file path was ever logged. The remaining `Log.*` calls are in Flutter and the plugins. | `lib/features/reminders/data/local_reminder_notifier.dart` |
+| 10 | The app logs information | medium | fixed (our code) + library code | The reminder log (how many were planned) now runs in debug builds only (`kDebugMode`). Since 17 Dec 2026 the OCR also writes one diagnostic line per step, in release builds too: step, error type, image size, number of lines, duration. No concept name, OCR text or file path is ever logged. The remaining `Log.*` calls are in Flutter and the plugins. | `lib/features/reminders/data/local_reminder_notifier.dart`, `lib/features/capture/domain/ocr_diagnostics.dart` |
 | 11 | The app creates temporary files | medium | fixed (our code) + library code | Our temporary files no longer stay: JSON, CSV and Markdown exports are deleted before a new export and at app start (not right after `share()`: the receiving app may still be reading it); a PDF's rendered pages (`pdf_pages_*`) are deleted when the OCR screen closes (saved, cancelled, error, retake), after each PDF in Import intelligent, and at app start if a reading was cut short; the file picker's copy is deleted after a single import too. Unit tests use a real temp folder. The flagged `createTempFile` calls are in the plugins (image_picker, share_plus). | `share_plus_data_exporter.dart`, `pdfrx_page_renderer.dart`, `ocr_view_model.dart`, `ocr_screen.dart`, `batch_import_view_model.dart`, `capture_flow.dart`, `main.dart` |
 | 12 | App uses SQLite and executes raw SQL queries (SQL injection risk) | medium | library code | Our only custom SQL is constant: `SELECT 1` (a change trigger in `drift_review_repository.dart`) and `PRAGMA foreign_keys = ON` (`app_database.dart`). Every other query is built by Drift with bound parameters; no user text is ever put into SQL. The flagged classes are in sqlite3 / Drift / androidx. | — |
 | 13 | App can read/write external storage | medium | library code | We only write app-private storage from `path_provider`: documents (`photos/`, the kept sources), the cache (temporary files above) and the database. The only storage permission is the gallery's, images only and asked on demand (section 5). The flagged code is in path_provider / file_picker / image_picker. | — |
@@ -34,8 +34,7 @@ looks like).
 | — | APKiD: « DexGuard » detected | — | false positive | We don't use DexGuard. R8 (Android's standard shrinker, `--obfuscate` for Dart) produces the same renaming pattern APKiD looks for. | — |
 | — | Native libraries (`.so`): no stack canary, no FORTIFY, RUNPATH set | watch | library code | See section 3: every `.so` is prebuilt upstream; we can only take newer versions. `sqlite3` was upgraded (SQLite 3.54.0, now built with control-flow guards). | `pubspec.lock` |
 
-The MobSF report itself is not in the repo. This table follows the findings named in the deck and in the
-Phase E task. If the report shows a row that is not here, add it in the same format.
+The MobSF report itself is not in the repo. This table follows the findings named in the deck.
 
 ### Also hardened (not a MobSF finding)
 
@@ -113,9 +112,10 @@ flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build
   does not exist`, an integration-test run left the dev-only plugin in the generated (git-ignored) registrant:
   run `flutter clean` then `flutter pub get`, and build again.
 - R8 rules are in `android/app/proguard-rules.pro`: `-dontwarn` for the ML Kit Chinese / Devanagari /
-  Japanese / Korean recognizers we don't ship (from R8's `missing_rules.txt`), and Gson's `TypeToken` kept,
-  because `flutter_local_notifications` stores scheduled reminders with Gson and they fail in release
-  builds only without it.
+  Japanese / Korean recognizers we don't ship (from R8's `missing_rules.txt`); the constructors of ML Kit's
+  component registrars kept, because ML Kit creates them by reflection and every reading fails in release
+  builds without them (17 Dec 2026); and Gson's `TypeToken` kept, because `flutter_local_notifications`
+  stores scheduled reminders with Gson and they fail in release builds only without it.
 
 ### Installing on a phone that has the old app
 
@@ -157,7 +157,7 @@ take newer versions:
   `native_toolchain_c`, `record_use` 0.6 → 1.1; none of them is in the APK).
 - `pdfrx` stays at **3.0.0**: 3.0.1 and later need Dart ≥ 3.14, and our Flutter 3.47.9 ships Dart 3.13.7.
   It moves with the next Flutter upgrade.
-- Major upgrades available, not done (Ayoub's call): `cupertino_icons` 1 → 2 (unused on Android),
+- Major upgrades available, left for a later version: `cupertino_icons` 1 → 2 (unused on Android),
   `pdfrx_engine` 0.9 → 0.10 (needs the newer `pdfrx`), `cross_file` 0.3 → 0.4 (pulled by plugins).
 
 ## 4. What a new MobSF scan should show
@@ -192,7 +192,7 @@ says how to allow it in Android's settings. The feature is off by default and «
 - **Course photo added**: copied to `photos/` like a Capture photo, the text kept with its source.
 - **« À vérifier »**: the text read and the spotted notions wait in `gallery_items.pendingJson` until the
   student decides; « Mettre de côté » clears them.
-- Logs: none. No path, OCR text or concept name is printed. `gallery_items` is left out of the JSON export
+- Logs: only the OCR diagnostic line (section 1, row 10). No path, OCR text or concept name is printed. `gallery_items` is left out of the JSON export
   (bookkeeping, and gallery ids mean nothing on another phone).
 - Not while the app is closed: that needs `workmanager` (not approved; `TODO(post-mvp)` in
   `gallery_watch_service.dart`).

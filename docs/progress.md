@@ -1,8 +1,9 @@
-# Constellate — MVP progress log
+# Constellate — development log
 
-This file is the working memory of the MVP build. A new session starts here: read it, then continue from
-the first unchecked item. Each phase starts with its plan; each finished feature appends what was built,
-the files, the owner (from `guide.md`) and the one thing the owner must read closely.
+How the app was built, in order, from 2 Dec 2026. Each phase starts with its plan; each finished feature adds
+what was built, the files, the owner and the one thing the owner must read closely. Entries describe the app on
+their date, so an early one can be out of date: the current state is in the `README.md`.
+« The project guide » is the team's rules file for its AI coding assistant; it is no longer in the repo.
 
 ## Status at a glance
 
@@ -12,22 +13,19 @@ the files, the owner (from `guide.md`) and the one thing the owner must read clo
 | A. App skeleton | `feat/app-skeleton` | done, merged into `main` |
 | B. Local data | `feat/database` | done, merged into `main` |
 | C. Features 4 → 11 | `feat/library`, `feat/concept-detail`, `feat/sky`, `feat/review`, `feat/today`, `feat/onboarding-settings`, `feat/capture`, `feat/data-control` | done, merged into `main` |
-| D. Quality | `feat/quality` | in progress (STOP: manual phone checklist) |
+| D. Quality | `feat/quality` | done, merged into `main`; the phone tests of 4 and 17 Dec led to D3 and I |
 | D2. Mockup redesign | `feat/mockup-theme`, `feat/sky-mode`, `feat/reminders`, `feat/home-widget`, `feat/pdf-import`, `fix/mockup-details` | done, merged into `main` |
 | D3. After the first phone test | `fix/system-nav-bar`, `feat/smarter-ocr`, `feat/smart-import`, `feat/wikipedia` | done, merged into `main` |
 | E. Release & security (MobSF) | `feat/release-security`, `fix/release-build` | done, merged into `main`; release APKs signed with our key and checked on the emulator |
-| G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checklist P on a phone still to do) |
+| G. Photos de cours automatiques | `feat/gallery-watch` | done, merged into `main` (checked on the emulator; phone checklist §P) |
 | H1. Questions « Texte à trous », « Comparaison », « Relation » | `feat/question-variants` | done, merged into `main` |
 | H2. Export CSV et Markdown | `feat/export-formats` | done, merged into `main` |
 | H3. « Partager vers Constellate » | `feat/share-target` | done, merged into `main` |
 | H4. « Mode examen » | `feat/exam-mode` | done, merged into `main` |
-| I-A. OCR reliability | `fix/ocr-reliability` | done, merged into `main` (checklist U on the A26 still to do) |
-| I-B. Wikipédia relevance | `fix/wikipedia-relevance` | done, merged into `main` (checklist V on the A26 still to do) |
-| I-C. App icon « Orbit C » | `feat/app-icon` | done, merged into `main` (checklist W on the A26 still to do) |
-| F. Documents | `docs/final` | todo |
-
-**Pushed by Ayoub:** everything up to `6b62d0e` (`feat/wikipedia`). **Merged into local `main` since, ready to
-push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `feat/gallery-watch`.
+| I-A. OCR reliability | `fix/ocr-reliability` | done, merged into `main` (checked on the emulator; phone checklist §U) |
+| I-B. Wikipédia relevance | `fix/wikipedia-relevance` | done, merged into `main` (checked on the emulator; phone checklist §V) |
+| I-C. App icon « Orbit C » | `feat/app-icon` | done, merged into `main` (checked on the emulator; phone checklist §W) |
+| F. Documents | — | README and docs updated for the final submission (23 Dec 2026) |
 
 ## 0. Starting state (2 Dec 2026)
 
@@ -37,7 +35,7 @@ push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `f
   `android-sdk-license` is present); a debug APK build is used to prove the toolchain works.
 - Ayoub approved the extra packages: `drift_dev`, `build_runner` (dev), `path_provider`, `share_plus`.
 
-## Decisions (ambiguities resolved; CLAUDE.md + design brief win)
+## Decisions (ambiguities resolved; project guide + design brief win)
 
 1. **No formal plan mode**: plan mode needs an approval click; the prompt says to execute without waiting.
    Each phase plan is written here instead.
@@ -47,7 +45,7 @@ push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `f
 4. **Shared entities** (`Concept`, `Course`, `EdgeType`, `ConceptStatus`, `PlanetParams`) live in
    `lib/core/domain/` because every feature uses them.
 5. **The router is the composition root**: `core/router/` is the only part of `core/` allowed to import
-   feature screens (rule written in `CLAUDE.md`).
+   feature screens (rule written in the project guide).
 6. **`flutter_localizations`** (part of the Flutter SDK, like `integration_test`) is used so Flutter's own
    texts (back tooltip, dialogs, copy/paste menu) are in French. No pub.dev package was added for it.
 7. **`ConceptStatus.none`** (« À jour ») covers a concept reviewed before, not due, not fragile, not yet stable.
@@ -55,7 +53,7 @@ push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `f
    « Fragile » (more useful than « À revoir »); its reason string still says it is due.
 9. **Toolchain**: `flutter doctor` still reports *cmdline-tools missing*, but a debug APK built fine
    (first Gradle build ~23 min, it installed the NDK and CMake). Not blocking.
-10. **Priority flag (D)** is stored as `schedule_state.flagged` (not in the CLAUDE.md table list): it is
+10. **Priority flag (D)** is stored as `schedule_state.flagged` (not in the project guide's table list): it is
     scheduling state, set by « Revoir en priorité », cleared by the next review.
 11. **One review card per concept** (`review_items.concept_id` UNIQUE): prompt = name, answer = definition,
     kept in sync when the concept is edited.
@@ -70,7 +68,7 @@ push:** `chore/remove-mockups`, `feat/release-security`, `fix/release-build`, `f
 16. **Library course tap opens that course's Sky** (`/sky/:courseId`); archived courses have no sky.
 17. **`InMemoryConceptRepository` removed**: no code used it any more once tests ran on in-memory SQLite.
 18. **Shared concept form**: `showConceptForm` (library) is opened from the Library, the Fiche and Capture.
-    Rather than an indirection layer, `CLAUDE.md` names it as the one presentation file other features may import.
+    Rather than an indirection layer, the project guide names it as the one presentation file other features may import.
 19. **Relation picker shows 8 readings, not 5 types**: from the concept on screen a directional type has two
     readings (« Prérequis de… » / « Nécessite… »); the student picks the sentence, the app stores from/to.
 20. **History letters follow the brief** (A / H / G / E); each dot also has a French tooltip and screen-reader
@@ -131,7 +129,7 @@ Goal: the real app shell replaces the snippet gallery; snippet code moves (with 
 `lib/core/` and `lib/features/`; every existing test keeps passing.
 
 - [x] Ignore signing files early: `key.properties`, `*.jks`, `*.keystore` in `.gitignore`
-- [x] `CLAUDE.md`: "Current phase" → MVP; folder layout → core/features; branch rule → `feat/<name>`
+- [x] Project guide: "Current phase" → MVP; folder layout → core/features; branch rule → `feat/<name>`
 - [x] `git mv` theme → `lib/core/theme/`
 - [x] `git mv` design kit widgets → `lib/core/ui/`; planet painter + widget → `lib/core/ui/planet/`
 - [x] `git mv` `planet_params.dart` → `lib/core/domain/`
@@ -146,7 +144,7 @@ Goal: the real app shell replaces the snippet gallery; snippet code moves (with 
 - [x] Router test: tabs switch, `+` opens the sheet, `/review` has no bottom bar
 - [x] `flutter analyze` clean, `flutter test` green → merge `--no-ff` into `main`
 
-Files touched: `lib/**`, `test/**`, `CLAUDE.md`, `.gitignore`, `pubspec.yaml` (go_router).
+Files touched: `lib/**`, `test/**`, the project guide, `.gitignore`, `pubspec.yaml` (go_router).
 Risks: import paths after moves (fixed by analyzer); `go_router` API changes (check the resolved version).
 
 ### Phase A — done (2 Dec 2026)
@@ -159,7 +157,7 @@ Risks: import paths after moves (fixed by analyzer); `go_router` API changes (ch
 full-screen. The app redirects to `/onboarding` until `AppSettings.onboardingDone` is true.
 Every screen now sits on `BlueprintScaffold` (grid background); the concept form uses `ClayButton`.
 
-**Commits.** `55a8fd6` (CLAUDE.md + this log), `59fc90b` (the `git mv` renames and deletions only: its
+**Commits.** `55a8fd6` (project guide + this log), `59fc90b` (the `git mv` renames and deletions only: its
 message also lists content changes, but those landed in the next commit), `e67e880` (content: status merge,
 shell, router, settings, placeholders).
 
@@ -187,7 +185,7 @@ before its table (fixed by importing `tables.dart` in `triggers.drift`).
 ### Phase B — done (2 Dec 2026)
 
 **What and why.** The app now stores everything in one local SQLite file through Drift, so it works
-offline. The schema follows `CLAUDE.md` exactly and the database enforces the rules itself: unique
+offline. The schema follows the project guide exactly and the database enforces the rules itself: unique
 normalized concept names, foreign keys (cascade only for `course_concepts` and `evidence_links`), no
 UPDATE on `review_events`, box 1–5, importance 0–1, no self-relation, no duplicate relation. Each aggregate
 has an interface in a feature's `domain/` and a Drift implementation in its `data/`; screens only see the
@@ -399,7 +397,7 @@ children are deleted first).
 
 ## Phase D2 — match the mockups in `desired_screenshots/` (plan)
 
-Requested by Ayoub on 2 Dec 2026 (while the Phase D phone checklist is pending). The 15 images are the
+Requested by Ayoub on 2 Dec 2026 (while the Phase D phone checklist is pending). The 15 images, since removed from the repo, are the
 « Objectif 4 · Design et navigation » deck; slide 4's « A + C · retenue » direction is the target.
 
 **Ayoub's decisions (2 Dec):**
@@ -422,7 +420,7 @@ buttons); rounded corners, thick buttons with a drop shadow; two themes « Plan 
 
 - [x] `feat/mockup-theme`: fonts, palette, Plan / Galaxie themes (`ConstellatePalette` ThemeExtension +
       setting), backgrounds, buttons (Soleil / light / outline), pills, cards, glossy planets with state looks,
-      sun star, tab bar; update `docs/design-brief.md` + `CLAUDE.md`
+      sun star, tab bar; update `docs/design-brief.md` + the project guide
 - [x] `feat/mockup-screens` (landed on `feat/mockup-theme`, see below): Galaxie home (all courses on one map, search, « À revoir en priorité »,
       « Aujourd'hui », long press = quick review), Liste · Aujourd'hui (hero + filters + rows), Cours · étoile,
       Planète, Révision (progress segments, 2:00 timer, flip card, pills, « Retour en orbite » per card),
@@ -469,7 +467,7 @@ One branch instead of two: renaming the UI kit (BlueprintScaffold → AppScaffol
 **Files**: `lib/core/theme/*`, `lib/core/ui/*`, `lib/core/router/*`, `lib/app.dart`, every
 `lib/features/*/presentation/` screen, `lib/features/sky/domain/galaxy_layout.dart`,
 `lib/features/concept_detail/presentation/review_timeline.dart`, `assets/fonts/`, `docs/design-brief.md`,
-`CLAUDE.md`, the matching tests.
+the project guide, the matching tests.
 
 **Owner:** Rana Touati (design system, UI kit, accessibility), with Ayoub (navigation). **Read closely:**
 `lib/core/theme/palette.dart`: how one `ThemeExtension` gives every widget the colours of the current theme,
@@ -603,7 +601,7 @@ chosen from the planet's position relative to its star.
 
 ## D3. After the first phone test (4 Dec 2026, Samsung Galaxy A26)
 
-Ayoub's critiques (`docs/phone-results.md`): buttons hidden behind the phone's navigation bar; the OCR
+Ayoub's remarks: buttons hidden behind the phone's navigation bar; the OCR
 proposes everything (titles, dates…); an idea: sort documents automatically and file them in the right
 galaxy; Wikipédia was missing. Each became one branch.
 
@@ -641,7 +639,7 @@ galaxy; Wikipédia was missing. Each became one branch.
   answers. Busy (HTTP 429/503) → one retry after 1 s, then an honest « très sollicité » message.
 - Planète page: card « Wikipédia », only on tap; « Utiliser comme définition » (asks before replacing);
   « Notions voisines » = the mockup's « Lacunes »: + adds to the concept's course, × hides.
-- INTERNET permission added to the main manifest (the release APK had none). `CLAUDE.md` scope updated.
+- INTERNET permission added to the main manifest (the release APK had none). Project guide scope updated.
 - Owner: Abdelaziz Addali. **Read closely:** `WikipediaClient._getJson`: which errors become « offline »,
   which become « busy », and why only the term is sent (User-Agent names the app, nothing personal).
 
@@ -686,7 +684,7 @@ and the changed file are in **`docs/security.md`** (the document for the soutena
   presentation/batch_import_view_model.dart, presentation/capture_flow.dart}`, `pubspec.lock`; tests
   `test/features/capture/pdf_pages_cleanup_test.dart`, `test/features/settings/export_cleanup_test.dart`, and new cases
   in `ocr_screen_test.dart` / `batch_import_screen_test.dart`; docs `security.md`, this file, `manual-test-checklist.md` (O),
-  `CLAUDE.md` (Commands).
+  the project guide (Commands).
 - Owner: Ayoub Boudhrioua. **Read closely:** the `signingConfigs` block in `build.gradle.kts` and the
   `tasks.configureEach` hook under it: why the release config is only filled when `key.properties` exists, and why the
   check sits on `preReleaseBuild` (AGP's own check only failed after R8, with a less clear message).
@@ -735,7 +733,7 @@ Plan, in order (one commit each):
 5. `photo_manager` source (data): permission, oldest-first queries, file in place, thumbnails, change notify.
 6. Screens: Réglages card, banner (Galaxie, Liste) and lifecycle hooks in the shell, inbox `/capture/gallery`.
 7. Integration test on the emulator (a PNG drawn with `dart:ui`, saved to the gallery, scanned).
-8. Docs (`CLAUDE.md` scope + packages, this file, checklist P, `security.md`).
+8. Docs (project guide scope + packages, this file, checklist P, `security.md`).
 
 Where it lives, and why: the screens of Galaxie, Liste and Réglages may not import another feature's
 `presentation/`, so the watcher is a pure-Dart service in `gallery_watch/domain/` (streams, no Flutter), the
@@ -804,7 +802,7 @@ presentation: `gallery_watch_host`, `gallery_inbox_screen`, `gallery_inbox_view_
 (delete all, export); `capture/domain/capture_importer.dart` (`ImportReport` ids), `document_sorter.dart`;
 `lib/core/router/` (route, shell overlay); `lib/providers.dart`, `lib/main.dart`; tests under
 `test/features/gallery_watch/`, `test/features/settings/`, `test/drift/`, `test/helpers/`,
-`integration_test/gallery_watch_test.dart`; docs `CLAUDE.md`, `security.md` (§5), checklist §P, this file.
+`integration_test/gallery_watch_test.dart`; docs: the project guide, `security.md` (§5), checklist §P, this file.
 
 Owner: **Mohamed Amine El Ghezal**. **Read closely:** `lib/features/gallery_watch/domain/auto_import_policy.dart`
 — the order of the rules (the first that applies wins: a chat screenshot is ignored *before* its course words
@@ -875,7 +873,7 @@ same as before: the scheduler never knows which format was shown.
 - Files: `lib/features/review/domain/card_format.dart`, `review_repository.dart`, `data/drift_review_repository.dart`,
   `presentation/review_session_view_model.dart`, `presentation/review_session_screen.dart`; tests
   `test/features/review/domain/card_format_test.dart`, `test/features/review/card_format_session_test.dart`;
-  `CLAUDE.md` (item 15), `docs/design-brief.md` (Révision), checklist §Q.
+  the project guide (item 15), `docs/design-brief.md` (Révision), checklist §Q.
 - Owner: **Abdelaziz Addali**. **Read closely:** `questionFor` and `clozeWords` in `card_format.dart`: why the
   format comes from the number of past answers (deterministic, rotates, a new concept starts with the plain
   card), and each condition of the cloze rule with the demo example « l'______ ou le ______ saut ».
@@ -925,7 +923,7 @@ the share sheet like the JSON, and their temporary files are cleaned the same wa
   No integration test touches the export (the share sheet is Android's own screen): checklist §R.
 - Files: `lib/features/settings/domain/{study_export,data_export}.dart`, `data/share_plus_data_exporter.dart`,
   `presentation/{study_export_collector,settings_screen}.dart`, `lib/providers.dart`;
-  `test/features/settings/study_export_test.dart`; `CLAUDE.md` (item 16), `security.md` (row 11, formula cells),
+  `test/features/settings/study_export_test.dart`; the project guide (item 16), `security.md` (row 11, formula cells),
   checklist §R.
 - Owner: **Rana Touati**. **Read closely:** `csvField` and `buildConceptsCsv` in `study_export.dart`: why « ; »
   and the BOM (open the file in French Excel with and without them), when a field is quoted, and why a cell
@@ -997,7 +995,7 @@ is told why in French. The copies the app makes to read them are deleted once th
   `lib/features/capture/{domain/shared_files.dart, data/method_channel_share_inbox.dart,
   presentation/shared_import_screen.dart}`, `lib/app.dart`, `lib/main.dart`, `lib/providers.dart`,
   `lib/core/router/{routes,app_router}.dart`, `onboarding_screen.dart`; `test/features/capture/share_target_test.dart`;
-  `CLAUDE.md` (item 17), `security.md` (section 6), `design-brief.md` (routes), checklist §S.
+  the project guide (item 17), `security.md` (section 6), `design-brief.md` (routes), checklist §S.
 - Owner: **Mohamed Amine El Ghezal**. **Read closely:** `copyOne` and `startsLike` in `SharedFilesReceiver.kt`
   (each check and why the sender is not trusted), then `SharedFilesWatcher.start` in `shared_files.dart` (why one
   share could open the screen twice at a cold start).
@@ -1059,7 +1057,7 @@ everything about it disappears by itself.
   `sky/presentation/course_screen.dart`, `today/presentation/today_{view_model,screen}.dart`,
   `lib/core/router/{routes,app_router}.dart`; tests `test/core/domain/exam_test.dart`,
   `test/features/review/domain/exam_queue_test.dart`, `test/features/sky/exam_mode_test.dart`,
-  `test/drift/constellate/migration_test.dart`; `CLAUDE.md` (item 18, data model), `design-brief.md`, checklist §T.
+  `test/drift/constellate/migration_test.dart`; the project guide (item 18, data model), `design-brief.md`, checklist §T.
 - Owners: **Abdelaziz Addali** (rules, session), with **Ayoub** (navigation: route, Liste chip). **Read closely:**
   `examQueue` in `exam_queue.dart` (the three groups and why an exam review is still graded normally), then
   `from2To3` in `app_database.dart` with its data-integrity test in `migration_test.dart` (how the phone's data
@@ -1190,7 +1188,7 @@ Results — recorded answers (`article_ranking_test.dart`) and one live run (17 
 | Réutilisation des fréquences | nothing | asks: Réseau de téléphonie mobile |
 
 - Sent to Wikipédia: the concept's name and its course's name (and a chosen neighbour's title). The definition
-  and the other concepts are used on the phone only. Card, M1, `security.md`, `CLAUDE.md` item 13 updated.
+  and the other concepts are used on the phone only. Card, M1, `security.md` and the project guide (item 13) updated.
 - Files: `lib/features/wikipedia/domain/{article_ranking, encyclopedia}.dart`,
   `lib/features/wikipedia/data/wikipedia_client.dart` (injectable `JsonFetcher`),
   `lib/features/concept_detail/presentation/{wikipedia_panel_view_model, wikipedia_card}.dart`; tests

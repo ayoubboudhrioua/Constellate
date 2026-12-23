@@ -4,14 +4,14 @@ import '../domain/edge_type.dart';
 import '../domain/grade.dart';
 import '../domain/source.dart';
 
-// The 9 tables of the CLAUDE.md data model, plus `app_settings` and `gallery_items`.
+// The 9 tables of the data model, plus `app_settings` and `gallery_items`.
 //
 // Drift turns each class into a SQLite table (class `CourseConcepts` → table
 // `course_concepts`, getter `createdAt` → column `created_at`) and generates a
 // row class (named with @DataClassName) used by the repositories.
 //
 // Foreign keys: only `course_concepts` and `evidence_links` cascade when a
-// concept is deleted (CLAUDE.md). Every other reference is a plain foreign key,
+// concept is deleted. Every other reference is a plain foreign key,
 // so SQLite refuses to delete a row that is still referenced: the repository must
 // remove those rows explicitly, in the same transaction.
 //

@@ -23,7 +23,7 @@ import 'app_shell.dart';
 import 'routes.dart';
 
 // The router is the one place in core/ that imports feature screens: it is
-// where the app is put together (see "Folder layout" in CLAUDE.md).
+// where the app is put together (see "Project structure" in README.md).
 
 /// Builds the app's router.
 ///

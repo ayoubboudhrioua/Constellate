@@ -106,7 +106,7 @@ Write a few course words on paper or a board (e.g. « Routage », « Table de ro
 | --- | --- | --- |
 | G1 | Réglages → Données → « Exporter mes données (JSON) » | Android share sheet with `constellate-export-<date>.json`; save it to Files and open it: readable JSON |
 | G2 | Réglages → « Supprimer toutes mes données » → « Tout supprimer » | Back to the onboarding; after « Explorer un cours démo » only the demo is there (your photos are gone too) |
-| G3 | Turn airplane mode off again | Nothing changes: the app never needed the network |
+| G3 | Turn airplane mode off again | Nothing changes: only the Wikipédia search needs the network (section M) |
 
 ## H. Mode Ciel (compass)
 

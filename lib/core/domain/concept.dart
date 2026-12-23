@@ -1,4 +1,4 @@
-/// A concept: one idea, independent of courses and sources (CLAUDE.md data model).
+/// A concept: one idea, independent of courses and sources.
 /// Immutable: editing creates a new Concept with [copyWith].
 class Concept {
   const Concept({
@@ -27,5 +27,5 @@ class Concept {
       );
 }
 
-/// Trimmed + lowercase, as in the CLAUDE.md data model.
+/// Trimmed + lowercase: how two names are compared.
 String normalizeConceptName(String name) => name.trim().toLowerCase();

@@ -70,7 +70,7 @@ Floating rounded tab bar: **Galaxie · Liste · [ + ] · Bibliothèque · Régla
 opens « Nouvelle *planète* »: Photographier / Importer / Écrire. Sheets open above the tab bar (root navigator).
 
 Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `/course/:id`, `/concept/:id`,
-`/review[?conceptId=|courseId=]`, `/capture/ocr`, `/capture/batch`, `/capture/shared` (files shared from another app), `/capture/recovered` (a camera photo Android lost while the app was stopped), `/mode-ciel` (full screen, no tab bar).
+`/review[?conceptId=|courseId=[&exam=1]]`, `/capture/ocr`, `/capture/batch`, `/capture/gallery` (« Photos de cours automatiques »), `/capture/shared` (files shared from another app), `/capture/recovered` (a camera photo Android lost while the app was stopped), `/mode-ciel` (full screen, no tab bar).
 
 ## Screens
 
@@ -98,7 +98,8 @@ Routes: `/onboarding`, `/galaxie`, `/liste`, `/library`, `/settings` (tabs) · `
 7. **Capture** — « Lecture en cours… » (3 steps, on the phone, nothing sent) → « Vérifie avant de *modeler* » (course
    chips, spotted concepts kept by default, tap to correct, × to set aside) → « Une planète *de plus* ».
 8. **Bibliothèque** — search, Cours / Concepts segments, merge and delete.
-9. **Réglages** — Apparence (Plan / Galaxie), Confort (réduire les animations), Données (hors ligne d'abord, export
+9. **Réglages** — Apparence (Plan / Galaxie), Confort (réduire les animations), « Rappel quotidien »,
+   « Photos de cours automatiques » (off by default), Données (hors ligne d'abord, export
    JSON, CSV ou Markdown, tout supprimer, démo), À propos.
 
 ## Motion

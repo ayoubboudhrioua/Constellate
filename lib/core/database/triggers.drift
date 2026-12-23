@@ -2,7 +2,7 @@
 -- so the table is created first.
 import 'tables.dart';
 
--- review_events is append-only (CLAUDE.md): a review is a fact that happened,
+-- review_events is append-only: a review is a fact that happened,
 -- so it is never edited. Rows only disappear together with their concept
 -- (the user deletes the concept, or deletes all their data).
 CREATE TRIGGER review_events_append_only BEFORE UPDATE ON review_events
