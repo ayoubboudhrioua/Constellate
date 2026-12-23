@@ -240,7 +240,7 @@ Ces documents sont rédigés en anglais.
 | Abdelaziz Addali | Séances de révision, Liste, formats de cartes, mode examen, widget, Wikipédia |
 | Rana Touati | Onboarding, réglages, composants d'interface, accessibilité, rappels, exports |
 
-**Outils d'IA.** L'équipe a utilisé Claude Code pendant le développement.
+
 
 ## Crédits
 
