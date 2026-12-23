@@ -231,7 +231,7 @@ Features: `capture`, `concept_detail`, `gallery_watch`, `home_widget`, `library`
 | Abdelaziz Addali | Review sessions, Liste, card formats, exam mode, widget, Wikipedia |
 | Rana Touati | Onboarding, settings, UI kit, accessibility, reminders, exports |
 
-**AI tools.** The team used Claude Code during development.
+
 
 ## Credits
 
